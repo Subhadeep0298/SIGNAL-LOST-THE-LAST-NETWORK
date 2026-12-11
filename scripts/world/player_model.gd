@@ -22,6 +22,9 @@ var beanie: Node3D
 var jacket_mat: BaseMaterial3D
 var scarf_mat: BaseMaterial3D
 var _phase := 0.0
+## Set before adding to the tree to cap primitive segment counts (used by
+## the GLB exporter to meet the character triangle budget).
+var low_poly := false
 
 func _ready() -> void:
 	jacket_mat = PBR.make("fabric", JACKET_COLORS[0], 0.85, 0.0, false, 0.6)
@@ -194,6 +197,18 @@ func _ready() -> void:
 	tip.material_override = tipm
 	tip.position = Vector3(0.18, 2.5, 0.33)
 	body.add_child(tip)
+	# Stable joint names (used by the GLB exporter's animation tracks).
+	body.name = "Body"
+	beanie.name = "Beanie"
+	for pair in [[leg_l, "LegL"], [leg_r, "LegR"], [arm_l, "ArmL"], [arm_r, "ArmR"]]:
+		pair[0].name = pair[1]
+	for i in _knees.size():
+		_knees[i].name = "Knee" + ["L", "R"][i]
+	for i in _elbows.size():
+		_elbows[i].name = "Elbow" + ["L", "R"][i]
+	if low_poly:
+		for mi in find_children("*", "MeshInstance3D", true, false):
+			mi.mesh = low_poly_mesh(mi.mesh)
 	# Merge the pieces riding on each joint into one mesh per material: the
 	# character drops from ~80 draw calls per light pass to ~25.
 	for pivot in [body, beanie, lamp] + [leg_l, leg_r, arm_l, arm_r] + _knees + _elbows:
@@ -215,6 +230,18 @@ static func _is_plain(m: Material) -> bool:
 	var sm := m as StandardMaterial3D
 	return sm != null and sm.albedo_texture == null and not sm.emission_enabled \
 		and sm.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and sm.metallic < 0.5
+
+## Copy of a primitive mesh with its segment counts capped.
+static func low_poly_mesh(m: Mesh) -> Mesh:
+	if not (m is PrimitiveMesh):
+		return m
+	var d: PrimitiveMesh = m.duplicate()
+	for prop in ["radial_segments", "ring_segments"]:
+		if prop in d:
+			d.set(prop, mini(d.get(prop), 8))
+	if "rings" in d:
+		d.set("rings", mini(d.get("rings"), 8 if d is TorusMesh else 4))
+	return d
 
 static func plain_material() -> StandardMaterial3D:
 	if _plain_shared == null:

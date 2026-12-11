@@ -445,21 +445,30 @@ func _build_bench(ws: Node3D, wood_m: Material, metal_m: Material, dark_m: Mater
 	box(ws, Vector3(0.05, 1.3, 3.4), Vector3(-7.75, 1.9, -1.2), mat("peg", Color(0.55, 0.45, 0.3), 0.9))
 	for i in 7:
 		box(ws, Vector3(0.04, 0.35 + (i % 3) * 0.1, 0.05), Vector3(-7.7, 2.1, -2.5 + i * 0.42), mat("tool%d" % (i % 3), [Color(0.8, 0.2, 0.15), Color(0.2, 0.4, 0.8), Color(0.9, 0.7, 0.1)][i % 3], 0.5, 0.3))
+	# Bench equipment: reusable GLB assets (data/assets/manifest.json) with
+	# the original procedural boxes as fallback if an asset file is missing.
+	var top := base + Vector3(0, 0.99, 0)
 	# Oscilloscope with glowing screen
-	box(ws, Vector3(0.5, 0.35, 0.6), base + Vector3(-0.2, 1.17, -1.1), mat("scope", Color(0.75, 0.75, 0.7), 0.6))
+	if _place_asset(ws, "oscilloscope", top + Vector3(-0.2, 0, -1.1)) == null:
+		box(ws, Vector3(0.5, 0.35, 0.6), base + Vector3(-0.2, 1.17, -1.1), mat("scope", Color(0.75, 0.75, 0.7), 0.6))
 	var scope_screen := emissive(Color(0.2, 1.0, 0.5), 1.8)
-	box(ws, Vector3(0.02, 0.22, 0.3), base + Vector3(0.06, 1.2, -1.2), scope_screen)
+	box(ws, Vector3(0.008, 0.22, 0.3), top + Vector3(0.048, 0.2, -1.2), scope_screen)
 	_screens.append(scope_screen)
 	# Bench power supply with red digits
-	box(ws, Vector3(0.45, 0.25, 0.4), base + Vector3(-0.2, 1.12, -0.35), mat("psu", Color(0.2, 0.25, 0.3), 0.5))
+	if _place_asset(ws, "bench_psu", top + Vector3(-0.2, 0, -0.35)) == null:
+		box(ws, Vector3(0.45, 0.25, 0.4), base + Vector3(-0.2, 1.12, -0.35), mat("psu", Color(0.2, 0.25, 0.3), 0.5))
 	var psu_digits := label3d(ws, "12.0V", base + Vector3(0.04, 1.15, -0.35), Color(1.0, 0.25, 0.2), 18, PI / 2)
 	psu_digits.name = "PsuDigits"
 	# Multimeter (yellow), function generator, breadboard, soldering station
-	box(ws, Vector3(0.18, 0.06, 0.3), base + Vector3(0.25, 1.02, 0.2), mat("dmm", Color(0.95, 0.75, 0.1), 0.6))
-	box(ws, Vector3(0.4, 0.2, 0.45), base + Vector3(-0.25, 1.09, 0.45), mat("fgen", Color(0.3, 0.32, 0.36), 0.5))
-	box(ws, Vector3(0.5, 0.03, 0.8), base + Vector3(0.15, 1.005, 1.1), mat("bboard", Color(0.92, 0.92, 0.88), 0.7))
-	box(ws, Vector3(0.25, 0.15, 0.2), base + Vector3(-0.2, 1.06, 1.45), mat("solder", Color(0.15, 0.4, 0.75), 0.5))
-	cyl(ws, 0.015, 0.25, base + Vector3(0.0, 1.12, 1.55), metal_m)
+	if _place_asset(ws, "multimeter", top + Vector3(0.25, 0, 0.2)) == null:
+		box(ws, Vector3(0.18, 0.06, 0.3), base + Vector3(0.25, 1.02, 0.2), mat("dmm", Color(0.95, 0.75, 0.1), 0.6))
+	if _place_asset(ws, "function_generator", top + Vector3(-0.25, 0, 0.45)) == null:
+		box(ws, Vector3(0.4, 0.2, 0.45), base + Vector3(-0.25, 1.09, 0.45), mat("fgen", Color(0.3, 0.32, 0.36), 0.5))
+	if _place_asset(ws, "breadboard", top + Vector3(0.15, 0, 1.1)) == null:
+		box(ws, Vector3(0.5, 0.03, 0.8), base + Vector3(0.15, 1.005, 1.1), mat("bboard", Color(0.92, 0.92, 0.88), 0.7))
+	if _place_asset(ws, "soldering_station", top + Vector3(-0.2, 0, 1.45)) == null:
+		box(ws, Vector3(0.25, 0.15, 0.2), base + Vector3(-0.2, 1.06, 1.45), mat("solder", Color(0.15, 0.4, 0.75), 0.5))
+		cyl(ws, 0.015, 0.25, base + Vector3(0.0, 1.12, 1.55), metal_m)
 	# Desk lamp
 	cyl(ws, 0.02, 0.6, base + Vector3(-0.4, 1.3, 0.8), dark_m)
 	var lamp := omni(ws, base + Vector3(0.0, 1.65, 0.0), Color(1.0, 0.85, 0.6), 1.0, 3.5)
@@ -468,6 +477,16 @@ func _build_bench(ws: Node3D, wood_m: Material, metal_m: Material, dark_m: Mater
 	cyl(ws, 0.22, 0.05, base + Vector3(1.2, 0.7, 0), wood_m)
 	cyl(ws, 0.04, 0.7, base + Vector3(1.2, 0.35, 0), metal_m)
 	add_interactable("electronics_bench", "Electronics bench", base + Vector3(1.0, 0, 0), 2.2)
+
+## Instances a manifest asset under `parent` at `pos`; null if unavailable
+## (the caller then builds its procedural fallback).
+func _place_asset(parent: Node3D, id: String, pos: Vector3) -> Node3D:
+	var n := AssetLibrary.instantiate(id)
+	if n == null:
+		return null
+	n.position = pos
+	parent.add_child(n)
+	return n
 
 func _build_storage(ws: Node3D, metal_m: Material) -> void:
 	var base := Vector3(-7.35, 0, 3.4)

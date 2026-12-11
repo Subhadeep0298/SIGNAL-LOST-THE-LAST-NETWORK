@@ -67,6 +67,8 @@ After (same spots):
 
 Triangles and memory unchanged (same geometry, fewer batches).
 
+Asset pipeline (Objective 3): the bench GLBs share one material, workshop draw calls a further -2 (Low/Medium) to -5 (High); see [asset-pipeline.md](asset-pipeline.md).
+
 ## Already in place (0.2.0) and verified
 
 - Static batching: world geometry merged per material per 12 m cell (`World._merge_static`), vertex-colour shared materials.

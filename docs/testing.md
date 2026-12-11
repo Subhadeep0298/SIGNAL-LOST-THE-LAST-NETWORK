@@ -8,7 +8,7 @@ godot --headless --path . --script res://tests/run_tests.gd
 
 It prints `PASS`/`FAIL` for each check and ends with `RESULT: N passed, M failed`. The exit code is non-zero if anything fails.
 
-The 152 checks cover:
+The 162 checks cover:
 - **Data**: every resource loads, ids are unique, references resolve (missions to items, blueprints to items, techs to blueprints).
 - **Circuits**: correct builds pass; missing part, wrong part, reversed polarity, open net and short each give the right fault.
 - **Signal**: the tuned Harbor budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, 15 m mast fails), noise floor, quality bands.
@@ -18,6 +18,7 @@ The 152 checks cover:
 - **Camera and touch controls**: orbit maths, gestures, real touch events through the viewport (joystick, RUN and camera swipe at once), pinch, panel blocking, mouse, camera-relative movement, wall collision, smoothing, settings persistence. See [controls.md](controls.md).
 - **Performance features**: auto-quality logic (steady, slow, hitches, 30 FPS target), FPS cap, character batching, overlay, in-game step-down. See [performance.md](performance.md).
 - **Mobile UI layout**: safe-area maths, interface size persistence, and the layout audit over 18 phone configurations. See [mobile-ui.md](mobile-ui.md).
+- **Asset pipeline**: manifest categories, every GLB within budget, palette material, missing-asset fallback, engineer animations, equipment sits on its origin, bench uses the GLBs. See [asset-pipeline.md](asset-pipeline.md).
 - **Persistence**: the end-of-chapter save reloads with chapter, link and tower intact.
 
 ## Why the test entry point looks unusual
@@ -30,7 +31,7 @@ When Godot runs a file with `--script`, it compiles it before the autoloads exis
 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 --script res://tests/screenshots.gd
 ```
 
-This saves 21 PNGs to `user://shots/` and prints draw calls for each shot. It is useful for visual regressions and for checking performance.
+This saves 24 PNGs to `user://shots/` and prints draw calls for each shot. It is useful for visual regressions and for checking performance.
 
 ## Signal tuning table
 

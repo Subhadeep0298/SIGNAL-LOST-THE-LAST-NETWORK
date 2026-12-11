@@ -63,6 +63,7 @@ Physically based materials (12 generated texture sets), a night sky with city gl
 - [Camera and controls](docs/controls.md): orbit camera, multitouch, settings
 - [Mobile UI](docs/mobile-ui.md): safe areas, touch targets, interface size, layout audit
 - [CI](docs/ci.md): GitHub Actions validation, tests, logs and debug APK
+- [Asset pipeline](docs/asset-pipeline.md): GLB equipment, components and character, budgets, Blender conventions
 - [Performance](docs/performance.md): profiler, baseline numbers, what changed and what was measured
 - [Testing](docs/testing.md): test suite, screenshots, tuning table
 - [Changelog](CHANGELOG.md)
@@ -88,6 +89,8 @@ data/                         generated .tres resources (items, blueprints, miss
                               dialogues, characters, locations)
 assets/audio/                 procedurally generated WAV sfx, ambience and music
 assets/textures/              generated PBR texture sets (albedo, normal, ORM)
+assets/models/                reusable GLB equipment, components and character (manifest in data/assets/)
+tools/assets/                 GLB exporter and budget validator
 tools/build_data.gd           regenerates everything in data/
 tools/gen_audio.py            regenerates assets/audio (Python + numpy)
 tools/gen_textures.py         regenerates the PBR textures in assets/textures (numpy + Pillow)

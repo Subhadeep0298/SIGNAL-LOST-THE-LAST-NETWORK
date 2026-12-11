@@ -211,6 +211,22 @@ func run() -> void:
 	game.camera.snap()
 	await wait(1.0)
 	await shot("23_camera_collision_workshop")
+	# 0.3 asset pipeline: GLB bench equipment and the baked engineer.
+	game.player.position = Vector3(-5.6, 0.05, 1.1)
+	game.camera.yaw_goal = deg_to_rad(65.0)
+	game.camera.pitch_goal = deg_to_rad(30.0)
+	game.camera.zoom_goal = 0.55
+	game.camera.snap()
+	var npc := AssetLibrary.instantiate("engineer")
+	if npc:
+		game.world.add_child(npc)
+		npc.position = Vector3(-5.9, 0.05, -3.2)
+		npc.rotation.y = PI / 2
+		(npc.get_node("AnimationPlayer") as AnimationPlayer).play("walk")
+	await wait(1.0)
+	await shot("24_bench_assets")
+	if npc:
+		npc.queue_free()
 	game.camera.reset_view()
 	A["SaveManager"].delete_slot("3")
 	A["SaveManager"].delete_slot("auto")

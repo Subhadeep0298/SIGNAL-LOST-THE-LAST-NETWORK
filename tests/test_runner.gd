@@ -40,6 +40,8 @@ func run() -> void:
 	await test_performance()
 	print("== Mobile UI layout (16:9, 19.5:9, 20:9 x notch insets x UI scale)")
 	await test_ui_layout()
+	print("== Asset pipeline")
+	test_assets()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -236,6 +238,42 @@ func build_at_bench(game, bp_id: String) -> bool:
 	await close_ui(game)
 	return ok
 
+func test_assets() -> void:
+	var man := AssetLibrary.manifest()
+	var assets: Array = man.get("assets", [])
+	check(assets.size() == 19, "manifest lists 19 assets (%d)" % assets.size())
+	check(AssetLibrary.ids("equipment").size() == 6 and AssetLibrary.ids("component").size() == 12 and AssetLibrary.ids("character").size() == 1, "manifest categories: 6 equipment, 12 components, 1 character")
+	var checks = load("res://tools/assets/asset_checks.gd").new()
+	var bad: Array = []
+	for e in assets:
+		var r: Dictionary = checks.check(e, man["budgets"])
+		if not r["ok"]:
+			bad.append("%s: %s" % [e["id"], ", ".join(r["problems"])])
+	check(bad.is_empty(), "every GLB exists, imports and is within its budget %s" % str(bad))
+	var scope := AssetLibrary.instantiate("oscilloscope")
+	var mis: Array = scope.find_children("*", "MeshInstance3D", true, false) if scope else []
+	check(scope != null and mis.size() == 1 and (mis[0] as MeshInstance3D).material_override == MeshKit.palette(), "equipment instantiates as one mesh with the shared palette material")
+	if scope:
+		scope.free()
+	check(AssetLibrary.instantiate("no_such_asset") == null, "unknown asset returns null")
+	var fb := AssetLibrary.instantiate_or("no_such_asset", func(): var n := Node3D.new(); n.name = "fallback"; return n)
+	check(fb != null and fb.name == "fallback", "missing asset falls back to the procedural builder")
+	if fb:
+		fb.free()
+	var eng := AssetLibrary.instantiate("engineer")
+	var ap: AnimationPlayer = eng.find_child("AnimationPlayer", true, false) if eng else null
+	check(ap != null and ap.has_animation("idle") and ap.has_animation("walk") and ap.has_animation("run"), "engineer GLB has idle/walk/run animations")
+	if eng:
+		eng.free()
+	# Builders are deterministic and face +X with the origin on the floor.
+	for id in EquipmentModels.ids():
+		var n := EquipmentModels.build(id)
+		var aabb := (n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_aabb()
+		if aabb.position.y < -0.005 or aabb.size.y > 0.6:
+			bad.append(id)
+		n.free()
+	check(bad.is_empty(), "equipment sits on its origin and is bench-sized %s" % str(bad))
+
 func test_playthrough() -> void:
 	var gs = A["GameState"]
 	var qm = A["QuestManager"]
@@ -250,6 +288,12 @@ func test_playthrough() -> void:
 	await get_tree().process_frame
 	var game = main.current
 	check(game is Game, "game scene started")
+	var bench_assets := 0
+	for id in EquipmentModels.ids():
+		if game.world.get_node_or_null("Workshop/" + id) != null:
+			bench_assets += 1
+	check(bench_assets == EquipmentModels.ids().size(), "bench uses the %d GLB equipment assets (%d found)" % [EquipmentModels.ids().size(), bench_assets])
+	check(game.world.get_node_or_null("Workshop/PsuDigits") != null, "bench supply digits still present")
 	# Chapter card -> intro dialogue
 	await create_timer(0.2).timeout
 	for c in game.ui.root.get_children():

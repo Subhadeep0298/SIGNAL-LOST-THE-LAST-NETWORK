@@ -23,3 +23,12 @@ if [ $code -ne 0 ] || grep -qE "SCRIPT ERROR|Parse Error" ci-logs/validate.log; 
 fi
 grep -q "VALIDATION: .* 0 failed" ci-logs/validate.log || { echo "Validation did not finish"; exit 1; }
 echo "Validation passed"
+
+echo "== Asset budgets"
+timeout 300 "$GODOT" --headless --path . --script res://tools/assets/validate_assets.gd > ci-logs/assets.log 2>&1
+acode=$?
+grep -E "^(OK|FAIL)|ASSETS:" ci-logs/assets.log || true
+if [ $acode -ne 0 ] || ! grep -q "ASSETS: .* 0 failed" ci-logs/assets.log; then
+  echo "Asset validation failed"; exit 1
+fi
+echo "Assets passed"

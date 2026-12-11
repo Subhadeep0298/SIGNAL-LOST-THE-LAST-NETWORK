@@ -22,6 +22,12 @@
 - Settings: 30/60 FPS cap, automatic quality step-down when frames are too slow, on-screen performance overlay for measuring on phones.
 - 11 new tests (152 total).
 
+### Asset pipeline
+- Reusable GLB assets listed in `data/assets/manifest.json`: 6 workshop instruments, 12 electronic components and the engineer with idle/walk/run animations.
+- The electronics bench now uses the GLB oscilloscope, bench supply, multimeter, function generator, breadboard and soldering station (falls back to the old boxes if a file is missing). Workshop draw calls -2 to -5, triangles +2.6k.
+- Per-category budgets (triangles, surfaces, texture size, file size) checked in CI. Blender conventions in `docs/asset-pipeline.md`.
+- 10 new tests (162 total).
+
 ### CI
 - GitHub Actions on every push: project validation (import, every script compiled, every resource loaded) and the full test suite; logs kept as an artifact; job fails on any failed check or script error.
 - Debug APK job (main, manual, or `[build-apk]` in the commit message): unsigned APK plus a copy signed with a per-run throwaway key.
