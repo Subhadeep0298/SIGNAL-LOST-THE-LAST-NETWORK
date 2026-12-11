@@ -4,3 +4,4 @@ build/
 *.aab
 *.keystore
 tools/android/key/
+ci-logs/

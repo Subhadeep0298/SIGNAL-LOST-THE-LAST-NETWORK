@@ -62,6 +62,7 @@ Physically based materials (12 generated texture sets), a night sky with city gl
 - [Android build](docs/android-build.md): exporting and signing APKs
 - [Camera and controls](docs/controls.md): orbit camera, multitouch, settings
 - [Mobile UI](docs/mobile-ui.md): safe areas, touch targets, interface size, layout audit
+- [CI](docs/ci.md): GitHub Actions validation, tests, logs and debug APK
 - [Testing](docs/testing.md): test suite, screenshots, tuning table
 - [Changelog](CHANGELOG.md)
 

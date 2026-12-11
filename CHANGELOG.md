@@ -16,6 +16,10 @@
 - Responsive HUD objective card; main menu, bench, network console and workshop menu adapt to short and narrow screens instead of overflowing.
 - Automated layout audit across 16:9, 19.5:9 and 20:9, notch insets and UI scales: 675 issues found before, 0 after. 21 new tests (141 total).
 
+### CI
+- GitHub Actions on every push: project validation (import, every script compiled, every resource loaded) and the full test suite; logs kept as an artifact; job fails on any failed check or script error.
+- Debug APK job (main, manual, or `[build-apk]` in the commit message): unsigned APK plus a copy signed with a per-run throwaway key.
+
 ## 0.2.0: Realistic graphics (2026-12-11)
 
 - Physically based materials: 12 generated tileable texture sets (albedo, normal, ORM) on everything in the world, with world-space triplanar mapping.

@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      build_apk:
+        description: "Also build a debug APK"
+        type: boolean
+        default: true
+
+env:
+  GODOT_VERSION: "4.6.1"
+  GODOT_RELEASE: "4.6.1-stable"
+
+jobs:
+  test:
+    name: Validate and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-bin
+          key: godot-${{ env.GODOT_RELEASE }}-linux-x86_64
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot-bin
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v${GODOT_RELEASE}_linux.x86_64 ~/godot-bin/godot
+          chmod +x ~/godot-bin/godot
+
+      - name: Add Godot to PATH
+        run: echo "$HOME/godot-bin" >> "$GITHUB_PATH"
+
+      - name: Validate project (import, compile every script, load every resource)
+        run: bash tools/ci/validate.sh
+
+      - name: Run automated test suite
+        run: bash tools/ci/run_tests.sh
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs-${{ github.run_number }}
+          path: ci-logs/
+          retention-days: 30
+          if-no-files-found: warn
+
+  apk:
+    name: Debug APK (unsigned + throwaway-signed)
+    needs: test
+    # main, a manual run, or any push whose commit message contains [build-apk]
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.build_apk) || contains(github.event.head_commit.message, '[build-apk]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Godot and Android templates
+        id: cache-tpl
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_RELEASE }}-android-templates
+
+      - name: Install Godot and Android export templates
+        if: steps.cache-tpl.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot-bin
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v${GODOT_RELEASE}_linux.x86_64 ~/godot-bin/godot
+          chmod +x ~/godot-bin/godot
+          curl -fsSL -o /tmp/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          TPL=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$TPL"
+          # Only the Android templates are needed.
+          unzip -j -o /tmp/templates.tpz templates/android_debug.apk templates/android_release.apk templates/version.txt -d "$TPL"
+          rm /tmp/templates.tpz
+
+      - name: Configure Android SDK for Godot
+        run: |
+          echo "$HOME/godot-bin" >> "$GITHUB_PATH"
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.6.tres <<EOT
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_SDK_ROOT}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          EOT
+
+      - name: Export unsigned debug APK
+        run: |
+          mkdir -p build ci-logs
+          godot --headless --path . --import > ci-logs/import.log 2>&1 || true
+          timeout 900 godot --headless --path . --export-debug "Android" build/signal_lost_debug_unsigned.apk 2>&1 | tee ci-logs/export.log
+          test -s build/signal_lost_debug_unsigned.apk
+
+      - name: Sign with a throwaway debug key (generated per run, never stored)
+        run: |
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -keystore /tmp/ci-debug.keystore -storepass android -keypass android \
+            -alias ci-debug -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Signal Lost CI debug" -noprompt
+          "$BT/zipalign" -f -p 4 build/signal_lost_debug_unsigned.apk build/aligned.apk
+          "$BT/apksigner" sign --ks /tmp/ci-debug.keystore --ks-pass pass:android --ks-key-alias ci-debug \
+            --out build/signal_lost_debug.apk build/aligned.apk
+          "$BT/apksigner" verify --verbose build/signal_lost_debug.apk
+          rm -f /tmp/ci-debug.keystore build/aligned.apk
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: signal-lost-debug-apk-${{ github.run_number }}
+          path: |
+            build/signal_lost_debug_unsigned.apk
+            build/signal_lost_debug.apk
+            ci-logs/
+          retention-days: 14
