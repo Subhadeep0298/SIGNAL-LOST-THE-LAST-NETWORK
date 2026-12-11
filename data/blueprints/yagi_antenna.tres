@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="BlueprintData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/blueprint_data.gd" id="1_ufi2c"]
+
+[resource]
+script = ExtResource("1_ufi2c")
+id = "yagi_antenna"
+display_name = "3-Element Yagi Antenna"
+level = 5
+description = "Three aluminum elements on a boom. The longer reflector behind and the shorter director in front focus energy in one direction: more range, but you must aim it."
+output_item = "yagi_antenna"
+test_kind = "antenna"
+slots = [{
+"accepts": "aluminum_rod",
+"id": "REF",
+"label": "Reflector (longest)",
+"pins": {},
+"polarized": false,
+"pos": Vector2(300, 280)
+}, {
+"accepts": "aluminum_rod",
+"id": "DRV",
+"label": "Driven element",
+"pins": {
+"a": Vector2(-40, 0),
+"b": Vector2(40, 0)
+},
+"polarized": false,
+"pos": Vector2(600, 280)
+}, {
+"accepts": "aluminum_rod",
+"id": "DIR",
+"label": "Director (shortest)",
+"pins": {},
+"polarized": false,
+"pos": Vector2(900, 280)
+}, {
+"accepts": "coax_cable",
+"id": "FEED",
+"label": "Coax feed",
+"pins": {
+"core": Vector2(-70, 0),
+"shield": Vector2(70, 0)
+},
+"polarized": false,
+"pos": Vector2(600, 500)
+}]
+nets = [{
+"explain": "The coax centre conductor feeds one half of the dipole.",
+"name": "Feed core",
+"pins": ["DRV.a", "FEED.core"],
+"symptom": "SWR off the scale: the driven element isn't fed.",
+"volts": 0.0
+}, {
+"explain": "The coax shield feeds the other half.",
+"name": "Feed shield",
+"pins": ["DRV.b", "FEED.shield"],
+"symptom": "High SWR: only half the dipole is connected.",
+"volts": 0.0
+}]
+extra_cost = {
+"mechanical_parts": 1
+}
+slot_hints = {
+"DIR": "In front, 5% shorter. Points at the target.",
+"DRV": "The half-wave dipole that is fed by the coax.",
+"FEED": "50 Ω coax to the tower.",
+"REF": "Behind the driven element, 5% longer."
+}
+learning_notes = ["A Yagi trades coverage for gain: +6 dB toward the target, much less behind.", "Gain on both ends of a link adds directly to the link budget."]
+xp_reward = 70

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_wnbcd"]
+
+[resource]
+script = ExtResource("1_wnbcd")
+id = "led_tester"
+display_name = "LED Continuity Tester"
+description = "Your first build since the blackout. Tests wires and fuses."
+category = 5
+max_stack = 1
+symbol = "device"
+color = Color(1, 0.35, 0.3, 1)
+specs = {
+"Supply": "9 V"
+}

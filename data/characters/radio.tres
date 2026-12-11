@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_umgu8"]
+
+[resource]
+script = ExtResource("1_umgu8")
+id = "radio"
+display_name = "Radio"
+color = Color(0.6, 0.95, 0.7, 1)

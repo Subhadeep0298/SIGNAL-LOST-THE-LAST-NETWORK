@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_8gme1"]
+
+[resource]
+script = ExtResource("1_8gme1")
+id = "first_aid"
+display_name = "First Aid Kit"
+description = "Restores 50 health."
+category = 4
+rarity = 2
+max_stack = 3
+symbol = "medkit"
+color = Color(0.95, 0.3, 0.3, 1)
+effects = {
+"health": 50
+}

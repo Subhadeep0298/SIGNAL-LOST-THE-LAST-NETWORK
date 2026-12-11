@@ -1,0 +1,57 @@
+## Player settings, persisted separately from save slots.
+extends Node
+
+signal changed
+
+const PATH := "user://settings.cfg"
+
+var music_volume: float = 0.7
+var sfx_volume: float = 0.85
+var ambient_volume: float = 0.75
+## 0 = Low, 1 = Medium, 2 = High
+var graphics_quality: int = 1
+var show_touch_controls: bool = true
+var assembly_mode_advanced: bool = false
+var camera_shake: bool = true
+var text_speed: float = 1.0
+var autosave_minutes: float = 3.0
+
+func _ready() -> void:
+	load_settings()
+	if not _file_existed:
+		# First launch: hide touch controls on desktop by default.
+		show_touch_controls = OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+
+var _file_existed := false
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(PATH) != OK:
+		return
+	_file_existed = true
+	music_volume = clampf(cfg.get_value("audio", "music", music_volume), 0.0, 1.0)
+	sfx_volume = clampf(cfg.get_value("audio", "sfx", sfx_volume), 0.0, 1.0)
+	ambient_volume = clampf(cfg.get_value("audio", "ambient", ambient_volume), 0.0, 1.0)
+	graphics_quality = clampi(cfg.get_value("video", "quality", graphics_quality), 0, 2)
+	show_touch_controls = cfg.get_value("controls", "touch", show_touch_controls)
+	assembly_mode_advanced = cfg.get_value("gameplay", "advanced_assembly", assembly_mode_advanced)
+	camera_shake = cfg.get_value("gameplay", "camera_shake", camera_shake)
+	text_speed = clampf(cfg.get_value("gameplay", "text_speed", text_speed), 0.5, 3.0)
+	autosave_minutes = clampf(cfg.get_value("gameplay", "autosave_minutes", autosave_minutes), 1.0, 15.0)
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "music", music_volume)
+	cfg.set_value("audio", "sfx", sfx_volume)
+	cfg.set_value("audio", "ambient", ambient_volume)
+	cfg.set_value("video", "quality", graphics_quality)
+	cfg.set_value("controls", "touch", show_touch_controls)
+	cfg.set_value("gameplay", "advanced_assembly", assembly_mode_advanced)
+	cfg.set_value("gameplay", "camera_shake", camera_shake)
+	cfg.set_value("gameplay", "text_speed", text_speed)
+	cfg.set_value("gameplay", "autosave_minutes", autosave_minutes)
+	cfg.save(PATH)
+	changed.emit()
+
+func apply_and_save() -> void:
+	save_settings()

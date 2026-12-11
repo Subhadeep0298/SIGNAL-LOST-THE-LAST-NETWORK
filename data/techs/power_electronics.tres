@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_po0g8"]
+
+[resource]
+script = ExtResource("1_po0g8")
+id = "power_electronics"
+tier = 3
+display_name = "Power Electronics"
+description = "MOSFET switching and DC-DC conversion for transmitter stages."
+cost = {
+"copper_wire": 4,
+"mosfet": 2
+}
+prerequisites = Array[String](["semiconductor_tech"])
+chapter_lock = 2

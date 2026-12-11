@@ -1,0 +1,874 @@
+## Builds the playable area: the workshop interior and the street outside.
+## Everything is constructed from primitives so the build stays tiny and
+## mobile-friendly; dynamic visuals react to power, weather and story flags.
+class_name World
+extends Node3D
+
+const FlickerLight = preload("res://scripts/world/flicker_light.gd")
+const BlinkLight = preload("res://scripts/world/blink_light.gd")
+
+var env: Environment
+var moon: DirectionalLight3D
+var rain: CPUParticles3D
+var interactables: Dictionary = {}
+var _mats: Dictionary = {}
+
+# Dynamic visuals
+var _workshop_lights: Array = []     # lights that need power
+var _screens: Array = []             # emissive materials of screens that need power
+var _power_leds: Array = []          # [material, on_color, off_color]
+var _tower_status_mat: StandardMaterial3D
+var _yagi_node: Node3D
+var _tower_beacon: OmniLight3D
+var _emergency_light: OmniLight3D
+var _lightning_t := 8.0
+var _spark: CPUParticles3D
+var _spark_t := 3.0
+var _spark_light: OmniLight3D
+
+func _ready() -> void:
+	_build_environment()
+	_build_workshop()
+	_build_outside()
+	_build_rain()
+	# Static batching: merge primitives per material and 8 m cell to cut
+	# draw calls while keeping lights local (mobile caps lights per mesh).
+	_merge_static(get_node("Workshop"))
+	_merge_static(get_node("Street"))
+	# The moon can't shadow the interior meaningfully: skip it in the shadow pass.
+	for n in get_node("Workshop").find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	EventBus.power_changed.connect(_refresh_power)
+	EventBus.flag_set.connect(func(_f): _refresh_flags())
+	EventBus.weather_changed.connect(_on_weather)
+	EventBus.game_loaded.connect(func(): _refresh_power(); _refresh_flags())
+	Settings.changed.connect(apply_quality)
+	apply_quality()
+	_refresh_power()
+	_refresh_flags()
+	_on_weather(ResourceManager.weather)
+
+# ---------------------------------------------------------------- helpers
+
+func mat(key: String, color: Color, rough := 0.8, metal := 0.0, emission := Color.BLACK, e_energy := 0.0) -> StandardMaterial3D:
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = rough
+	m.metallic = metal
+	if e_energy > 0.0:
+		m.emission_enabled = true
+		m.emission = emission
+		m.emission_energy_multiplier = e_energy
+	_mats[key] = m
+	return m
+
+func emissive(color: Color, energy := 2.0, unique := false) -> StandardMaterial3D:
+	var key := "em_%s_%.2f" % [color.to_html(), energy]
+	if not unique and _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color.darkened(0.3)
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = energy
+	if not unique:
+		_mats[key] = m
+	return m
+
+func box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, collide := false, rot_y := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = material
+	mi.position = pos
+	mi.rotation.y = rot_y
+	parent.add_child(mi)
+	if collide:
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		cs.shape = shape
+		body.add_child(cs)
+		mi.add_child(body)
+	return mi
+
+func cyl(parent: Node3D, radius: float, height: float, pos: Vector3, material: Material, collide := false, top_radius := -1.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.bottom_radius = radius
+	cm.top_radius = radius if top_radius < 0.0 else top_radius
+	cm.height = height
+	cm.radial_segments = 12
+	cm.rings = 1
+	mi.mesh = cm
+	mi.material_override = material
+	mi.position = pos
+	parent.add_child(mi)
+	if collide:
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = radius
+		shape.height = height
+		cs.shape = shape
+		body.add_child(cs)
+		mi.add_child(body)
+	return mi
+
+func omni(parent: Node3D, pos: Vector3, color: Color, energy: float, light_range: float, script_res: Script = null) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	if script_res:
+		l.set_script(script_res)
+	l.position = pos
+	l.light_color = color
+	l.light_energy = energy
+	l.omni_range = light_range
+	l.omni_attenuation = 1.2
+	if script_res == FlickerLight:
+		l.base_energy = energy
+	parent.add_child(l)
+	return l
+
+func label3d(parent: Node3D, text: String, pos: Vector3, color: Color, size := 32, rot_y := 0.0, emissive_text := true) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.position = pos
+	l.rotation.y = rot_y
+	l.font_size = size
+	l.pixel_size = 0.01
+	l.modulate = color
+	l.outline_size = 0
+	l.shaded = not emissive_text
+	l.double_sided = false
+	parent.add_child(l)
+	return l
+
+func add_interactable(id: String, prompt: String, pos: Vector3, radius := 1.9) -> Interactable:
+	var it := Interactable.new()
+	it.id = id
+	it.prompt = prompt
+	it.radius = radius
+	it.position = pos
+	add_child(it)
+	interactables[id] = it
+	return it
+
+func wall_block(parent: Node3D, from: Vector3, to: Vector3, m: Material) -> void:
+	var size := (to - from).abs()
+	box(parent, size, (from + to) * 0.5, m, true)
+
+func _merge_static(root: Node3D, cell := 12.0) -> void:
+	var groups := {}
+	var mats := {}
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not mi.is_visible_in_tree() or mi.material_override == null or mi.mesh == null:
+			continue
+		if _yagi_node and _yagi_node.is_ancestor_of(mi):
+			continue
+		var gp := mi.global_position
+		var m: Material = mi.material_override
+		var key := "%d_%d_%d" % [m.get_instance_id(), int(floor(gp.x / cell)), int(floor(gp.z / cell))]
+		if not groups.has(key):
+			groups[key] = []
+			mats[key] = m
+		groups[key].append(mi)
+	for key in groups.keys():
+		var list: Array = groups[key]
+		if list.size() < 2:
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for mi in list:
+			st.append_from(mi.mesh, 0, root.global_transform.affine_inverse() * mi.global_transform)
+		var merged := MeshInstance3D.new()
+		merged.mesh = st.commit()
+		merged.material_override = mats[key]
+		root.add_child(merged)
+		for mi in list:
+			for c in mi.get_children():
+				if c is StaticBody3D:
+					c.reparent(root, true)
+			mi.queue_free()
+
+# ---------------------------------------------------------------- environment
+
+func _build_environment() -> void:
+	var we := WorldEnvironment.new()
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.035, 0.05, 0.09)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.32, 0.38, 0.52)
+	env.ambient_light_energy = 0.5
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.1
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.16, 0.22, 0.32)
+	env.fog_density = 0.012
+	env.fog_sky_affect = 0.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.7
+	env.glow_bloom = 0.08
+	env.glow_hdr_threshold = 1.0
+	we.environment = env
+	add_child(we)
+
+	moon = DirectionalLight3D.new()
+	moon.rotation_degrees = Vector3(-55, -30, 0)
+	moon.light_color = Color(0.55, 0.65, 0.9)
+	moon.light_energy = 0.32
+	moon.shadow_enabled = false
+	add_child(moon)
+
+func apply_quality() -> void:
+	var q := Settings.graphics_quality
+	moon.shadow_enabled = q >= 1
+	moon.directional_shadow_max_distance = 40.0
+	env.glow_enabled = q >= 1
+	env.fog_density = [0.008, 0.012, 0.014][q]
+	if rain:
+		rain.amount = [350, 900, 1600][q]
+	get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][q]
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if q < 2 else Viewport.MSAA_2X
+
+# ---------------------------------------------------------------- workshop
+
+func _build_workshop() -> void:
+	var ws := Node3D.new()
+	ws.name = "Workshop"
+	add_child(ws)
+	var floor_m := mat("ws_floor", Color(0.22, 0.21, 0.2), 0.85)
+	var wall_m := mat("ws_wall", Color(0.3, 0.33, 0.38), 0.9)
+	var brick_m := mat("ws_brick", Color(0.36, 0.24, 0.2), 0.95)
+	var wood_m := mat("wood", Color(0.42, 0.29, 0.18), 0.7)
+	var metal_m := mat("metal", Color(0.45, 0.48, 0.52), 0.45, 0.6)
+	var dark_m := mat("dark", Color(0.08, 0.09, 0.1), 0.6, 0.2)
+
+	# Floor (concrete) with painted safety lines
+	box(ws, Vector3(16.4, 0.2, 12.4), Vector3(0, -0.1, 0), floor_m, true)
+	box(ws, Vector3(0.08, 0.01, 11.5), Vector3(-4.6, 0.005, 0.3), mat("paint_y", Color(0.8, 0.65, 0.1), 0.7))
+	box(ws, Vector3(0.08, 0.01, 11.5), Vector3(3.2, 0.005, 0.3), mat("paint_y", Color(0.8, 0.65, 0.1), 0.7))
+	# Walls: west, east, north (with doorway), low south wall so the camera sees in.
+	wall_block(ws, Vector3(-8.2, 0, -6.2), Vector3(-7.8, 4.0, 6.2), brick_m)
+	wall_block(ws, Vector3(7.8, 0, -6.2), Vector3(8.2, 4.0, 6.2), brick_m)
+	wall_block(ws, Vector3(-8.2, 0, -6.2), Vector3(-1.2, 4.0, -5.8), wall_m)
+	wall_block(ws, Vector3(1.2, 0, -6.2), Vector3(8.2, 4.0, -5.8), wall_m)
+	wall_block(ws, Vector3(-1.2, 3.0, -6.2), Vector3(1.2, 4.0, -5.8), wall_m)
+	# Roller shutter, half open
+	box(ws, Vector3(2.4, 0.9, 0.12), Vector3(0, 2.55, -6.0), mat("shutter", Color(0.5, 0.52, 0.5), 0.5, 0.5))
+	wall_block(ws, Vector3(-8.2, 0, 5.8), Vector3(8.2, 0.9, 6.2), wall_m)
+	# Windows in the north wall glowing with the blue street light
+	for wx in [-5.5, 4.0]:
+		box(ws, Vector3(1.6, 1.0, 0.05), Vector3(wx, 2.4, -5.76), emissive(Color(0.25, 0.45, 0.75), 0.7))
+		box(ws, Vector3(1.7, 0.08, 0.15), Vector3(wx, 1.88, -5.72), dark_m)
+	# Pipes & cable trays along the walls
+	cyl(ws, 0.06, 15.6, Vector3(0, 3.6, -5.6), metal_m).rotation_degrees.z = 90
+	cyl(ws, 0.05, 11.6, Vector3(7.55, 3.5, 0), metal_m).rotation_degrees.x = 90
+	box(ws, Vector3(0.4, 0.05, 11.0), Vector3(-7.4, 3.3, 0), dark_m)
+
+	# Ceiling lamps (need power)
+	for lp in [Vector3(-4.0, 3.4, 0.0), Vector3(3.5, 3.4, 0.5), Vector3(0, 3.4, -3.8)]:
+		cyl(ws, 0.25, 0.15, lp + Vector3(0, 0.15, 0), dark_m, false, 0.1)
+		var bulb := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.12
+		sm.height = 0.24
+		bulb.mesh = sm
+		var bm := emissive(Color(1.0, 0.8, 0.45), 4.0)
+		bulb.material_override = bm
+		bulb.position = lp
+		ws.add_child(bulb)
+		_screens.append(bm)
+		var l := omni(ws, lp + Vector3(0, -0.3, 0), Color(1.0, 0.78, 0.5), 1.6, 7.5, FlickerLight)
+		l.flicker_chance = 0.01
+		l.shadow_enabled = false
+		_workshop_lights.append(l)
+	# Emergency lamp (battery backed, always on, dim orange)
+	_emergency_light = omni(ws, Vector3(6.8, 3.0, -4.8), Color(1.0, 0.45, 0.15), 0.9, 6.0, FlickerLight)
+	box(ws, Vector3(0.3, 0.15, 0.15), Vector3(6.8, 3.2, -5.7), emissive(Color(1.0, 0.4, 0.1), 3.0))
+
+	_build_bench(ws, wood_m, metal_m, dark_m)
+	_build_storage(ws, metal_m)
+	_build_comm_lab(ws, wood_m, metal_m, dark_m)
+	_build_power_station(ws, metal_m, dark_m)
+	_build_research(ws, wood_m, dark_m)
+	_build_living(ws, wood_m, metal_m, dark_m)
+
+func _build_bench(ws: Node3D, wood_m: Material, metal_m: Material, dark_m: Material) -> void:
+	# Electronics bench along the west wall
+	var base := Vector3(-7.1, 0, -1.2)
+	box(ws, Vector3(1.2, 0.08, 3.6), base + Vector3(0, 0.95, 0), wood_m, true)
+	for dz in [-1.65, 1.65]:
+		box(ws, Vector3(1.1, 0.92, 0.08), base + Vector3(0, 0.46, dz), metal_m, true)
+	# Pegboard with tools
+	box(ws, Vector3(0.05, 1.3, 3.4), Vector3(-7.75, 1.9, -1.2), mat("peg", Color(0.55, 0.45, 0.3), 0.9))
+	for i in 7:
+		box(ws, Vector3(0.04, 0.35 + (i % 3) * 0.1, 0.05), Vector3(-7.7, 2.1, -2.5 + i * 0.42), mat("tool%d" % (i % 3), [Color(0.8, 0.2, 0.15), Color(0.2, 0.4, 0.8), Color(0.9, 0.7, 0.1)][i % 3], 0.5, 0.3))
+	# Oscilloscope with glowing screen
+	box(ws, Vector3(0.5, 0.35, 0.6), base + Vector3(-0.2, 1.17, -1.1), mat("scope", Color(0.75, 0.75, 0.7), 0.6))
+	var scope_screen := emissive(Color(0.2, 1.0, 0.5), 1.8)
+	box(ws, Vector3(0.02, 0.22, 0.3), base + Vector3(0.06, 1.2, -1.2), scope_screen)
+	_screens.append(scope_screen)
+	# Bench power supply with red digits
+	box(ws, Vector3(0.45, 0.25, 0.4), base + Vector3(-0.2, 1.12, -0.35), mat("psu", Color(0.2, 0.25, 0.3), 0.5))
+	var psu_digits := label3d(ws, "12.0V", base + Vector3(0.04, 1.15, -0.35), Color(1.0, 0.25, 0.2), 18, PI / 2)
+	psu_digits.name = "PsuDigits"
+	# Multimeter (yellow), function generator, breadboard, soldering station
+	box(ws, Vector3(0.18, 0.06, 0.3), base + Vector3(0.25, 1.02, 0.2), mat("dmm", Color(0.95, 0.75, 0.1), 0.6))
+	box(ws, Vector3(0.4, 0.2, 0.45), base + Vector3(-0.25, 1.09, 0.45), mat("fgen", Color(0.3, 0.32, 0.36), 0.5))
+	box(ws, Vector3(0.5, 0.03, 0.8), base + Vector3(0.15, 1.005, 1.1), mat("bboard", Color(0.92, 0.92, 0.88), 0.7))
+	box(ws, Vector3(0.25, 0.15, 0.2), base + Vector3(-0.2, 1.06, 1.45), mat("solder", Color(0.15, 0.4, 0.75), 0.5))
+	cyl(ws, 0.015, 0.25, base + Vector3(0.0, 1.12, 1.55), metal_m)
+	# Desk lamp
+	cyl(ws, 0.02, 0.6, base + Vector3(-0.4, 1.3, 0.8), dark_m)
+	var lamp := omni(ws, base + Vector3(0.0, 1.65, 0.0), Color(1.0, 0.85, 0.6), 1.0, 3.5)
+	_workshop_lights.append(lamp)
+	# Stool
+	cyl(ws, 0.22, 0.05, base + Vector3(1.2, 0.7, 0), wood_m)
+	cyl(ws, 0.04, 0.7, base + Vector3(1.2, 0.35, 0), metal_m)
+	add_interactable("electronics_bench", "Electronics bench", base + Vector3(1.0, 0, 0), 2.2)
+
+func _build_storage(ws: Node3D, metal_m: Material) -> void:
+	var base := Vector3(-7.35, 0, 3.4)
+	box(ws, Vector3(0.7, 2.4, 2.2), base + Vector3(0, 1.2, 0), metal_m, true)
+	var colors := [Color(0.85, 0.25, 0.2), Color(0.2, 0.5, 0.9), Color(0.95, 0.75, 0.15), Color(0.3, 0.75, 0.4), Color(0.85, 0.85, 0.85)]
+	for row in 6:
+		for col in 5:
+			box(ws, Vector3(0.05, 0.28, 0.36), base + Vector3(0.36, 0.35 + row * 0.35, -0.85 + col * 0.42), mat("drawer%d" % ((row + col) % 5), colors[(row + col) % 5], 0.6))
+	label3d(ws, "COMPONENTS", base + Vector3(0.38, 2.5, 0), Color(0.6, 0.9, 1.0), 22, PI / 2)
+	add_interactable("component_storage", "Component storage", base + Vector3(1.0, 0, 0), 2.0)
+
+func _build_comm_lab(ws: Node3D, wood_m: Material, metal_m: Material, dark_m: Material) -> void:
+	var base := Vector3(4.3, 0, -5.1)
+	box(ws, Vector3(3.0, 0.08, 1.0), base + Vector3(0, 0.95, 0), mat("desk", Color(0.25, 0.27, 0.3), 0.6), true)
+	for dx in [-1.4, 1.4]:
+		box(ws, Vector3(0.08, 0.92, 0.9), base + Vector3(dx, 0.46, 0), metal_m, true)
+	# Radio rack: RF transmitter, receiver, spectrum analyzer
+	box(ws, Vector3(0.9, 0.9, 0.55), base + Vector3(-0.9, 1.44, -0.1), dark_m)
+	for i in 3:
+		box(ws, Vector3(0.85, 0.22, 0.03), base + Vector3(-0.9, 1.15 + i * 0.28, 0.19), mat("rack%d" % i, [Color(0.25, 0.25, 0.28), Color(0.3, 0.3, 0.34), Color(0.22, 0.22, 0.25)][i], 0.5, 0.4))
+	var spec := emissive(Color(0.2, 0.85, 1.0), 1.6)
+	box(ws, Vector3(0.35, 0.15, 0.02), base + Vector3(-1.05, 1.72, 0.2), spec)
+	_screens.append(spec)
+	# The old (burned) radio: wooden case
+	box(ws, Vector3(0.6, 0.35, 0.35), base + Vector3(0.05, 1.17, 0.0), wood_m)
+	cyl(ws, 0.07, 0.04, base + Vector3(0.18, 1.2, 0.19), mat("knob", Color(0.85, 0.8, 0.7), 0.5)).rotation_degrees.x = 90
+	box(ws, Vector3(0.25, 0.12, 0.02), base + Vector3(-0.08, 1.22, 0.18), mat("dial", Color(0.95, 0.8, 0.45), 0.5, 0, Color(1.0, 0.7, 0.3), 0.6))
+	# Microphone & headphones
+	cyl(ws, 0.03, 0.25, base + Vector3(0.6, 1.12, 0.2), dark_m)
+	box(ws, Vector3(0.25, 0.08, 0.2), base + Vector3(0.9, 1.03, 0.25), dark_m)
+	# Coax feed line entering through the wall (visible once tower works)
+	cyl(ws, 0.025, 3.0, base + Vector3(-1.45, 2.4, -0.3), mat("coax", Color(0.05, 0.05, 0.05), 0.6))
+	add_interactable("comm_lab", "Communication lab", base + Vector3(-0.3, 0, 1.1), 1.8)
+
+	# Network monitoring console (separate station)
+	var nbase := Vector3(6.9, 0, -3.3)
+	box(ws, Vector3(1.0, 0.08, 1.6), nbase + Vector3(0, 0.95, 0), mat("desk", Color(0.25, 0.27, 0.3), 0.6), true)
+	box(ws, Vector3(0.9, 0.92, 0.08), nbase + Vector3(0, 0.46, 0.72), metal_m, true)
+	box(ws, Vector3(0.9, 0.92, 0.08), nbase + Vector3(0, 0.46, -0.72), metal_m, true)
+	box(ws, Vector3(0.08, 0.6, 0.9), nbase + Vector3(0.35, 1.35, 0), dark_m)
+	var mon := emissive(Color(0.2, 0.7, 1.0), 1.5)
+	box(ws, Vector3(0.02, 0.5, 0.8), nbase + Vector3(0.3, 1.35, 0), mon)
+	_screens.append(mon)
+	label3d(ws, "NET", nbase + Vector3(0.28, 1.35, 0), Color(0.6, 1.0, 1.0), 40, -PI / 2)
+	var screen_light := omni(ws, nbase + Vector3(-0.4, 1.4, 0), Color(0.3, 0.7, 1.0), 0.8, 3.0)
+	_workshop_lights.append(screen_light)
+	add_interactable("network_console", "Network console", nbase + Vector3(-0.9, 0, 0), 1.7)
+
+func _build_power_station(ws: Node3D, metal_m: Material, dark_m: Material) -> void:
+	var base := Vector3(7.3, 0, 1.6)
+	# Battery rack
+	box(ws, Vector3(0.8, 1.6, 2.0), base + Vector3(0, 0.8, 0), metal_m, true)
+	for row in 3:
+		for col in 3:
+			box(ws, Vector3(0.6, 0.35, 0.5), base + Vector3(-0.05, 0.3 + row * 0.5, -0.6 + col * 0.6), mat("battery", Color(0.15, 0.17, 0.2), 0.5))
+	# Inverter + breaker panel with status LEDs
+	box(ws, Vector3(0.25, 0.9, 0.7), base + Vector3(0.25, 2.3, -0.4), mat("inverter", Color(0.75, 0.75, 0.72), 0.5))
+	box(ws, Vector3(0.15, 0.7, 0.5), base + Vector3(0.3, 2.2, 0.5), dark_m)
+	for i in 4:
+		var led := emissive(Color(1, 0.2, 0.15), 3.0, true)
+		box(ws, Vector3(0.03, 0.06, 0.06), base + Vector3(0.12, 2.5 - i * 0.12, -0.4), led)
+		_power_leds.append(led)
+	# Cables up to the roof (solar array)
+	for dz in [-0.3, -0.15]:
+		cyl(ws, 0.03, 1.6, base + Vector3(0.2, 3.2, dz), mat("cable_red", Color(0.6, 0.1, 0.1), 0.6))
+	label3d(ws, "POWER", base + Vector3(-0.42, 2.9, 0), Color(1.0, 0.75, 0.3), 26, -PI / 2)
+	add_interactable("power_station", "Power station", base + Vector3(-1.1, 0, 0), 2.0)
+
+func _build_research(ws: Node3D, wood_m: Material, dark_m: Material) -> void:
+	var base := Vector3(-4.3, 0, -5.0)
+	box(ws, Vector3(2.4, 0.08, 1.0), base + Vector3(0, 0.95, 0), wood_m, true)
+	for dx in [-1.1, 1.1]:
+		box(ws, Vector3(0.08, 0.92, 0.9), base + Vector3(dx, 0.46, 0), wood_m, true)
+	# Papers, blueprints, laptop
+	for i in 5:
+		box(ws, Vector3(0.3, 0.005, 0.4), base + Vector3(-0.8 + i * 0.2, 1.0 + i * 0.002, 0.1 + (i % 2) * 0.1), mat("paper", Color(0.9, 0.9, 0.85), 0.9), false, randf_range(-0.4, 0.4))
+	box(ws, Vector3(0.5, 0.02, 0.35), base + Vector3(0.6, 1.0, 0.1), dark_m)
+	var lap := emissive(Color(0.55, 0.8, 1.0), 1.4)
+	box(ws, Vector3(0.5, 0.33, 0.02), base + Vector3(0.6, 1.17, -0.08), lap)
+	_screens.append(lap)
+	# Corkboard with the blueprint and red string
+	box(ws, Vector3(2.0, 1.1, 0.05), base + Vector3(0, 2.2, -0.75), mat("cork", Color(0.6, 0.45, 0.28), 0.95))
+	label3d(ws, "03:12 ?", base + Vector3(-0.5, 2.4, -0.71), Color(0.9, 0.15, 0.1), 40, 0, false)
+	label3d(ws, "ALL BANDS\nSAME TIME", base + Vector3(0.45, 2.1, -0.71), Color(0.12, 0.12, 0.15), 22, 0, false)
+	box(ws, Vector3(0.5, 0.35, 0.01), base + Vector3(0.5, 2.5, -0.72), mat("blueprint", Color(0.15, 0.3, 0.6), 0.9))
+	add_interactable("research_station", "Research station", base + Vector3(0, 0, 1.2), 1.9)
+
+func _build_living(ws: Node3D, wood_m: Material, metal_m: Material, dark_m: Material) -> void:
+	# Cot
+	var cot := Vector3(5.0, 0, 4.7)
+	box(ws, Vector3(2.0, 0.4, 0.9), cot + Vector3(0, 0.25, 0), metal_m, true)
+	box(ws, Vector3(1.9, 0.12, 0.85), cot + Vector3(0, 0.5, 0), mat("blanket", Color(0.2, 0.35, 0.3), 0.95))
+	box(ws, Vector3(0.4, 0.12, 0.6), cot + Vector3(-0.7, 0.62, 0), mat("pillow", Color(0.75, 0.75, 0.7), 0.95))
+	add_interactable("cot", "Cot (rest & save)", cot + Vector3(0, 0, -1.0), 1.6)
+	# Locker / wardrobe
+	box(ws, Vector3(0.6, 2.0, 0.9), Vector3(7.4, 1.0, 4.9), mat("locker", Color(0.3, 0.45, 0.4), 0.5, 0.4), true)
+	box(ws, Vector3(0.02, 1.6, 0.02), Vector3(7.09, 1.1, 4.9), dark_m)
+	add_interactable("locker", "Locker (outfit)", Vector3(6.4, 0, 4.4), 1.4)
+	# Supply shelf
+	var sup := Vector3(-2.6, 0, 5.4)
+	box(ws, Vector3(2.0, 1.4, 0.5), sup + Vector3(0, 0.7, 0), wood_m, true)
+	for i in 6:
+		cyl(ws, 0.07, 0.16, sup + Vector3(-0.8 + i * 0.3, 1.48, 0), mat("can", Color(0.75, 0.5, 0.2), 0.4, 0.5))
+	for i in 4:
+		cyl(ws, 0.06, 0.3, sup + Vector3(-0.6 + i * 0.4, 0.85, 0), mat("bottle", Color(0.4, 0.65, 0.95), 0.2))
+	add_interactable("supply_shelf", "Supply shelf", sup + Vector3(0, 0, -1.0), 1.6)
+	# Crates and clutter
+	box(ws, Vector3(0.8, 0.6, 0.8), Vector3(1.8, 0.3, 4.9), mat("crate", Color(0.45, 0.35, 0.22), 0.9), true)
+	box(ws, Vector3(0.6, 0.45, 0.6), Vector3(1.9, 0.82, 4.85), mat("crate", Color(0.45, 0.35, 0.22), 0.9), true, 0.3)
+	box(ws, Vector3(0.9, 0.5, 0.6), Vector3(-6.8, 0.25, -4.9), mat("crate2", Color(0.3, 0.35, 0.25), 0.9), true)
+	# Generator (dead), a fan, cable on floor
+	box(ws, Vector3(1.0, 0.7, 0.6), Vector3(-0.5, 0.35, 4.9), mat("gen", Color(0.7, 0.2, 0.12), 0.6, 0.3), true)
+	for i in 6:
+		cyl(ws, 0.025, 0.9, Vector3(-1.5 + i * 0.75, 0.03, 1.8 + sin(i) * 0.4), mat("coax", Color(0.05, 0.05, 0.05), 0.6)).rotation_degrees = Vector3(0, i * 25, 90)
+	# Workshop toolkit drawer (bench drawer contains the toolkit)
+	add_interactable("bench_drawer", "Bench drawer", Vector3(-6.0, 0, 1.4), 1.2)
+	box(ws, Vector3(0.6, 0.6, 0.8), Vector3(-7.1, 0.35, 1.3), mat("drawer_unit", Color(0.55, 0.2, 0.15), 0.6, 0.3), true)
+
+# ---------------------------------------------------------------- outside
+
+func _build_outside() -> void:
+	var out := Node3D.new()
+	out.name = "Street"
+	add_child(out)
+	var asphalt := mat("asphalt", Color(0.1, 0.105, 0.12), 0.55, 0.1)
+	var sidewalk := mat("sidewalk", Color(0.3, 0.31, 0.32), 0.85)
+	var concrete := mat("concrete", Color(0.42, 0.42, 0.4), 0.9)
+	var metal_m := mat("metal", Color(0.45, 0.48, 0.52), 0.45, 0.6)
+	var dark_m := mat("dark", Color(0.08, 0.09, 0.1), 0.6, 0.2)
+	var puddle := mat("puddle", Color(0.05, 0.08, 0.14), 0.05, 0.4)
+
+	# Ground: one collision slab, visuals split into tiles so each tile only
+	# receives the few lights near it (mobile renderers cap lights per mesh).
+	var slab := box(out, Vector3(52, 0.2, 40), Vector3(0, -0.12, -26), asphalt, true)
+	slab.visible = false
+	for gx in range(-26, 26, 8):
+		for gz in range(-46, -6, 8):
+			box(out, Vector3(8, 0.2, 8), Vector3(gx + 4, -0.12, gz + 4), asphalt)
+	box(out, Vector3(52, 0.05, 3.0), Vector3(0, 0.0, -7.6), sidewalk)
+	box(out, Vector3(52, 0.05, 3.0), Vector3(0, 0.0, -38.0), sidewalk)
+	# Road markings
+	for i in 9:
+		box(out, Vector3(2.2, 0.01, 0.18), Vector3(-20 + i * 5.0, 0.0, -23), mat("marking", Color(0.75, 0.7, 0.55), 0.8))
+	# Puddles reflecting the neon
+	for p in [Vector3(-6, 0.0, -22), Vector3(3, 0.0, -30), Vector3(10, 0.0, -12), Vector3(-14, 0.0, -32)]:
+		var pm := box(out, Vector3(2.6, 0.01, 1.6), p, puddle)
+		pm.rotation.y = randf() * PI
+
+	# Boundary: low barriers + invisible walls
+	for x in [-24.0, 24.0]:
+		box(out, Vector3(0.5, 6, 40), Vector3(x, 3, -26), mat("invis", Color(0, 0, 0, 0)), true).visible = false
+	box(out, Vector3(52, 6, 0.5), Vector3(0, 3, -45.5), mat("invis", Color(0, 0, 0, 0)), true).visible = false
+	for i in 6:
+		box(out, Vector3(1.8, 0.8, 0.5), Vector3(-21 + i * 0.1, 0.4, -12 - i * 4.5), concrete, true, PI / 2)
+		box(out, Vector3(1.8, 0.8, 0.5), Vector3(21 - i * 0.1, 0.4, -12 - i * 4.5), concrete, true, PI / 2)
+
+	# Workshop exterior sign over the door
+	box(out, Vector3(4.0, 0.7, 0.1), Vector3(0, 3.5, -6.28), mat("signboard", Color(0.12, 0.13, 0.16), 0.6))
+	label3d(out, "VOLT & WIRE REPAIRS", Vector3(0, 3.5, -6.35), Color(1.0, 0.7, 0.3), 34, PI)
+	# Workshop roof edge + solar panels visible from the street
+	box(out, Vector3(16.4, 0.3, 0.6), Vector3(0, 4.1, -6.0), concrete)
+	for i in 4:
+		var sp := box(out, Vector3(1.6, 0.05, 1.0), Vector3(-5 + i * 1.8, 4.6, -4.8), mat("solar", Color(0.1, 0.15, 0.4), 0.2, 0.6))
+		sp.rotation_degrees.x = -25
+
+	_build_buildings(out, concrete, dark_m)
+	_build_store(out, dark_m, metal_m)
+	_build_signs(out)
+	_build_vehicles(out, metal_m, dark_m)
+	_build_tower(out, metal_m, dark_m)
+	_build_street_props(out, metal_m, dark_m, concrete)
+
+func _build_buildings(out: Node3D, concrete: Material, dark_m: Material) -> void:
+	var facades := [
+		# [pos, size, color]
+		[Vector3(-14, 2.25, -5.5), Vector3(11, 4.5, 1.0), Color(0.24, 0.26, 0.3)],
+		[Vector3(14, 2.25, -5.5), Vector3(11, 4.5, 1.0), Color(0.28, 0.24, 0.22)],
+		[Vector3(-23.5, 8, -26), Vector3(1, 16, 36), Color(0.22, 0.24, 0.28)],
+		[Vector3(23.5, 10, -26), Vector3(1, 20, 36), Color(0.26, 0.25, 0.27)],
+		[Vector3(9, 9, -44.5), Vector3(14, 18, 1), Color(0.25, 0.27, 0.32)],
+		[Vector3(-19, 7, -44.5), Vector3(8, 14, 1), Color(0.3, 0.26, 0.22)],
+	]
+	var win_warm := emissive(Color(1.0, 0.75, 0.4), 1.4)
+	var win_cold := emissive(Color(0.35, 0.6, 1.0), 1.0)
+	var win_dark := mat("win_dark", Color(0.06, 0.08, 0.12), 0.2, 0.3)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 312
+	for f in facades:
+		var pos: Vector3 = f[0]
+		var size: Vector3 = f[1]
+		box(out, size, pos, mat("facade_%s" % str(f[2]), f[2], 0.9), true)
+		# Windows grid on the face toward the street
+		var along_x := size.x > size.z
+		var count := int((size.x if along_x else size.z) / 2.2)
+		for row in max(int(size.y / 3.0) - 1, 1):
+			for i in count:
+				var off := -((size.x if along_x else size.z) / 2.0) + 1.2 + i * 2.2
+				var y: float = 2.5 + row * 3.0
+				var r := rng.randf()
+				var m: Material = win_dark
+				if r > 0.82:
+					m = win_warm
+				elif r > 0.72:
+					m = win_cold
+				var wp: Vector3
+				var ws: Vector3
+				if along_x:
+					wp = Vector3(pos.x + off, y, pos.z + (0.51 if pos.z < -40 else -0.51))
+					ws = Vector3(1.2, 1.4, 0.05)
+				else:
+					wp = Vector3(pos.x + (0.51 if pos.x < 0 else -0.51), y, pos.z + off)
+					ws = Vector3(0.05, 1.4, 1.2)
+				box(out, ws, wp, m)
+
+func _build_signs(out: Node3D) -> void:
+	# Neon signs on the side buildings give each block its own colour.
+	var hotel := label3d(out, "H\nO\nT\nE\nL", Vector3(-22.9, 9.0, -20), Color(1.0, 0.25, 0.35), 110, PI / 2)
+	hotel.line_spacing = -20
+	omni(out, Vector3(-21.5, 8.0, -20), Color(1.0, 0.2, 0.3), 2.0, 9.0, FlickerLight).flicker_chance = 0.12
+	label3d(out, "+ PHARMACY", Vector3(22.9, 4.5, -30), Color(0.3, 1.0, 0.5), 70, -PI / 2)
+	omni(out, Vector3(21.5, 4.5, -30), Color(0.3, 1.0, 0.5), 1.8, 8.0)
+	label3d(out, "NO SIGNAL", Vector3(22.9, 3.0, -16), Color(0.4, 0.8, 1.0), 48, -PI / 2)
+
+func _build_store(out: Node3D, dark_m: Material, metal_m: Material) -> void:
+	var base := Vector3(-8, 0, -43.5)
+	box(out, Vector3(12, 6.5, 1.0), base + Vector3(0, 3.25, -0.5), mat("store", Color(0.2, 0.22, 0.26), 0.8), true)
+	# Shopfront (broken glass, dark interior)
+	box(out, Vector3(9, 2.6, 0.05), base + Vector3(0, 1.5, 0.05), mat("glass", Color(0.12, 0.2, 0.28), 0.05, 0.5))
+	# Neon sign
+	var neon := label3d(out, "ELECTRONICS", base + Vector3(0, 4.2, 0.12), Color(0.3, 1.0, 1.0), 90)
+	neon.name = "NeonSign"
+	omni(out, base + Vector3(0, 4.0, 1.5), Color(0.2, 0.9, 1.0), 2.2, 9.0, FlickerLight).flicker_chance = 0.06
+	label3d(out, "24h REPAIR · PARTS · RADIO", base + Vector3(0, 3.3, 0.12), Color(1.0, 0.3, 0.7), 34)
+	omni(out, base + Vector3(-3, 3.2, 1.2), Color(1.0, 0.25, 0.6), 1.0, 5.0)
+	# Awning
+	var aw := box(out, Vector3(11, 0.1, 2.0), base + Vector3(0, 2.9, 1.0), mat("awning", Color(0.55, 0.12, 0.12), 0.8))
+	aw.rotation_degrees.x = 12
+	# Display shelves outside and a counter by the door
+	var shelf := Vector3(-11.5, 0, -40.8)
+	box(out, Vector3(2.2, 1.6, 0.6), shelf + Vector3(0, 0.8, 0), metal_m, true)
+	for i in 4:
+		box(out, Vector3(0.35, 0.25, 0.35), shelf + Vector3(-0.8 + i * 0.5, 1.7, 0), mat("boxes%d" % (i % 2), [Color(0.6, 0.5, 0.3), Color(0.3, 0.45, 0.6)][i % 2], 0.9))
+	add_interactable("store_shelf", "Store display shelves", shelf + Vector3(0, 0, 1.3), 1.8)
+	var counter := Vector3(-4.5, 0, -41.0)
+	box(out, Vector3(2.5, 1.0, 0.8), counter + Vector3(0, 0.5, 0), mat("counter", Color(0.35, 0.3, 0.25), 0.7), true)
+	box(out, Vector3(0.5, 0.35, 0.4), counter + Vector3(0.6, 1.17, 0), dark_m)
+	add_interactable("store_counter", "Store counter", counter + Vector3(0, 0, 1.3), 1.8)
+
+func _build_vehicles(out: Node3D, metal_m: Material, dark_m: Material) -> void:
+	# Abandoned van
+	var van := Node3D.new()
+	van.position = Vector3(-10.5, 0, -19)
+	van.rotation.y = 0.25
+	out.add_child(van)
+	box(van, Vector3(2.2, 2.1, 5.0), Vector3(0, 1.35, 0), mat("van", Color(0.55, 0.53, 0.48), 0.6, 0.2), true)
+	box(van, Vector3(2.0, 0.7, 0.05), Vector3(0, 1.9, -2.51), mat("glass", Color(0.12, 0.2, 0.28), 0.05, 0.5))
+	box(van, Vector3(0.05, 1.6, 1.3), Vector3(1.12, 1.2, 0.5), dark_m)  # open side door
+	for p in [Vector3(-1.0, 0.4, -1.6), Vector3(1.0, 0.4, -1.6), Vector3(-1.0, 0.4, 1.6), Vector3(1.0, 0.4, 1.6)]:
+		var w := cyl(van, 0.4, 0.3, p, dark_m)
+		w.rotation_degrees.z = 90
+	label3d(van, "CITY RADIO SERVICE", Vector3(1.13, 1.8, 0), Color(0.2, 0.3, 0.6), 28, PI / 2, false)
+	add_interactable("van", "Abandoned van", van.position + Vector3(2.0, 0, 0.6), 2.0)
+
+	# Wrecked car
+	var car := Node3D.new()
+	car.position = Vector3(5.5, 0, -15)
+	car.rotation.y = -0.6
+	out.add_child(car)
+	box(car, Vector3(1.8, 0.8, 4.2), Vector3(0, 0.6, 0), mat("car", Color(0.35, 0.12, 0.12), 0.4, 0.5), true)
+	box(car, Vector3(1.6, 0.6, 2.0), Vector3(0, 1.3, 0.2), mat("car", Color(0.35, 0.12, 0.12), 0.4, 0.5))
+	box(car, Vector3(1.5, 0.5, 0.05), Vector3(0, 1.35, -0.8), mat("glass", Color(0.12, 0.2, 0.28), 0.05, 0.5))
+	for p in [Vector3(-0.9, 0.35, -1.3), Vector3(0.9, 0.35, -1.3), Vector3(-0.9, 0.35, 1.3)]:
+		var w := cyl(car, 0.35, 0.25, p, dark_m)
+		w.rotation_degrees.z = 90
+	add_interactable("car", "Wrecked car", car.position + Vector3(1.6, 0, -1.0), 2.0)
+
+func _build_tower(out: Node3D, metal_m: Material, dark_m: Material) -> void:
+	var t := Node3D.new()
+	t.name = "Tower"
+	t.position = Vector3(NetworkManager.TOWER_LOCAL.x, 0, NetworkManager.TOWER_LOCAL.y)
+	out.add_child(t)
+	var steel := mat("steel", Color(0.55, 0.58, 0.6), 0.5, 0.7)
+	var h := 26.0
+	# Lattice: 4 tapered legs + cross bracing
+	for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var leg := cyl(t, 0.09, h, Vector3(c.x * 0.75, h / 2.0, c.y * 0.75), steel, false, 0.06)
+		leg.rotation_degrees = Vector3(c.y * -1.3, 0, c.x * 1.3)
+	for i in 12:
+		var y := 1.0 + i * 2.1
+		var w := 1.5 - i * 0.07
+		box(t, Vector3(w * 1.05, 0.06, 0.06), Vector3(0, y, -w * 0.5), steel)
+		box(t, Vector3(w * 1.05, 0.06, 0.06), Vector3(0, y, w * 0.5), steel)
+		box(t, Vector3(0.06, 0.06, w * 1.05), Vector3(-w * 0.5, y, 0), steel)
+		box(t, Vector3(0.06, 0.06, w * 1.05), Vector3(w * 0.5, y, 0), steel)
+		var diag := box(t, Vector3(0.04, 2.2, 0.04), Vector3(0, y + 1.0, -w * 0.5), steel)
+		diag.rotation_degrees.z = 35 if i % 2 == 0 else -35
+	# Collision for the tower base
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(1.8, 4, 1.8)
+	cs.shape = sh
+	cs.position.y = 2
+	body.add_child(cs)
+	t.add_child(body)
+	# Platforms at the selectable mast heights
+	for y in [15.0, 20.0, 25.0]:
+		box(t, Vector3(1.8, 0.08, 1.8), Vector3(0, y * 0.92, 0), dark_m)
+	# Panel antennas (broken: one hanging)
+	for a in 3:
+		var pa := box(t, Vector3(0.3, 1.4, 0.12), Vector3(cos(a * 2.1) * 0.9, 23.5, sin(a * 2.1) * 0.9), mat("panel", Color(0.85, 0.85, 0.82), 0.6))
+		pa.rotation.y = -a * 2.1
+		if a == 2:
+			pa.rotation_degrees.z = 50
+	# Omni whip on top
+	cyl(t, 0.04, 3.0, Vector3(0, h + 1.5, 0), metal_m)
+	# Aviation beacon
+	var bm := emissive(Color(1, 0.1, 0.05), 4.0, true)
+	var bulb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.18
+	sm.height = 0.36
+	bulb.mesh = sm
+	bulb.material_override = bm
+	bulb.position = Vector3(0, h + 0.2, 0)
+	t.add_child(bulb)
+	_tower_beacon = omni(t, Vector3(0, h + 0.2, 0), Color(1, 0.15, 0.1), 2.0, 12.0, BlinkLight)
+	_tower_beacon.mesh_mat = bm
+	# Yagi (shown once mounted), aimed by the network config
+	_yagi_node = Node3D.new()
+	_yagi_node.position = Vector3(0, 23.0, 0)
+	t.add_child(_yagi_node)
+	box(_yagi_node, Vector3(0.06, 0.06, 2.4), Vector3(0, 0, -1.2), metal_m)
+	for i in 3:
+		box(_yagi_node, Vector3(1.6 - i * 0.15, 0.04, 0.04), Vector3(0, 0, -0.2 - i * 0.9), metal_m)
+	_yagi_node.visible = false
+	# Junction box + maintenance cabinet at the base, inside a fence
+	box(t, Vector3(0.7, 1.0, 0.35), Vector3(-1.6, 0.9, 1.4), mat("jbox", Color(0.55, 0.58, 0.5), 0.6, 0.3), true)
+	_tower_status_mat = emissive(Color(1, 0.2, 0.1), 3.0, true)
+	box(t, Vector3(0.1, 0.1, 0.05), Vector3(-1.6, 1.25, 1.59), _tower_status_mat)
+	add_interactable("tower", "Tower junction box", t.position + Vector3(-1.6, 0, 2.6), 2.0)
+	box(t, Vector3(1.0, 1.6, 0.6), Vector3(2.2, 0.8, 1.0), mat("cabinet", Color(0.3, 0.38, 0.42), 0.6, 0.4), true)
+	add_interactable("tower_cabinet", "Maintenance cabinet", t.position + Vector3(2.2, 0, 2.3), 1.8)
+	# Fence posts
+	for i in 8:
+		var ang := i / 8.0 * TAU
+		cyl(t, 0.05, 2.0, Vector3(cos(ang) * 3.2, 1.0, sin(ang) * 3.2), metal_m)
+	label3d(t, "DANGER · RF HAZARD", Vector3(0, 1.6, 3.25), Color(1.0, 0.85, 0.2), 24, 0, false)
+
+func _build_street_props(out: Node3D, metal_m: Material, dark_m: Material, concrete: Material) -> void:
+	# Street lamps: sodium orange, one flickering badly
+	var lamp_spots := [Vector3(-6, 0, -9.5), Vector3(8, 0, -9.5), Vector3(-16, 0, -36), Vector3(3, 0, -36), Vector3(18, 0, -22), Vector3(-13, 0, -24), Vector3(4, 0, -26)]
+	for i in lamp_spots.size():
+		var p: Vector3 = lamp_spots[i]
+		cyl(out, 0.08, 6.0, p + Vector3(0, 3, 0), dark_m, true)
+		box(out, Vector3(1.2, 0.08, 0.1), p + Vector3(0.5, 6.0, 0), dark_m)
+		box(out, Vector3(0.5, 0.12, 0.3), p + Vector3(1.0, 5.95, 0), emissive(Color(1.0, 0.6, 0.25), 3.5))
+		var l := omni(out, p + Vector3(1.0, 5.4, 0), Color(1.0, 0.58, 0.25), 3.4, 13.0, FlickerLight)
+		l.flicker_chance = 0.25 if i == 1 else 0.01
+	# Dumpster with scrap
+	var d := Vector3(-18, 0, -28)
+	box(out, Vector3(2.0, 1.3, 1.2), d + Vector3(0, 0.65, 0), mat("dumpster", Color(0.15, 0.35, 0.2), 0.7, 0.3), true)
+	for i in 4:
+		var rod := cyl(out, 0.025, 1.6, d + Vector3(-0.6 + i * 0.35, 1.4, 0), metal_m)
+		rod.rotation_degrees.z = 70 + i * 6
+	add_interactable("dumpster", "Dumpster", d + Vector3(1.8, 0, 0), 1.9)
+	# Rubble piles to search
+	var rubble := [["rubble_1", Vector3(-3, 0, -28)], ["rubble_2", Vector3(16, 0, -38)], ["rubble_3", Vector3(-19, 0, -14)]]
+	for r in rubble:
+		var p: Vector3 = r[1]
+		for i in 5:
+			var b := box(out, Vector3(randf_range(0.4, 0.9), randf_range(0.2, 0.5), randf_range(0.4, 0.9)), p + Vector3(randf_range(-0.6, 0.6), 0.15, randf_range(-0.6, 0.6)), concrete, i == 0, randf() * PI)
+			b.rotation_degrees.x = randf_range(-15, 15)
+		add_interactable(r[0], "Rubble pile", p + Vector3(0, 0, 1.2), 1.7)
+	# Fallen power line sparking: "occasional electrical failures"
+	var pole := Vector3(12, 0, -10.5)
+	cyl(out, 0.15, 8.0, pole + Vector3(0, 4, 0), mat("pole", Color(0.3, 0.22, 0.15), 0.9), true)
+	box(out, Vector3(1.6, 0.1, 0.1), pole + Vector3(0, 7.5, 0), mat("pole", Color(0.3, 0.22, 0.15), 0.9))
+	var wire := cyl(out, 0.02, 8.0, pole + Vector3(-2.5, 4.0, -1.5), dark_m)
+	wire.rotation_degrees = Vector3(20, 0, 55)
+	_spark = CPUParticles3D.new()
+	_spark.position = pole + Vector3(-5.6, 0.2, -2.6)
+	_spark.emitting = false
+	_spark.one_shot = true
+	_spark.amount = 30
+	_spark.lifetime = 0.5
+	_spark.explosiveness = 0.9
+	_spark.direction = Vector3(0, 1, 0)
+	_spark.spread = 70
+	_spark.initial_velocity_min = 2.0
+	_spark.initial_velocity_max = 4.5
+	_spark.gravity = Vector3(0, -9.8, 0)
+	_spark.scale_amount_min = 0.03
+	_spark.scale_amount_max = 0.06
+	var sq := QuadMesh.new()
+	sq.size = Vector2(1, 1)
+	var spark_m := StandardMaterial3D.new()
+	spark_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spark_m.albedo_color = Color(1.0, 0.85, 0.4)
+	spark_m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	sq.material = spark_m
+	_spark.mesh = sq
+	out.add_child(_spark)
+	_spark_light = omni(out, _spark.position + Vector3(0, 0.5, 0), Color(0.6, 0.8, 1.0), 0.0, 6.0)
+	_spark_light.visible = false
+	# Burn barrel: someone was here recently. Warm light for the street.
+	var barrel := Vector3(-3.5, 0, -12.5)
+	cyl(out, 0.32, 0.9, barrel + Vector3(0, 0.45, 0), mat("barrel", Color(0.3, 0.18, 0.12), 0.8, 0.4), true)
+	var fire := CPUParticles3D.new()
+	fire.position = barrel + Vector3(0, 0.95, 0)
+	fire.amount = 24
+	fire.lifetime = 0.7
+	fire.direction = Vector3.UP
+	fire.spread = 15
+	fire.initial_velocity_min = 0.8
+	fire.initial_velocity_max = 1.6
+	fire.gravity = Vector3(0, 0.5, 0)
+	fire.scale_amount_min = 0.15
+	fire.scale_amount_max = 0.3
+	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	fire.emission_sphere_radius = 0.18
+	var fq := QuadMesh.new()
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.vertex_color_use_as_albedo = true
+	fq.material = fm
+	fire.mesh = fq
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1.0, 0.85, 0.3, 0.9))
+	grad.set_color(1, Color(0.9, 0.2, 0.05, 0.0))
+	fire.color_ramp = grad
+	out.add_child(fire)
+	omni(out, barrel + Vector3(0, 1.4, 0), Color(1.0, 0.5, 0.18), 2.6, 7.0, FlickerLight).flicker_chance = 0.3
+	# Abandoned cart, cones, scattered paper
+	box(out, Vector3(0.6, 0.6, 0.9), Vector3(-1.5, 0.5, -17), metal_m, true, 0.5)
+	for c in [Vector3(1.0, 0, -26), Vector3(2.0, 0, -26.5), Vector3(-12, 0, -9)]:
+		cyl(out, 0.22, 0.6, c + Vector3(0, 0.3, 0), mat("cone", Color(1.0, 0.45, 0.1), 0.6), false, 0.03)
+	# Bus stop with dead emergency poster
+	box(out, Vector3(3.0, 0.08, 1.2), Vector3(-16, 2.5, -9.5), dark_m)
+	box(out, Vector3(0.05, 1.6, 1.0), Vector3(-17.4, 1.3, -9.5), mat("poster", Color(0.85, 0.8, 0.7), 0.9))
+	label3d(out, "STAY TUNED\nEMERGENCY\n91.5 FM", Vector3(-17.35, 1.4, -9.5), Color(0.6, 0.1, 0.1), 22, PI / 2, false)
+
+func _build_rain() -> void:
+	rain = CPUParticles3D.new()
+	rain.position = Vector3(0, 14, -25)
+	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain.emission_box_extents = Vector3(24, 1, 18)
+	rain.amount = 900
+	rain.lifetime = 1.1
+	rain.direction = Vector3(0.15, -1, 0)
+	rain.spread = 3
+	rain.initial_velocity_min = 13.0
+	rain.initial_velocity_max = 16.0
+	rain.gravity = Vector3(0, -6, 0)
+	var q := QuadMesh.new()
+	q.size = Vector2(0.025, 0.55)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.65, 0.8, 1.0, 0.35)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	q.material = m
+	rain.mesh = q
+	add_child(rain)
+
+# ---------------------------------------------------------------- dynamics
+
+func _refresh_power() -> void:
+	var powered := ResourceManager.is_powered()
+	var lights_on := ResourceManager.circuit_on("lights")
+	for l in _workshop_lights:
+		if l.has_method("_process") and "enabled_state" in l:
+			l.enabled_state = lights_on
+		else:
+			l.visible = lights_on
+	for m in _screens:
+		m.emission_energy_multiplier = 1.6 if powered else 0.0
+		m.albedo_color = m.emission.darkened(0.3) if powered else Color(0.05, 0.06, 0.08)
+	for i in _power_leds.size():
+		var led: StandardMaterial3D = _power_leds[i]
+		var on: bool = [powered, ResourceManager.solar_connected, ResourceManager.circuit_on("bench"), ResourceManager.circuit_on("tower")][i]
+		led.emission = Color(0.2, 1.0, 0.4) if on else Color(1.0, 0.15, 0.1)
+	_emergency_light.enabled_state = not lights_on
+	var psu := get_node_or_null("Workshop/PsuDigits")
+	if psu:
+		psu.visible = ResourceManager.circuit_on("bench")
+	_refresh_flags()
+
+func _refresh_flags() -> void:
+	if _tower_status_mat:
+		var online := NetworkManager.tower_online()
+		var repaired := NetworkManager.tower_repaired()
+		_tower_status_mat.emission = Color(0.2, 1.0, 0.4) if online else (Color(1.0, 0.75, 0.1) if repaired else Color(1, 0.15, 0.1))
+	if _yagi_node:
+		_yagi_node.visible = NetworkManager.yagi_mounted()
+		# Map bearing (0 = north = -z) to a rotation around y.
+		_yagi_node.rotation.y = -deg_to_rad(float(NetworkManager.tower_config.get("bearing_deg", 0.0)))
+		_yagi_node.position.y = float(NetworkManager.tower_config.get("height", 15.0)) * 0.92 + 0.3
+
+func refresh_markers() -> void:
+	var targets := QuestManager.marker_targets()
+	for id in interactables.keys():
+		interactables[id].set_marker(targets.has(id))
+
+func _on_weather(state: String) -> void:
+	var p: Dictionary = ResourceManager.WEATHER[state]
+	if rain:
+		rain.emitting = p["rain"] > 0.0
+		rain.speed_scale = 0.8 + p["rain"] * 0.4
+	env.fog_density = [0.008, 0.012, 0.014][Settings.graphics_quality] * (1.0 + p["rain"] * 0.6)
+	AudioManager.set_ambient({"rain_loop": p["rain"] * 0.9, "wind_loop": 0.25 + p["rain"] * 0.5})
+
+func _process(delta: float) -> void:
+	# Lightning during storms
+	if ResourceManager.weather == "storm":
+		_lightning_t -= delta
+		if _lightning_t <= 0.0:
+			_lightning_t = randf_range(6.0, 16.0)
+			_flash()
+	# Sparks from the fallen line
+	_spark_t -= delta
+	if _spark_t <= 0.0:
+		_spark_t = randf_range(2.5, 7.0)
+		_spark.restart()
+		_spark.emitting = true
+		_spark_light.light_energy = 3.0
+		_spark_light.visible = true
+		var tw := create_tween()
+		tw.tween_property(_spark_light, "light_energy", 0.0, 0.35)
+		tw.tween_callback(func(): _spark_light.visible = false)
+
+func _flash() -> void:
+	var tw := create_tween()
+	moon.light_energy = 3.5
+	env.ambient_light_energy = 1.6
+	tw.tween_property(moon, "light_energy", 0.32, 0.35)
+	tw.parallel().tween_property(env, "ambient_light_energy", 0.5, 0.5)
+	get_tree().create_timer(randf_range(0.6, 1.8)).timeout.connect(func(): AudioManager.play_sfx("thunder", -2.0, 0.1))

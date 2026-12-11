@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_4rm5g"]
+
+[resource]
+script = ExtResource("1_4rm5g")
+id = "microcontroller"
+display_name = "Microcontroller"
+description = "A small programmable chip. Rare since the collapse."
+category = 1
+rarity = 3
+symbol = "ic"
+color = Color(0.15, 0.4, 0.3, 1)
+specs = {
+"Clock": "16 MHz"
+}

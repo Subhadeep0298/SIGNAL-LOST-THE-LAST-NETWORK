@@ -1,0 +1,86 @@
+[gd_resource type="Resource" script_class="BlueprintData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/blueprint_data.gd" id="1_dguqw"]
+
+[resource]
+script = ExtResource("1_dguqw")
+id = "led_tester"
+display_name = "LED Continuity Tester"
+description = "The simplest useful circuit: battery, switch, current-limiting resistor and an LED. Good practice before anything with radio in it."
+output_item = "led_tester"
+slots = [{
+"accepts": "battery_9v",
+"id": "B1",
+"label": "B1 Battery",
+"pins": {
+"+": Vector2(0, -70),
+"-": Vector2(0, 70)
+},
+"polarized": true,
+"pos": Vector2(200, 300)
+}, {
+"accepts": "switch_toggle",
+"id": "S1",
+"label": "S1 Switch",
+"pins": {
+"a": Vector2(-60, 0),
+"b": Vector2(60, 0)
+},
+"polarized": false,
+"pos": Vector2(450, 130)
+}, {
+"accepts": "resistor_220",
+"id": "R1",
+"label": "R1 Resistor",
+"pins": {
+"a": Vector2(-60, 0),
+"b": Vector2(60, 0)
+},
+"polarized": false,
+"pos": Vector2(750, 130)
+}, {
+"accepts": "led_red",
+"id": "D1",
+"label": "D1 LED",
+"pins": {
+"a": Vector2(0, -70),
+"k": Vector2(0, 70)
+},
+"polarized": true,
+"pos": Vector2(980, 300)
+}]
+nets = [{
+"explain": "Connect the battery's + terminal to the switch.",
+"name": "Battery +",
+"pins": ["B1.+", "S1.a"],
+"symptom": "Nothing happens: no power leaves the battery.",
+"volts": 9.0
+}, {
+"explain": "The switch output feeds the resistor.",
+"name": "Switched supply",
+"pins": ["S1.b", "R1.a"],
+"symptom": "Flipping the switch does nothing.",
+"volts": 9.0
+}, {
+"explain": "The resistor limits current into the LED's anode.",
+"name": "LED drive",
+"pins": ["R1.b", "D1.a"],
+"symptom": "LED stays dark: no current reaches it.",
+"volts": 2.0
+}, {
+"explain": "Current must return from the LED cathode to battery −.",
+"name": "Return path",
+"pins": ["D1.k", "B1.-"],
+"symptom": "LED stays dark: current has no way back to the battery.",
+"volts": 0.0
+}]
+supply_pos = "B1.+"
+supply_neg = "B1.-"
+slot_hints = {
+"B1": "Power source. + on top.",
+"D1": "Anode (A) on top, cathode (K) to ground.",
+"R1": "220 Ω keeps the LED from burning out.",
+"S1": "Turns the circuit on."
+}
+learning_notes = ["Current flows in a loop: + → switch → resistor → LED → −.", "Without the resistor the LED would draw far too much current."]
+xp_reward = 40

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_07obu"]
+
+[resource]
+script = ExtResource("1_07obu")
+id = "grid_restoration"
+branch = "Energy"
+tier = 4
+display_name = "Grid Restoration"
+description = "Bring a substation back online."
+cost = {
+"copper_wire": 10,
+"fuel_can": 3
+}
+prerequisites = Array[String](["power_management"])
+chapter_lock = 4

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_8e57u"]
+
+[resource]
+script = ExtResource("1_8e57u")
+id = "battery_tech"
+branch = "Energy"
+display_name = "Battery Technology"
+description = "Rebalance and recondition the battery bank: +50% capacity."
+cost = {
+"copper_wire": 2,
+"semiconductor_salvage": 1
+}
+requires_flag = "workshop_powered"
+requires_text = "Restore workshop power first"
+effects = {
+"battery_capacity_mult": 1.5
+}

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_75l1e"]
+
+[resource]
+script = ExtResource("1_75l1e")
+id = "player"
+display_name = "You"
+role = "Electronics engineer"
+color = Color(1, 0.75, 0.35, 1)
+bio = "Ran a repair workshop before the Silence."

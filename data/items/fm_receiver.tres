@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_8cmsr"]
+
+[resource]
+script = ExtResource("1_8cmsr")
+id = "fm_receiver"
+display_name = "Homebuilt FM Receiver"
+description = "Tank circuit, germanium detector and a one-transistor amplifier. Covers 88–108 MHz."
+category = 5
+rarity = 2
+max_stack = 1
+symbol = "device"
+color = Color(0.4, 0.9, 1, 1)
+specs = {
+"Band": "88–108 MHz",
+"Sensitivity": "−112 dBm"
+}
+device_stats = {
+"band_max": 108.0,
+"band_min": 88.0
+}

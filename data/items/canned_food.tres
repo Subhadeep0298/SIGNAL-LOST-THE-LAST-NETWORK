@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_ovrfb"]
+
+[resource]
+script = ExtResource("1_ovrfb")
+id = "canned_food"
+display_name = "Canned Beans"
+description = "Restores 35 food."
+category = 4
+max_stack = 5
+symbol = "food"
+color = Color(0.8, 0.55, 0.3, 1)
+effects = {
+"food": 35
+}

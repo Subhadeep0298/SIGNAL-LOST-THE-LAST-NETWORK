@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_52uvy"]
+
+[resource]
+script = ExtResource("1_52uvy")
+id = "m01_silence"
+title = "The Silence"
+description = "Restore power to the workshop so you can work."
+objectives = [{
+"count": 1,
+"id": "power",
+"markers": ["power_station"],
+"target": "workshop_powered",
+"text": "Restore power at the power station (connect solar, close the main breaker)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"engineering": 20
+}
+}
+next_missions = Array[String](["m02_dead_air"])
+complete_dialogue = "power_on"

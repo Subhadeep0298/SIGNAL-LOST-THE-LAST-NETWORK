@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_rstc8"]
+
+[resource]
+script = ExtResource("1_rstc8")
+id = "radio_receivers"
+branch = "RF Engineering"
+display_name = "Radio Receivers"
+description = "LC tanks and diode detectors. Unlocks the Battery-Powered FM Receiver."
+cost = {
+"copper_wire": 2
+}
+prerequisites = Array[String](["basic_circuits"])
+requires_flag = "built_led_tester"
+requires_text = "Build the LED tester first"
+unlocks_blueprints = Array[String](["fm_receiver"])

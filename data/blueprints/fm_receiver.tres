@@ -1,0 +1,172 @@
+[gd_resource type="Resource" script_class="BlueprintData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/blueprint_data.gd" id="1_wndx6"]
+
+[resource]
+script = ExtResource("1_wndx6")
+id = "fm_receiver"
+display_name = "Battery-Powered FM Receiver"
+level = 2
+description = "A tuned LC tank picks one frequency, a germanium diode recovers the audio, and a single transistor amplifies it into a speaker."
+output_item = "fm_receiver"
+test_kind = "receiver"
+slots = [{
+"accepts": "telescopic_antenna",
+"id": "ANT",
+"label": "ANT Antenna",
+"pins": {
+"out": Vector2(0, 55)
+},
+"polarized": false,
+"pos": Vector2(130, 100)
+}, {
+"accepts": "inductor_coil",
+"id": "L1",
+"label": "L1 Coil",
+"pins": {
+"a": Vector2(0, -60),
+"b": Vector2(0, 60)
+},
+"polarized": false,
+"pos": Vector2(130, 360)
+}, {
+"accepts": "capacitor_variable",
+"id": "C1",
+"label": "C1 Tuning cap",
+"pins": {
+"a": Vector2(0, -60),
+"b": Vector2(0, 60)
+},
+"polarized": false,
+"pos": Vector2(300, 360)
+}, {
+"accepts": "diode_germanium",
+"id": "D1",
+"label": "D1 Detector",
+"pins": {
+"a": Vector2(-60, 0),
+"k": Vector2(60, 0)
+},
+"polarized": true,
+"pos": Vector2(460, 150)
+}, {
+"accepts": "capacitor_ceramic",
+"id": "C2",
+"label": "C2 Coupling cap",
+"pins": {
+"a": Vector2(-55, 0),
+"b": Vector2(55, 0)
+},
+"polarized": false,
+"pos": Vector2(640, 150)
+}, {
+"accepts": "resistor_10k",
+"id": "R1",
+"label": "R1 Bias",
+"pins": {
+"a": Vector2(0, -60),
+"b": Vector2(0, 60)
+},
+"polarized": false,
+"pos": Vector2(800, 270)
+}, {
+"accepts": "transistor_npn",
+"id": "Q1",
+"label": "Q1 Amplifier",
+"pins": {
+"b": Vector2(-65, 0),
+"c": Vector2(30, -55),
+"e": Vector2(30, 60)
+},
+"polarized": false,
+"pos": Vector2(820, 470)
+}, {
+"accepts": "speaker",
+"id": "SP1",
+"label": "SP1 Speaker",
+"pins": {
+"a": Vector2(0, -60),
+"b": Vector2(0, 60)
+},
+"polarized": false,
+"pos": Vector2(1000, 330)
+}, {
+"accepts": "switch_toggle",
+"id": "S1",
+"label": "S1 Power",
+"pins": {
+"a": Vector2(-60, 0),
+"b": Vector2(60, 0)
+},
+"polarized": false,
+"pos": Vector2(1000, 90)
+}, {
+"accepts": "battery_9v",
+"id": "B1",
+"label": "B1 Battery",
+"pins": {
+"+": Vector2(0, -70),
+"-": Vector2(0, 70)
+},
+"polarized": true,
+"pos": Vector2(1170, 330)
+}]
+nets = [{
+"explain": "The antenna feeds the top of the LC tank and the detector.",
+"name": "Antenna / tank",
+"pins": ["ANT.out", "L1.a", "C1.a", "D1.a"],
+"symptom": "Only hiss: no radio energy reaches the detector.",
+"volts": 0.0
+}, {
+"explain": "Tank bottom, emitter and battery − share ground.",
+"name": "Ground",
+"pins": ["L1.b", "C1.b", "Q1.e", "B1.-"],
+"symptom": "Nothing works: the circuit has no common ground.",
+"volts": 0.0
+}, {
+"explain": "The detector output passes through C2 to the amplifier.",
+"name": "Detected audio",
+"pins": ["D1.k", "C2.a"],
+"symptom": "Static only: the demodulated audio goes nowhere.",
+"volts": 0.2
+}, {
+"explain": "R1 biases Q1's base; C2 injects the audio there.",
+"name": "Base bias",
+"pins": ["C2.b", "R1.b", "Q1.b"],
+"symptom": "Very faint audio: the transistor isn't biased on.",
+"volts": 0.65
+}, {
+"explain": "The switch feeds the bias resistor and the speaker.",
+"name": "Switched supply",
+"pins": ["S1.b", "R1.a", "SP1.a"],
+"symptom": "Dead silence: the amplifier has no supply.",
+"volts": 9.0
+}, {
+"explain": "Battery + goes to the power switch.",
+"name": "Battery +",
+"pins": ["B1.+", "S1.a"],
+"symptom": "Dead silence: no power.",
+"volts": 9.0
+}, {
+"explain": "The speaker is the collector load of Q1.",
+"name": "Collector",
+"pins": ["SP1.b", "Q1.c"],
+"symptom": "Silent speaker: the amplifier output isn't connected.",
+"volts": 4.5
+}]
+supply_pos = "B1.+"
+supply_neg = "B1.-"
+slot_hints = {
+"ANT": "Collects the radio waves.",
+"B1": "9 V supply.",
+"C1": "Turn to tune the station.",
+"C2": "Blocks DC, passes audio.",
+"D1": "Rectifies RF into audio. Anode faces the tank.",
+"L1": "With C1, resonates at one frequency.",
+"Q1": "Amplifies the weak audio.",
+"R1": "Bias current for Q1's base.",
+"S1": "Power switch.",
+"SP1": "Collector load."
+}
+learning_notes = ["LC resonance: f = 1 / (2π√LC). Turning C1 changes the station.", "The diode is a detector: it keeps only one half of the RF wave, leaving the audio envelope."]
+xp_reward = 80

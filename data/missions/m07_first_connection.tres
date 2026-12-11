@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_4i1o5"]
+
+[resource]
+script = ExtResource("1_4i1o5")
+id = "m07_first_connection"
+title = "First Connection"
+description = "Focus your signal and reach Harbor Settlement."
+objectives = [{
+"count": 1,
+"id": "theory",
+"markers": ["research_station"],
+"target": "antenna_theory",
+"text": "Research Antenna Theory",
+"type": "research"
+}, {
+"count": 1,
+"id": "build",
+"markers": ["electronics_bench", "dumpster"],
+"target": "yagi_antenna",
+"text": "Build the 3-Element Yagi at the electronics bench (rods in the dumpster)",
+"type": "build"
+}, {
+"count": 1,
+"id": "mount",
+"markers": ["tower"],
+"target": "yagi_mounted",
+"text": "Mount the Yagi on the tower",
+"type": "flag"
+}, {
+"count": 1,
+"id": "link",
+"markers": ["network_console"],
+"target": "harbor",
+"text": "At the network console, aim and power the tower to link with Harbor (SNR ≥ 10 dB)",
+"type": "link"
+}, {
+"count": 1,
+"id": "talk",
+"markers": ["comm_lab"],
+"target": "dlg_harbor_contact",
+"text": "Call Harbor from the radio in the communication lab",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"first_aid": 1
+},
+"xp": {
+"communication": 80
+}
+}

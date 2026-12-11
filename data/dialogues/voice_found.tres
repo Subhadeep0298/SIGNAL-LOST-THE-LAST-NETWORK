@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_6t6k2"]
+
+[resource]
+script = ExtResource("1_6t6k2")
+id = "voice_found"
+lines = [{
+"sfx": "scan_tick",
+"speaker": "radio",
+"text": "...anyone... ...arbor settle... ...need... water purif... ...if you hear... 98.6..."
+}, {
+"speaker": "player",
+"text": "A voice. A real person!"
+}, {
+"speaker": "player",
+"text": "Barely above the noise though. My rooftop whip is too low and too weak."
+}, {
+"journal": {
+"body": "A survivor calling from 'Harbor Settlement'. Signal garbled. Needs a better antenna, more height, or both.",
+"id": "rec_harbor_1",
+"kind": "recording",
+"title": "Recording #2: Harbor, 98.6 MHz"
+},
+"speaker": "player",
+"text": "The old cell tower across the street. If I can get it working and run the feed line here, I gain thirty metres of height."
+}]

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_nktuw"]
+
+[resource]
+script = ExtResource("1_nktuw")
+id = "advanced_circuits"
+tier = 4
+display_name = "Advanced Circuit Design"
+description = "Op-amp filters and microcontroller control."
+cost = {
+"microcontroller": 1,
+"opamp": 2
+}
+prerequisites = Array[String](["power_electronics"])
+chapter_lock = 3

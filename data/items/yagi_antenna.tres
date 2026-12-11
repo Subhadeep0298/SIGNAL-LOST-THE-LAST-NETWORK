@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_k88tt"]
+
+[resource]
+script = ExtResource("1_k88tt")
+id = "yagi_antenna"
+display_name = "3-Element Yagi Antenna"
+description = "Directional antenna: reflector, driven element, director."
+category = 5
+rarity = 2
+max_stack = 1
+symbol = "device"
+color = Color(0.8, 0.9, 1, 1)
+specs = {
+"Beamwidth": "60°",
+"Gain": "9 dBi"
+}
+device_stats = {
+"beamwidth_deg": 60.0,
+"gain_dbi": 9.0
+}

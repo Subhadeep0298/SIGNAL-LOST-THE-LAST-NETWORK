@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_d6n01"]
+
+[resource]
+script = ExtResource("1_d6n01")
+id = "energy_bar"
+display_name = "Energy Bar"
+description = "Restores 15 food and 40 energy."
+category = 4
+rarity = 1
+max_stack = 5
+symbol = "food"
+color = Color(0.9, 0.8, 0.3, 1)
+effects = {
+"energy": 40,
+"food": 15
+}

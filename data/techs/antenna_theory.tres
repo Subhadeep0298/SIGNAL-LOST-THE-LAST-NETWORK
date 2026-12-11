@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_7toxb"]
+
+[resource]
+script = ExtResource("1_7toxb")
+id = "antenna_theory"
+branch = "RF Engineering"
+tier = 2
+display_name = "Antenna Theory"
+description = "Dipoles, gain and directivity. Unlocks the 3-Element Yagi."
+cost = {
+"aluminum_scrap": 2
+}
+prerequisites = Array[String](["radio_receivers"])
+requires_flag = "tower_online"
+requires_text = "Bring the tower online first"
+unlocks_blueprints = Array[String](["yagi_antenna"])

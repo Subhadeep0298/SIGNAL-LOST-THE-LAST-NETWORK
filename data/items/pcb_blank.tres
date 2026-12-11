@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_50355"]
+
+[resource]
+script = ExtResource("1_50355")
+id = "pcb_blank"
+display_name = "Blank PCB"
+description = "Copper-clad board."
+category = 2
+symbol = "material"
+color = Color(0.2, 0.55, 0.3, 1)

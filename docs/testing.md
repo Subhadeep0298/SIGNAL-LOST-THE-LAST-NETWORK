@@ -1,0 +1,36 @@
+# Testing
+
+## Automated suite
+
+```
+godot --headless --path . --script res://tests/run_tests.gd
+```
+
+It prints `PASS`/`FAIL` for each check and ends with `RESULT: N passed, M failed`. The exit code is non-zero if anything fails.
+
+The 81 checks cover:
+- **Data**: every resource loads, ids are unique, references resolve (missions to items, blueprints to items, techs to blueprints).
+- **Circuits**: correct builds pass; missing part, wrong part, reversed polarity, open net and short each give the right fault.
+- **Signal**: the tuned Harbor budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, 15 m mast fails), noise floor, quality bands.
+- **Saves**: round trip, checksum mismatch falls back to backup, migration.
+- **Playthrough**: the whole of Chapter 1, driven through the real UI panels (power, research, bench builds, looting, radio discovery, tower repair, Yagi mount, network console, Harbor dialogue choices), ending with `chapter1_complete`.
+- **UI**: every panel opens without errors.
+- **Persistence**: the end-of-chapter save reloads with chapter, link and tower intact.
+
+## Why the test entry point looks unusual
+
+When Godot runs a file with `--script`, it compiles it before the autoloads exist. Any `class_name` script that mentions an autoload then fails to compile. So `tests/run_tests.gd` waits one frame and then `load()`s `tests/test_runner.gd` as a Node. Use the same pattern for new tool scripts.
+
+## Screenshots
+
+```
+xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 --script res://tests/screenshots.gd
+```
+
+This saves 21 PNGs to `user://shots/` and prints draw calls for each shot. It is useful for visual regressions and for checking performance.
+
+## Signal tuning table
+
+```
+godot --headless --path . --script res://tests/tune_signal.gd
+```

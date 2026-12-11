@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_i2qro"]
+
+[resource]
+script = ExtResource("1_i2qro")
+id = "m04_receiver"
+title = "Second Ear"
+description = "Build a receiver and listen to what is still out there."
+objectives = [{
+"count": 1,
+"id": "build",
+"markers": ["electronics_bench"],
+"target": "fm_receiver",
+"text": "Build the FM Receiver at the electronics bench",
+"type": "build"
+}, {
+"count": 1,
+"id": "install",
+"markers": ["comm_lab"],
+"target": "installed_receiver",
+"text": "Install the receiver in the communication lab",
+"type": "flag"
+}, {
+"count": 1,
+"id": "scan",
+"markers": ["comm_lab"],
+"target": "heard_carrier",
+"text": "Scan the band for the strange transmission",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"communication": 40
+}
+}
+next_missions = Array[String](["m05_voices"])
+complete_dialogue = "carrier"

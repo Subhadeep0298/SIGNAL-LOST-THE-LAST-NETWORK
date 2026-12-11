@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_otsdk"]
+
+[resource]
+script = ExtResource("1_otsdk")
+id = "m02_dead_air"
+title = "Dead Air"
+description = "The old receiver caught something before it died. Find out what is left of it, then relearn the basics."
+objectives = [{
+"count": 1,
+"id": "inspect",
+"markers": ["comm_lab"],
+"target": "radio_inspected",
+"text": "Inspect the old radio in the communication lab",
+"type": "flag"
+}, {
+"count": 1,
+"id": "study",
+"markers": ["research_station"],
+"target": "basic_circuits",
+"text": "Research Basic Circuits at the research station",
+"type": "research"
+}, {
+"count": 1,
+"id": "build_led",
+"markers": ["electronics_bench"],
+"target": "led_tester",
+"text": "Build the LED Continuity Tester at the electronics bench",
+"type": "build"
+}]
+rewards = {
+"xp": {
+"engineering": 30
+}
+}
+next_missions = Array[String](["m03_parts_run", "s01_supplies", "s02_recordings"])
+complete_dialogue = "led_done"

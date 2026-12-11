@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_ht5j1"]
+
+[resource]
+script = ExtResource("1_ht5j1")
+id = "solar_energy"
+branch = "Energy"
+tier = 2
+display_name = "Solar Energy"
+description = "MPPT tracking for the roof array: +40% solar output."
+cost = {
+"copper_wire": 1,
+"solar_cell": 1
+}
+prerequisites = Array[String](["battery_tech"])
+effects = {
+"solar_mult": 1.4
+}

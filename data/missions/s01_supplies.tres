@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_pjair"]
+
+[resource]
+script = ExtResource("1_pjair")
+id = "s01_supplies"
+title = "Stock Up"
+description = "Side mission: you can't build on an empty stomach. Gather supplies."
+objectives = [{
+"count": 3,
+"id": "food",
+"markers": [],
+"target": "canned_food",
+"text": "Have 3 cans of food",
+"type": "item"
+}, {
+"count": 3,
+"id": "water",
+"markers": [],
+"target": "water_bottle",
+"text": "Have 3 water bottles",
+"type": "item"
+}]
+rewards = {
+"items": {
+"energy_bar": 2
+},
+"xp": {
+"exploration": 30
+}
+}
+is_side = true

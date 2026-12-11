@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_l3dm8"]
+
+[resource]
+script = ExtResource("1_l3dm8")
+id = "opamp"
+display_name = "Op-amp LM358"
+description = "Dual operational amplifier."
+category = 1
+rarity = 1
+symbol = "ic"
+color = Color(0.2, 0.2, 0.25, 1)
+specs = {
+"GBW": "1 MHz"
+}

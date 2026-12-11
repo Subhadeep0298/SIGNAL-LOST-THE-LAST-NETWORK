@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_s5hce"]
+
+[resource]
+script = ExtResource("1_s5hce")
+id = "tower_construction"
+branch = "Infrastructure"
+display_name = "Tower Construction"
+description = "Erect new masts on rooftops."
+cost = {
+"aluminum_rod": 6,
+"mechanical_parts": 6
+}
+prerequisites = Array[String](["antenna_theory"])
+chapter_lock = 2

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_4qyx3"]
+
+[resource]
+script = ExtResource("1_4qyx3")
+id = "signal_amplification"
+branch = "RF Engineering"
+tier = 4
+display_name = "Signal Amplification"
+description = "Low-noise preamps and linear PAs."
+cost = {
+"semiconductor_salvage": 4
+}
+prerequisites = Array[String](["rf_transmitters"])
+chapter_lock = 3

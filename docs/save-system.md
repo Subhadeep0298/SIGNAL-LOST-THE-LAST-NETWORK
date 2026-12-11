@@ -1,0 +1,35 @@
+# Save system
+
+`scripts/autoload/save_manager.gd`
+
+## Slots
+
+`auto`, `1`, `2`, `3`, stored at `user://saves/slot_<id>.json`.
+
+- **Autosave**: on a timer (Settings, 1 to 15 minutes, default 3), after mission rewards, when resting, and when Android sends the app to the background.
+- **Manual**: from the pause menu, or by resting at the cot.
+
+## File format (version 2)
+
+```json
+{
+  "version": 2,
+  "game": "signal_lost",
+  "meta": { "player_name": "...", "chapter": 1, "mission": "...", "play_time": 0, "clock": "...", "timestamp": 0, "date": "..." },
+  "payload": "<JSON string of every manager's save data>",
+  "checksum": "<sha256 of payload>"
+}
+```
+
+## Corruption resistance
+
+1. Write to `slot_X.json.tmp`.
+2. Read it back and validate the JSON and checksum.
+3. Move the previous save to `slot_X.json.bak`.
+4. Rename the temporary file into place.
+
+When loading, if the main file is missing, unreadable or fails its checksum, the backup is loaded automatically. The test suite corrupts a save on purpose to check this.
+
+## Versioning
+
+`_migrate(version, data)` upgrades older payloads. Version 1 saves are migrated to version 2 on load. When you add fields, bump `SAVE_VERSION` and add a migration step. Managers must also tolerate missing keys by falling back to defaults.

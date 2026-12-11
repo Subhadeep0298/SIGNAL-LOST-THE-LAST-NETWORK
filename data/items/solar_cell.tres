@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_0d3es"]
+
+[resource]
+script = ExtResource("1_0d3es")
+id = "solar_cell"
+display_name = "Solar Cell"
+description = "Monocrystalline panel segment."
+category = 2
+rarity = 2
+symbol = "solar"
+color = Color(0.2, 0.3, 0.8, 1)
+specs = {
+"Output": "15 W"
+}

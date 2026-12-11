@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_o5riv"]
+
+[resource]
+script = ExtResource("1_o5riv")
+id = "battery_9v"
+display_name = "9 V Battery"
+description = "Still holds a charge. Polarized: + and −."
+category = 2
+symbol = "battery"
+color = Color(0.3, 0.8, 0.5, 1)
+specs = {
+"Capacity": "500 mAh",
+"Voltage": "9 V"
+}

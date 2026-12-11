@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_flciv"]
+
+[resource]
+script = ExtResource("1_flciv")
+id = "circuit_board_scrap"
+display_name = "Circuit Board Scrap"
+description = "Dead boards with salvageable parts."
+category = 3
+max_stack = 20
+symbol = "material"
+color = Color(0.25, 0.6, 0.35, 1)

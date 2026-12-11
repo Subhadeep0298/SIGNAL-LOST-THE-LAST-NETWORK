@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_8i66n"]
+
+[resource]
+script = ExtResource("1_8i66n")
+id = "capacitor_variable"
+display_name = "Variable Capacitor"
+description = "Air-gap tuning capacitor from an old radio. Turn the shaft to change the frequency."
+rarity = 1
+symbol = "varcap"
+color = Color(0.75, 0.9, 1, 1)
+specs = {
+"Range": "10–365 pF"
+}

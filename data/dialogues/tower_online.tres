@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_p2ogo"]
+
+[resource]
+script = ExtResource("1_p2ogo")
+id = "tower_online"
+lines = [{
+"speaker": "player",
+"text": "Tower's alive. Feed line is carrying signal to the comm lab."
+}, {
+"speaker": "player",
+"text": "Better, but the omni antenna spreads my power in every direction, including into the sea."
+}, {
+"speaker": "player",
+"text": "A directional antenna would focus it toward Harbor. I need to brush up on antenna theory."
+}]

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_pu5n8"]
+
+[resource]
+script = ExtResource("1_pu5n8")
+id = "power_on"
+lines = [{
+"speaker": "player",
+"text": "Lights. Okay. Small victories."
+}, {
+"speaker": "player",
+"text": "On night three, before it died, the old radio in the comm lab picked something up. A pattern, not noise."
+}, {
+"speaker": "player",
+"text": "If anything is still transmitting, I want to hear it."
+}]

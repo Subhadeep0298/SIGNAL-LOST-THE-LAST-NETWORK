@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_go1i7"]
+
+[resource]
+script = ExtResource("1_go1i7")
+id = "m06_height"
+title = "Height Advantage"
+description = "Get the old cell tower working and feed its antenna into the workshop."
+objectives = [{
+"count": 1,
+"id": "repair",
+"markers": ["tower"],
+"target": "tower_repaired",
+"text": "Repair the tower junction box (fuse + 2 copper wire)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "power",
+"markers": ["power_station"],
+"target": "tower_online",
+"text": "Switch on the TOWER circuit at the power station",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"engineering": 40
+}
+}
+next_missions = Array[String](["m07_first_connection"])
+complete_dialogue = "tower_online"

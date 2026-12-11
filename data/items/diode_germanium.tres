@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_2otrl"]
+
+[resource]
+script = ExtResource("1_2otrl")
+id = "diode_germanium"
+display_name = "Germanium Diode 1N34A"
+description = "Low-threshold diode that turns radio waves back into audio."
+rarity = 1
+symbol = "diode"
+color = Color(1, 0.45, 0.35, 1)
+specs = {
+"Vf": "0.3 V"
+}

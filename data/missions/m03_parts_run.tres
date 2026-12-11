@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_aqer4"]
+
+[resource]
+script = ExtResource("1_aqer4")
+id = "m03_parts_run"
+title = "Parts Run"
+description = "Research radio receivers and scavenge the parts you don't have."
+objectives = [{
+"count": 1,
+"id": "research",
+"markers": ["research_station"],
+"target": "radio_receivers",
+"text": "Research Radio Receivers at the research station",
+"type": "research"
+}, {
+"count": 1,
+"id": "antenna",
+"markers": ["van"],
+"target": "telescopic_antenna",
+"text": "Find a telescopic antenna (abandoned van outside)",
+"type": "item"
+}, {
+"count": 1,
+"id": "varcap",
+"markers": ["store_shelf"],
+"target": "capacitor_variable",
+"text": "Find a variable capacitor (electronics store shelves)",
+"type": "item"
+}, {
+"count": 1,
+"id": "diode",
+"markers": ["store_counter"],
+"target": "diode_germanium",
+"text": "Find a germanium diode (electronics store counter)",
+"type": "item"
+}, {
+"count": 1,
+"id": "salvage",
+"markers": ["car"],
+"target": "car_salvaged",
+"text": "Salvage the wrecked car's radio for a transistor and speaker (needs the toolkit)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"exploration": 60
+}
+}
+next_missions = Array[String](["m04_receiver"])
+complete_dialogue = "parts_ready"

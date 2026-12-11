@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_fsxl8"]
+
+[resource]
+script = ExtResource("1_fsxl8")
+id = "led_done"
+lines = [{
+"speaker": "player",
+"text": "It glows. My hands still remember how to do this."
+}, {
+"speaker": "player",
+"text": "A real receiver needs parts I don't have: an antenna, a tuning capacitor, a detector diode, a transistor, a speaker."
+}, {
+"speaker": "player",
+"text": "The van outside, the electronics store across the street, that wrecked car. Time to go shopping."
+}]

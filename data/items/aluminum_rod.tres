@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_j3abu"]
+
+[resource]
+script = ExtResource("1_j3abu")
+id = "aluminum_rod"
+display_name = "Aluminum Rod"
+description = "Straight tube, about 1.5 m long. Antenna element material."
+category = 2
+symbol = "rod"
+color = Color(0.8, 0.82, 0.86, 1)
+specs = {
+"Length": "1.5 m"
+}

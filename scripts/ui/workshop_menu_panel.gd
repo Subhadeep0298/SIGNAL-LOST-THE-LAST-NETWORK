@@ -1,0 +1,33 @@
+## Workshop shortcut: jump to any station's screen while inside, or
+## head back to the workshop from the street.
+extends GamePanel
+
+signal station_requested(panel: String, args: Dictionary)
+signal return_requested
+
+func _ready() -> void:
+	setup("Workshop", "Quick access to your stations")
+	var outside: bool = args.get("outside", false)
+	var v := UITheme.vbox(10)
+	content.add_child(v)
+	if outside:
+		v.add_child(UITheme.label("You're out on the street. Stations can only be used inside.", 19, UITheme.DIM, true))
+		v.add_child(UITheme.button("Return to the workshop", func():
+			return_requested.emit()
+			close_panel(), 0, true))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	v.add_child(grid)
+	var stations := [
+		["Electronics bench", "bench", {}], ["Communication lab", "radio", {}], ["Network console", "network", {"console": true}],
+		["Power station", "power", {}], ["Research station", "research", {}], ["Component storage", "storage", {}],
+	]
+	for s in stations:
+		var b := UITheme.button(s[0], func():
+			close_panel()
+			station_requested.emit(s[1], s[2]), 300)
+		b.custom_minimum_size.y = 80
+		b.disabled = outside
+		grid.add_child(b)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_3it7t"]
+
+[resource]
+script = ExtResource("1_3it7t")
+id = "aluminum_scrap"
+display_name = "Aluminum Scrap"
+description = "Bent sheet and tube."
+category = 3
+max_stack = 20
+symbol = "material"
+color = Color(0.75, 0.78, 0.82, 1)

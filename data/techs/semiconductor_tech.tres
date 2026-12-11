@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_itim0"]
+
+[resource]
+script = ExtResource("1_itim0")
+id = "semiconductor_tech"
+tier = 2
+display_name = "Semiconductor Technology"
+description = "Better transistor matching: every receiver you use gains 1 dB of sensitivity."
+cost = {
+"circuit_board_scrap": 2,
+"semiconductor_salvage": 2
+}
+prerequisites = Array[String](["basic_circuits"])
+effects = {
+"receiver_nf_bonus": 1.0
+}

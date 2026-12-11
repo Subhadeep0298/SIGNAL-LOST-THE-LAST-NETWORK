@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_lwqke"]
+
+[resource]
+script = ExtResource("1_lwqke")
+id = "mosfet"
+display_name = "MOSFET IRF540"
+description = "Power switching transistor. Needed for transmitter stages."
+category = 1
+rarity = 1
+symbol = "transistor"
+color = Color(0.3, 0.35, 0.4, 1)
+specs = {
+"Id": "33 A"
+}

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_7ip63"]
+
+[resource]
+script = ExtResource("1_7ip63")
+id = "advanced_networking"
+branch = "Networking"
+tier = 4
+display_name = "Advanced Networking"
+description = "Mesh routing across the city."
+cost = {
+"rf_module": 4
+}
+prerequisites = Array[String](["digital_comm"])
+chapter_lock = 5

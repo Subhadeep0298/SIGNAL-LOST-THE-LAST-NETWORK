@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_l5yxf"]
+
+[resource]
+script = ExtResource("1_l5yxf")
+id = "voltage_regulator"
+display_name = "Voltage Regulator 7805"
+description = "Fixed 5 V regulator."
+category = 1
+rarity = 1
+symbol = "ic"
+color = Color(0.25, 0.25, 0.3, 1)
+specs = {
+"Out": "5 V / 1 A"
+}

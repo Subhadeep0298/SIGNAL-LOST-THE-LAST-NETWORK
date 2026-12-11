@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_rrjuw"]
+
+[resource]
+script = ExtResource("1_rrjuw")
+id = "radio_repeaters"
+branch = "Networking"
+display_name = "Radio Repeaters"
+description = "Receive and retransmit to bridge long distances."
+cost = {
+"coax_cable": 2,
+"transistor_npn": 2
+}
+prerequisites = Array[String](["antenna_theory"])
+chapter_lock = 2

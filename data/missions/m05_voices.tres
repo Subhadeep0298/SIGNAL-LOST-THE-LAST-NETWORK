@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_7g47n"]
+
+[resource]
+script = ExtResource("1_7g47n")
+id = "m05_voices"
+title = "Voices in the Static"
+description = "Something else is on the band. Something human."
+objectives = [{
+"count": 1,
+"id": "voice",
+"markers": ["comm_lab"],
+"target": "heard_harbor",
+"text": "Find the faint voice on the band (try between 95 and 102 MHz)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"communication": 30
+}
+}
+next_missions = Array[String](["m06_height"])
+complete_dialogue = "voice_found"

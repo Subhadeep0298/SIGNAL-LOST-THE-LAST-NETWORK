@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_44oqn"]
+
+[resource]
+script = ExtResource("1_44oqn")
+id = "resistor_10k"
+display_name = "Resistor 10 kΩ"
+description = "High-value resistor, typically used for transistor bias."
+symbol = "resistor"
+color = Color(0.6, 0.75, 0.95, 1)
+specs = {
+"Power": "0.25 W",
+"Resistance": "10 kΩ"
+}

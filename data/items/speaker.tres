@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_3sdyj"]
+
+[resource]
+script = ExtResource("1_3sdyj")
+id = "speaker"
+display_name = "Small Speaker"
+description = "8 Ω speaker salvaged from a car door."
+category = 2
+rarity = 1
+symbol = "speaker"
+color = Color(0.55, 0.55, 0.6, 1)
+specs = {
+"Impedance": "8 Ω"
+}

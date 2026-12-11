@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_fiwbh"]
+
+[resource]
+script = ExtResource("1_fiwbh")
+id = "coax_cable"
+display_name = "Coaxial Cable"
+description = "50 Ω feed line. Carries RF with little loss."
+category = 2
+symbol = "coax"
+color = Color(0.2, 0.2, 0.2, 1)
+specs = {
+"Impedance": "50 Ω",
+"Loss": "1.5 dB"
+}

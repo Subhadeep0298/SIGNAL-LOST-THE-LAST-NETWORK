@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_3dyp0"]
+
+[resource]
+script = ExtResource("1_3dyp0")
+id = "advanced_stations"
+branch = "Infrastructure"
+tier = 3
+display_name = "Advanced Communication Stations"
+description = "Satellite ground terminals."
+cost = {
+"rf_module": 4,
+"solar_cell": 4
+}
+prerequisites = Array[String](["automated_maintenance"])
+chapter_lock = 5

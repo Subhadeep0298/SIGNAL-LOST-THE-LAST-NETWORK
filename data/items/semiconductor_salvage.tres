@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_ohrsv"]
+
+[resource]
+script = ExtResource("1_ohrsv")
+id = "semiconductor_salvage"
+display_name = "Semiconductor Salvage"
+description = "Assorted chips desoldered from dead electronics."
+category = 3
+rarity = 1
+max_stack = 20
+symbol = "material"
+color = Color(0.4, 0.4, 0.5, 1)

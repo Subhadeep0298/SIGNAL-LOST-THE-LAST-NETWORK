@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_u7hw0"]
+
+[resource]
+script = ExtResource("1_u7hw0")
+id = "digital_modulation"
+branch = "RF Engineering"
+tier = 5
+display_name = "Digital Modulation"
+description = "FSK and PSK data over radio."
+cost = {
+"microcontroller": 1,
+"rf_module": 1
+}
+prerequisites = Array[String](["signal_amplification"])
+chapter_lock = 4

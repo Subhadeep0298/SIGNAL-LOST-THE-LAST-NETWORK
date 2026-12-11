@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_jvp1e"]
+
+[resource]
+script = ExtResource("1_jvp1e")
+id = "old_radio"
+lines = [{
+"speaker": "player",
+"text": "Front-end transistor cracked, tank coil scorched. Something hit this set with far more energy than a station should."
+}, {
+"speaker": "player",
+"text": "Not worth repairing. I'll build a receiver from scratch."
+}, {
+"flag": "radio_inspected",
+"journal": {
+"body": "The old receiver's front end was burned out by a strong RF pulse. Whatever I heard on night three was powerful.",
+"id": "j_old_radio",
+"kind": "clue",
+"title": "The burned receiver"
+},
+"speaker": "player",
+"text": "Start simple. The research desk has my old notes on basic circuits."
+}]

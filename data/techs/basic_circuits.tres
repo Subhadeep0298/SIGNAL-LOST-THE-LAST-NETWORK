@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_b8ufr"]
+
+[resource]
+script = ExtResource("1_b8ufr")
+id = "basic_circuits"
+display_name = "Basic Circuits"
+description = "Ohm's law, current loops, polarity. Unlocks the LED Continuity Tester."
+requires_flag = "radio_inspected"
+requires_text = "Inspect the old radio first"
+unlocks_blueprints = Array[String](["led_tester"])

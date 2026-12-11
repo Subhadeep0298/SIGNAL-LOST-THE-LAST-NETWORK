@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_6q0un"]
+
+[resource]
+script = ExtResource("1_6q0un")
+id = "harbor_contact"
+lines = [{
+"speaker": "mara",
+"text": "...this is Harbor Settlement, Mara speaking. Is... is someone actually there?"
+}, {
+"choices": [{
+"reply": "Oh thank God. Nine days of calling into static. You're the first answer.",
+"text": "Loud and clear, Mara. I'm an engineer, working out of the old workshop district.",
+"trust": 10
+}, {
+"reply": "Forty-one. Fishermen, a nurse, six kids. We need water filters most, and medicine. But mostly we needed to know we're not alone.",
+"text": "I hear you. How many of you are there, and what do you need?",
+"trust": 5
+}],
+"speaker": "mara",
+"text": ""
+}, {
+"speaker": "mara",
+"text": "Listen. You hear the other one too? The tones and the numbers?"
+}, {
+"speaker": "player",
+"text": "104.3. Seven, three, one, two."
+}, {
+"speaker": "mara",
+"text": "It's on every band we have. The marine set, CB, even the weather radio. Same strength everywhere."
+}, {
+"journal": {
+"body": "Mara: the carrier began three seconds BEFORE the blackout. Something caused it, or announced it.",
+"id": "clue_before",
+"kind": "clue",
+"title": "It started before"
+},
+"speaker": "mara",
+"text": "And our harbour master swears it started three seconds before the lights went out. Before."
+}, {
+"choices": [{
+"reply": "We'll listen in shifts. Harbor-1 standing by, always.",
+"text": "Then we find out who's sending it. Together. Keep this channel open.",
+"trust": 10
+}, {
+"flag": "harbor_trade_hint",
+"reply": "There's a drowned cargo ship at the pier full of electronics. Help us reach the other settlements and it's yours.",
+"text": "I need parts to build more equipment. Can Harbor trade?",
+"trust": 3
+}],
+"speaker": "mara",
+"text": ""
+}, {
+"speaker": "mara",
+"text": "There were others. The clinic in Old Town and the rail workers. They went quiet when the storms came. If your tower can reach us, maybe more towers can reach them."
+}, {
+"flag": "chapter1_complete",
+"sfx": "quest_complete",
+"speaker": "narrator",
+"text": "CHAPTER 1 COMPLETE: THE SILENCE IS BROKEN"
+}, {
+"speaker": "narrator",
+"text": "Two points on a map, connected. Somewhere, the carrier keeps counting."
+}]
+over_radio = true

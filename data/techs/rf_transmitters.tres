@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_oilit"]
+
+[resource]
+script = ExtResource("1_oilit")
+id = "rf_transmitters"
+branch = "RF Engineering"
+tier = 3
+display_name = "RF Transmitters"
+description = "Oscillators and power amplifiers."
+cost = {
+"mosfet": 1,
+"transistor_npn": 2
+}
+prerequisites = Array[String](["antenna_theory"])
+chapter_lock = 2

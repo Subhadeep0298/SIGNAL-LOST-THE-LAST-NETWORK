@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_2v2h6"]
+
+[resource]
+script = ExtResource("1_2v2h6")
+id = "s02_recordings"
+title = "What the City Remembers"
+description = "Side mission: find the three notes that explain what happened at 03:12."
+objectives = [{
+"count": 1,
+"id": "n1",
+"markers": ["research_station"],
+"target": "note_workshop",
+"text": "Read your own notes on the research desk",
+"type": "flag"
+}, {
+"count": 1,
+"id": "n2",
+"markers": ["tower_cabinet"],
+"target": "note_tower",
+"text": "Find the tower maintenance log",
+"type": "flag"
+}, {
+"count": 1,
+"id": "n3",
+"markers": ["store_counter"],
+"target": "note_store",
+"text": "Find the store owner's note",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"semiconductor_salvage": 2
+},
+"xp": {
+"exploration": 50
+}
+}
+is_side = true

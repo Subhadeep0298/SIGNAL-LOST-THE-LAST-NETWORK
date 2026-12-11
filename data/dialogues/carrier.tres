@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_iwblt"]
+
+[resource]
+script = ExtResource("1_iwblt")
+id = "carrier"
+lines = [{
+"sfx": "signal_lock",
+"speaker": "carrier",
+"text": "· · ·   — — —   · · ·      7 ·· 3 ·· 1 ·· 2"
+}, {
+"speaker": "player",
+"text": "It's the same strength no matter where the antenna points. No fading, no bearing."
+}, {
+"speaker": "player",
+"text": "That's not how radio works. A transmitter is somewhere. This acts like it's everywhere."
+}, {
+"journal": {
+"body": "Repeating tones followed by '7 3 1 2'. Constant −97 dBm from every direction. Matches the time of the blackout: 03:12.",
+"id": "rec_carrier_1",
+"kind": "recording",
+"title": "Recording #1: Carrier at 104.3 MHz"
+},
+"speaker": "player",
+"text": "Seven, three, one, two. 03:12. The minute everything died."
+}, {
+"speaker": "player",
+"text": "Keep scanning. If this thing is out there, maybe people are too."
+}]

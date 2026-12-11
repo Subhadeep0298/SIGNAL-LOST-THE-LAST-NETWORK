@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_rdkhq"]
+
+[resource]
+script = ExtResource("1_rdkhq")
+id = "network_protocols"
+branch = "Networking"
+tier = 2
+display_name = "Network Protocols"
+description = "Scheduling and addressing for shared channels."
+cost = {
+"microcontroller": 1
+}
+prerequisites = Array[String](["radio_repeaters"])
+chapter_lock = 3

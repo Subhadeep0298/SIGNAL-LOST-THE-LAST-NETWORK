@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LocationData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/location_data.gd" id="1_ket3f"]
+
+[resource]
+script = ExtResource("1_ket3f")
+id = "harbor"
+display_name = "Harbor Settlement"
+map_pos = Vector2(1700, 380)
+antenna_height = 14.0
+tx_power_w = 25.0
+discovered_flag = "heard_harbor"
+description = "41 survivors in the old ferry terminal. Marine radio on car batteries."

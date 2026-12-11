@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/tech_data.gd" id="1_84lwb"]
+
+[resource]
+script = ExtResource("1_84lwb")
+id = "digital_comm"
+branch = "Networking"
+tier = 3
+display_name = "Digital Communication"
+description = "Packet radio between settlements."
+cost = {
+"rf_module": 2
+}
+prerequisites = Array[String](["network_protocols"])
+chapter_lock = 4

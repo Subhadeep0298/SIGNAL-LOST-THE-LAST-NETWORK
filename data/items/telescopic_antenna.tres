@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_iifiu"]
+
+[resource]
+script = ExtResource("1_iifiu")
+id = "telescopic_antenna"
+display_name = "Telescopic Antenna"
+description = "Extendable whip antenna."
+category = 2
+rarity = 1
+symbol = "antenna"
+color = Color(0.4, 0.9, 1, 1)
+specs = {
+"Gain": "0 dBi",
+"Length": "75 cm"
+}

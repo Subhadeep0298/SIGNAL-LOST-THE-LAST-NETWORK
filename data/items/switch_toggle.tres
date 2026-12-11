@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_pijkw"]
+
+[resource]
+script = ExtResource("1_pijkw")
+id = "switch_toggle"
+display_name = "Toggle Switch"
+description = "Simple on/off switch."
+category = 2
+symbol = "switch"
+color = Color(0.7, 0.75, 0.8, 1)
+specs = {
+"Rating": "3 A"
+}
