@@ -5,7 +5,7 @@ Milestone 1: vertical slice (Chapter 1, "The Silence"). Android-first, Godot 4.6
 ## Run it
 
 - Desktop: install Godot 4.6.x (standard build). Open `project.godot` in the editor and press F5, or run `godot --path .`.
-- Android: install the debug APK from the Releases page (arm64, Android 7+), or build it yourself (see [docs/android-build.md](docs/android-build.md)). The debug APK is signed with a throwaway key.
+- Android: build the APK with the included export preset (see [docs/android-build.md](docs/android-build.md)), or install a prebuilt debug APK (arm64, Android 7+). Debug APKs are signed with a throwaway key, for testing only.
 - Build your own APK: Editor > Project > Export > Android (preset included). You need the Android SDK (build-tools + platform-tools), Java 17+, and Godot 4.6.1 export templates.
 
 ## Controls
