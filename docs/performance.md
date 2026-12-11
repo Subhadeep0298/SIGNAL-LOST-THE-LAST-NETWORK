@@ -10,6 +10,7 @@
 | Tool | Command | What it is good for |
 |---|---|---|
 | Profiler | `godot --path . --resolution 1280x720 --script res://tests/perf.gd` (`SL_PERF_FRAMES`, `SL_PERF_LABEL`) | Draw calls (3D / shadow / UI), triangles, objects, memory, lights, particles at 5 fixed spots x 3 tiers, plus the cost of each effect switched off. Writes `user://perf/perf_<label>.csv`. |
+| Draw-call breakdown | `xvfb-run -a godot --path . --resolution 1280x720 --script res://tests/drawcall_breakdown.gd` | Hides one group at a time and reports the draw-call drop. |
 | CPU-only profile | same with `--headless` | Script, particle and physics time without rendering. |
 | On-device overlay | Settings > Show performance overlay | FPS, average and worst frame time per 0.5 s, draw calls, triangles, VRAM, RAM, tier. Use this on a real phone. |
 

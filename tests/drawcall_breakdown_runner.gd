@@ -1,3 +1,6 @@
+## Where do the 3D draw calls go? Hides one group at a time (workshop,
+## street, FX, high detail, player, lights) and reports the drop.
+## Run: xvfb-run -a godot --path . --resolution 1280x720 --script res://tests/drawcall_breakdown.gd
 extends Node
 func dc() -> int:
 	var t := 0
@@ -6,6 +9,7 @@ func dc() -> int:
 		t += get_viewport().get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
 	return t / 4
 func run():
+	Settings.auto_quality = false
 	var main = load("res://scripts/main.gd").new()
 	get_tree().root.add_child(main)
 	await get_tree().create_timer(0.3).timeout
