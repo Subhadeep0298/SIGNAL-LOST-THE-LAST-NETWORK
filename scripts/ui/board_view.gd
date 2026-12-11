@@ -17,6 +17,8 @@ var wires: Array = []
 var guided := true
 var show_diagram := false
 var meter_mode := false
+## In meter mode: false = voltmeter (two probes), true = ammeter (tap a part).
+var meter_amps := false
 var armed_item := ""          # tap-to-place item from the tray
 var selected_pin := ""
 var selected_slot := ""
@@ -239,6 +241,15 @@ func _gui_input(event: InputEvent) -> void:
 
 func _tap(pos: Vector2) -> void:
 	var pin := pin_at(pos)
+	if meter_mode and meter_amps:
+		var slot := pin.split(".")[0] if pin != "" else slot_at(pos)
+		if slot != "":
+			probes = [pin] if pin != "" else []
+			AudioManager.play_sfx("beep_ok", -12.0)
+			var r := CircuitBuilder.measure_current(bp, placements, wires, slot)
+			probe_reading.emit("I(%s) = %s" % [bp.get_slot(slot).get("label", slot), r["text"]])
+			queue_redraw()
+		return
 	if meter_mode:
 		if pin != "":
 			probes.append(pin)

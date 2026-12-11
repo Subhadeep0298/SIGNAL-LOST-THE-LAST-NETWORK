@@ -53,6 +53,12 @@ static func track(n: Node, apply: Callable) -> void:
 		if vp and not vp.size_changed.is_connected(apply):
 			vp.size_changed.connect(apply)
 	n.tree_entered.connect(hook)
+	# Disconnect on exit: the viewport outlives the node, and a lambda whose
+	# captured node was freed logs an error on every resize.
+	n.tree_exiting.connect(func():
+		var vp := n.get_viewport()
+		if vp and vp.size_changed.is_connected(apply):
+			vp.size_changed.disconnect(apply))
 	if n.is_inside_tree():
 		hook.call()
 

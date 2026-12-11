@@ -10,6 +10,11 @@ const TRANSCRIPTS := {
 }
 
 var freq := 98.0
+## Receiver IF bandwidth (Hz), saved with the world.
+var bw_hz := RFMath.REF_BW_HZ
+var bw_btn: Button
+var _rng := RandomNumberGenerator.new()
+var _fade_db := 0.0
 var freq_label: Label
 var smeter: ProgressBar
 var snr_label: Label
@@ -43,6 +48,7 @@ func _ready() -> void:
 	main_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(main_box)
 	freq = float(GameState.world.get("radio_freq", 98.0))
+	bw_hz = float(GameState.world.get("radio_bw", RFMath.REF_BW_HZ))
 	_build()
 	EventBus.network_changed.connect(_maybe_rebuild)
 	EventBus.power_changed.connect(_maybe_rebuild)
@@ -122,13 +128,18 @@ func _build_radio() -> void:
 	meters.add_child(row)
 	via_label = UITheme.label("", 15, UITheme.DIM, true)
 	meters.add_child(via_label)
-	# Tuning controls
-	var tune := UITheme.hbox(8)
+	# Tuning controls (wrap onto two rows on narrow screens)
+	var tune := HFlowContainer.new()
+	tune.add_theme_constant_override("h_separation", 8)
+	tune.add_theme_constant_override("v_separation", 8)
 	main_box.add_child(tune)
 	for d in [[-1.0, "<< 1.0"], [-0.1, "< 0.1"], [0.1, "0.1 >"], [1.0, "1.0 >>"]]:
 		tune.add_child(UITheme.button(d[1], func(): _tune(freq + d[0]), 110))
-	tune.add_child(UITheme.button("SCAN >", _scan, 140, true))
-	tune.add_child(UITheme.spacer())
+	tune.add_child(UITheme.button("< SCAN", func(): _scan(-1), 130, true))
+	tune.add_child(UITheme.button("SCAN >", func(): _scan(1), 130, true))
+	bw_btn = UITheme.button("", _cycle_bandwidth, 230)
+	tune.add_child(bw_btn)
+	_update_bw_btn()
 	call_btn = UITheme.button("CALL HARBOR", _call, 200, true)
 	call_btn.visible = NetworkManager.link_established("harbor")
 	tune.add_child(call_btn)
@@ -141,6 +152,7 @@ func _build_radio() -> void:
 	spectrum.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spectrum.size_flags_stretch_ratio = 1.4
 	spectrum.tune_requested.connect(_tune)
+	spectrum.bw_hz = bw_hz
 	mid.add_child(spectrum)
 	var tcard := UITheme.card(Color(0.02, 0.04, 0.06), UITheme.BORDER, 14)
 	tcard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -169,35 +181,39 @@ func _tune(f: float) -> void:
 	_listen_t = 0.0
 	_update_reception()
 
-func _scan() -> void:
-	var best := 999.0
-	for s in _signals:
-		if s["snr"] > -6.0 and s["freq"] > freq + 0.05 and s["freq"] < best:
-			best = s["freq"]
-	if best == 999.0:
-		for s in _signals:
-			if s["snr"] > -6.0 and s["freq"] < best:
-				best = s["freq"]
-	if best != 999.0:
-		_tune(best)
+## Sweeps the band in 0.1 MHz steps through the receiver's filter and stops
+## on the first peak above the squelch (RFMath.scan).
+func _scan(direction := 1) -> void:
+	var f := RFMath.scan(_signals, freq, direction, bw_hz)
+	if f >= 0.0:
+		_tune(f)
 		AudioManager.play_sfx("signal_lock", -6.0)
 	else:
 		EventBus.toast.emit("Scan found nothing above the noise.", "info")
 
-## Strongest signal near the tuned frequency, with detuning penalty.
+func _cycle_bandwidth() -> void:
+	var i := 0
+	for k in RFMath.BANDWIDTHS.size():
+		if is_equal_approx(RFMath.BANDWIDTHS[k][0], bw_hz):
+			i = k
+	bw_hz = RFMath.BANDWIDTHS[(i + 1) % RFMath.BANDWIDTHS.size()][0]
+	GameState.world["radio_bw"] = bw_hz
+	if spectrum:
+		spectrum.bw_hz = bw_hz
+	_update_bw_btn()
+	_update_reception()
+
+func _update_bw_btn() -> void:
+	if bw_btn == null:
+		return
+	for b in RFMath.BANDWIDTHS:
+		if is_equal_approx(b[0], bw_hz):
+			bw_btn.text = "BW: " + b[1]
+
+## Strongest signal near the tuned frequency through the receiver filter,
+## with detuning, bandwidth and interference (RFMath.reception).
 func _reception() -> Dictionary:
-	var best := {}
-	var best_snr := -99.0
-	for s in _signals:
-		var off: float = absf(freq - s["freq"])
-		if off > 0.25:
-			continue
-		var eff: float = s["snr"] - pow(off / 0.1, 2.0) * 6.0
-		if eff > best_snr:
-			best_snr = eff
-			best = s.duplicate()
-			best["eff"] = eff
-	return best
+	return RFMath.reception(_signals, freq, bw_hz)
 
 func _update_reception() -> void:
 	if freq_label == null:
@@ -207,14 +223,17 @@ func _update_reception() -> void:
 	freq_label.text = "%.1f MHz" % freq
 	var eff: float = _current.get("eff", -30.0)
 	var pr: float = _current.get("pr", -125.0)
-	smeter.value = clampf((pr + 130.0) / 70.0 * 100.0, 0.0, 100.0) if not _current.is_empty() else randf_range(2, 8)
+	# Multipath fading makes the needle flutter around the mean (display only).
+	if not _current.is_empty():
+		_fade_db = RFMath.fade_sample_db(float(_current.get("k_db", -INF)), _rng)
+	smeter.value = clampf((pr + _fade_db + 130.0) / 70.0 * 100.0, 0.0, 100.0) if not _current.is_empty() else randf_range(2, 8)
 	if _current.is_empty():
 		snr_label.text = "SNR  --"
 		quality_label.text = "Static"
 		quality_label.add_theme_color_override("font_color", UITheme.DIM)
 		station_label.text = "No station"
 	else:
-		snr_label.text = "SNR %.1f dB   %.0f dBm" % [eff, pr]
+		snr_label.text = "SINR %.1f dB   %.0f dBm" % [eff, pr]
 		quality_label.text = SignalSimulator.quality_name(eff)
 		quality_label.add_theme_color_override("font_color", SignalSimulator.quality_color(eff))
 		var nm: String = _current["name"]
@@ -226,7 +245,12 @@ func _update_reception() -> void:
 	var weather_note := ""
 	if ResourceManager.weather == "storm":
 		weather_note = "  Storm static is raising the noise floor."
-	via_label.text = "Antenna: %s.%s" % [NetworkManager.active_rx_name(), weather_note]
+	var rf_note := ""
+	if not _current.is_empty():
+		rf_note = "  Fading: %s." % RFMath.fading_name(float(_current.get("k_db", -INF))).split(" (")[0]
+		if not (_current.get("interferers", []) as Array).is_empty():
+			rf_note += "  Interference from %s." % ", ".join(_current["interferers"])
+	via_label.text = "Antenna: %s.%s%s" % [NetworkManager.active_rx_name(), weather_note, rf_note]
 	if call_btn:
 		call_btn.visible = NetworkManager.link_established("harbor")
 

@@ -132,6 +132,7 @@ func _toggle_mode() -> void:
 	Settings.save_settings()
 	board.guided = not Settings.assembly_mode_advanced
 	board.meter_mode = false
+	board.meter_amps = false
 	_update_mode_btn()
 	_refresh_tray()
 	_refresh_step()
@@ -280,12 +281,21 @@ func _refresh_actions() -> void:
 		_refresh_actions(), 160)
 	actions.add_child(diagram_btn)
 	if not board.guided:
-		meter_btn = UITheme.button("Multimeter: %s" % ("ON" if board.meter_mode else "OFF"), func():
-			board.meter_mode = not board.meter_mode
+		var mode := "OFF" if not board.meter_mode else ("AMPS" if board.meter_amps else "VOLTS")
+		meter_btn = UITheme.button("Multimeter: %s" % mode, func():
+			# Cycle OFF -> VOLTS -> AMPS -> OFF.
+			if not board.meter_mode:
+				board.meter_mode = true
+				board.meter_amps = false
+			elif not board.meter_amps:
+				board.meter_amps = true
+			else:
+				board.meter_mode = false
+				board.meter_amps = false
 			board.probes = []
 			reading_label.visible = board.meter_mode
-			reading_label.text = "MULTIMETER  Tap two pins to measure voltage." if board.meter_mode else ""
-			_refresh_actions(), 190)
+			reading_label.text = "" if not board.meter_mode else ("AMMETER  Tap a part to read the current through it." if board.meter_amps else "MULTIMETER  Tap two pins to measure voltage.")
+			_refresh_actions(), 210)
 		meter_btn.disabled = current_bp.supply_pos == ""
 		actions.add_child(meter_btn)
 
@@ -322,7 +332,7 @@ func _run_test() -> void:
 		if WorkshopManager.complete_build(current_bp, _parts_needed()):
 			AudioManager.play_sfx("beep_ok")
 			AudioManager.play_sfx("quest_complete", -6.0)
-			var lines := CircuitBuilder.test_report(current_bp)
+			var lines := CircuitBuilder.test_report(current_bp, board.placements, board.wires)
 			lines.append("Added to inventory: %s" % Data.item_name(current_bp.output_item))
 			_show_result(true, lines, current_bp.learning_notes)
 			_refresh_blueprints()

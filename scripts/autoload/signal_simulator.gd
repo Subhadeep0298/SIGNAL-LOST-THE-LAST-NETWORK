@@ -7,6 +7,9 @@
 ##   straight line between the antennas passes below the obstacle's height.
 ## Noise:            N = -174 + 10·log10(BW) + NF + interference + weather
 ## SNR = Pr - N. Quality bands drive the UI and link rules.
+## Also: polarisation mismatch, a fading class (Rician/Rayleigh) per path,
+## and receiver bandwidth/selectivity in RFMath. Gameplay-grade: see
+## docs/signal-model.md for what is and is not modelled.
 extends Node
 
 const CELL := 10.0
@@ -130,12 +133,18 @@ func link_budget(tx: Dictionary, rx: Dictionary) -> Dictionary:
 	var gt := antenna_gain(tx.get("antenna", {}), tx["pos"], rx["pos"])
 	var gr := antenna_gain(rx.get("antenna", {}), rx["pos"], tx["pos"])
 	var pt := watts_to_dbm(tx.get("power_w", 1.0))
-	var pr: float = pt + gt + gr - pl["pl"] - CABLE_LOSS_DB
+	# Antenna orientation: polarisation mismatch (0 deg = vertical).
+	var pol := RFMath.polarization_loss_db(float(tx.get("antenna", {}).get("pol_deg", 0.0)), float(rx.get("antenna", {}).get("pol_deg", 0.0)))
+	var pr: float = pt + gt + gr - pl["pl"] - CABLE_LOSS_DB - pol
 	var n := noise_floor(rx.get("bandwidth_hz", 25000.0), rx.get("noise_figure_db", 6.0), rx["pos"])
 	var snr := pr - n
 	var out := pl.duplicate()
-	out.merge({"pt_dbm": pt, "gt": gt, "gr": gr, "pr_dbm": pr, "noise_dbm": n, "snr": snr,
-		"quality": quality_name(snr)})
+	# Multipath: the mean is in the path loss; fading describes the spread
+	# around it (Rician with line of sight, Rayleigh without).
+	var k := RFMath.k_factor_db(pl["obstacle_db"])
+	out.merge({"pt_dbm": pt, "gt": gt, "gr": gr, "pol_db": pol, "pr_dbm": pr, "noise_dbm": n, "snr": snr,
+		"quality": quality_name(snr), "k_db": k, "fading": RFMath.fading_name(k),
+		"interference_db": interference_at(rx["pos"])})
 	return out
 
 static func quality_name(snr: float) -> String:

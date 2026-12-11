@@ -27,8 +27,12 @@ func run() -> void:
 	test_data()
 	print("== Circuit builder")
 	test_circuits()
+	print("== Electronics models and DC solver")
+	test_electronics()
 	print("== Signal simulator")
 	test_signal()
+	print("== RF receiver and propagation models")
+	test_rf()
 	print("== Save system")
 	test_save()
 	print("== Full Chapter 1 playthrough")
@@ -95,14 +99,20 @@ func test_circuits() -> void:
 	var r = CircuitBuilder.evaluate(bp, asm["placements"], asm["wires"])
 	check(r["ok"], "correct LED circuit passes")
 	var m = CircuitBuilder.measure(bp, asm["placements"], asm["wires"], "D1.a", "B1.-")
-	check(m["value"] != null and absf(m["value"] - 2.0) < 0.01, "multimeter reads 2.0 V across LED (%s)" % m["text"])
+	check(m["value"] != null and m["value"] > 1.95 and m["value"] < 2.1, "multimeter reads about 2.0 V across the LED (%s)" % m["text"])
 	var w2: Array = asm["wires"].duplicate()
 	w2.pop_back()
 	r = CircuitBuilder.evaluate(bp, asm["placements"], w2)
 	check(not r["ok"] and r["faults"][0]["kind"] == "open", "missing return wire -> open-circuit diagnosis")
 	check(r["symptoms"].size() > 0, "open circuit explains the symptom: %s" % (r["symptoms"][0] if r["symptoms"].size() else ""))
+	var p_noled: Dictionary = asm["placements"].duplicate(true)
+	p_noled.erase("D1")
+	m = CircuitBuilder.measure(bp, p_noled, w2, "D1.k", "B1.-")
+	check(m["value"] == null, "multimeter shows OL on a floating node (%s)" % m["text"])
+	m = CircuitBuilder.measure(bp, asm["placements"], w2, "D1.k", "B1.-")
+	check(m["value"] != null and m["value"] > 6.0 and m["value"] < 8.5, "open return: the meter's 10 MΩ input pulls µA through the LED, a ghost reading (%s)" % m["text"])
 	m = CircuitBuilder.measure(bp, asm["placements"], w2, "D1.a", "B1.-")
-	check(m["value"] == null, "multimeter shows OL on a floating node")
+	check(m["value"] != null and absf(m["value"] - 9.0) < 0.05, "open loop: no current, so the LED anode sits at the full 9 V (%s)" % m["text"])
 	var p2: Dictionary = asm["placements"].duplicate(true)
 	p2["D1"]["flipped"] = true
 	r = CircuitBuilder.evaluate(bp, p2, asm["wires"])
@@ -124,6 +134,136 @@ func test_circuits() -> void:
 		var b2 = A["Data"].blueprint(id)
 		var a2 := correct_assembly(b2)
 		check(CircuitBuilder.evaluate(b2, a2["placements"], a2["wires"])["ok"], "%s correct assembly passes" % id)
+
+func test_electronics() -> void:
+	var DM = DeviceModels
+	# Resistors
+	check(near(DM.ohm_current(9.0, 220.0), 0.040909, 1e-5) and near(DM.series([100.0, 220.0]), 320.0) and near(DM.parallel([220.0, 220.0]), 110.0) and near(DM.divider(9.0, 10000.0, 10000.0), 4.5), "Ohm's law, series, parallel and divider")
+	# Capacitors: one time constant = 63.2 %, discharge to 36.8 %
+	var tau: float = DM.rc_tau(10000.0, 100e-9)
+	check(near(tau, 1e-3, 1e-9), "RC time constant 10 k x 100 nF = 1 ms")
+	check(near(DM.rc_voltage(0.0, 9.0, tau, tau), 9.0 * 0.632121, 1e-4) and near(DM.rc_voltage(9.0, 0.0, tau, tau), 9.0 * 0.367879, 1e-4), "capacitor charges to 63.2 % and discharges to 36.8 % in one tau")
+	check(near(DM.rc_time_to(0.0, 9.0, 4.5, tau), tau * log(2.0), 1e-9) and near(DM.cap_energy(100e-9, 9.0), 4.05e-6, 1e-10) and near(DM.rc_current(0.0, 9.0, 10000.0, tau, 0.0), 9e-4, 1e-9), "RC half-charge time, energy and inrush current")
+	# Transient solver against the analytic curve
+	var c := DCSolver.new_circuit(3)
+	DCSolver.add(c, "B1", "V", {"+": 1, "-": 0}, {"v": 9.0, "r": 1e-3})
+	DCSolver.add(c, "R1", "R", {"a": 1, "b": 2}, {"r": 10000.0})
+	DCSolver.add(c, "C1", "C", {"a": 2, "b": 0}, {"c": 100e-9})
+	var tr := DCSolver.transient(c, 1e-5, 300)
+	var worst := 0.0
+	for k in [49, 99, 199, 299]:
+		var t: float = tr[k]["t"]
+		worst = maxf(worst, absf(tr[k]["v"][2] - DM.rc_voltage(0.0, 9.0, tau, t)))
+	check(worst < 0.05, "transient RC charge matches 9(1 - e^-t/tau) within 50 mV (worst %.3f V)" % worst)
+	var c2 := DCSolver.new_circuit(2)
+	DCSolver.add(c2, "R1", "R", {"a": 1, "b": 0}, {"r": 10000.0})
+	DCSolver.add(c2, "C1", "C", {"a": 1, "b": 0}, {"c": 100e-9})
+	var td := DCSolver.transient(c2, 1e-5, 100, {"C1": 9.0})
+	check(absf(td[99]["v"][1] - DM.rc_voltage(9.0, 0.0, tau, 1e-3)) < 0.05, "transient RC discharge from 9 V (%.2f V after 1 ms)" % td[99]["v"][1])
+	# Diodes
+	var led: Dictionary = DM.model("led_red")
+	var ge: Dictionary = DM.model("diode_germanium")
+	check(near(DM.diode_voltage(0.02, led["is"], led["n"]), 2.0, 0.01), "LED model: 2.0 V at 20 mA")
+	check(near(DM.diode_voltage(0.001, ge["is"], ge["n"]), 0.30, 0.01), "germanium model: 0.3 V at 1 mA")
+	var ds: Dictionary = DM.diode_series(9.0, 220.0, led["is"], led["n"])
+	check(near(ds["i"] * 220.0 + ds["vd"], 9.0, 1e-4) and ds["i"] > 0.031 and ds["i"] < 0.033, "LED + 220 ohm from 9 V: %.1f mA" % (ds["i"] * 1000.0))
+	check(DM.diode_current(-5.0, led["is"], led["n"]) < 0.0 and absf(DM.diode_current(-5.0, led["is"], led["n"])) < 1e-12, "reverse-biased diode passes only leakage")
+	# Transistor switching (hand formula and solver agree on the region)
+	check(DM.bjt_switch(0.0, 10000.0, 9.0, 1000.0, 150.0)["region"] == "cutoff" and DM.bjt_switch(5.0, 10000.0, 9.0, 1000.0, 150.0)["region"] == "saturation" and DM.bjt_switch(5.0, 1e6, 9.0, 1000.0, 150.0)["region"] == "active", "BJT switch: cutoff, saturation and active regions")
+	var q: Dictionary = DM.model("transistor_npn")
+	var res_by_rb := {}
+	for rb in [10000.0, 1e6]:
+		for vin in [0.0, 5.0]:
+			var cq := DCSolver.new_circuit(5)
+			DCSolver.add(cq, "VCC", "V", {"+": 1, "-": 0}, {"v": 9.0, "r": 0.01})
+			DCSolver.add(cq, "VIN", "V", {"+": 2, "-": 0}, {"v": vin, "r": 0.01})
+			DCSolver.add(cq, "RB", "R", {"a": 2, "b": 3}, {"r": rb})
+			DCSolver.add(cq, "RC", "R", {"a": 1, "b": 4}, {"r": 1000.0})
+			DCSolver.add(cq, "Q1", "Q", {"c": 4, "b": 3, "e": 0}, q)
+			var r := DCSolver.solve(cq)
+			res_by_rb["%d_%d" % [int(rb), int(vin)]] = [r["converged"], r["v"][3], r["v"][4], r["currents"]["Q1"]["c"]]
+	var sat: Array = res_by_rb["10000_5"]
+	var act: Array = res_by_rb["1000000_5"]
+	var off: Array = res_by_rb["10000_0"]
+	check(sat[0] and act[0] and off[0], "transistor circuits converge")
+	check(sat[2] < 0.3 and DM.bjt_region(sat[1], sat[1] - sat[2]) == "saturation", "solver: 10 k base drive saturates Q1 (Vce %.2f V)" % sat[2])
+	check(act[3] > 0.4e-3 and act[3] < 1.0e-3 and act[2] > 7.5 and DM.bjt_region(act[1], act[1] - act[2]) == "active", "solver: 1 M base drive leaves Q1 active (Ic %.2f mA, Vce %.2f V)" % [act[3] * 1000.0, act[2]])
+	check(absf(off[3]) < 1e-6 and off[2] > 8.99, "solver: no base drive, Q1 off (Vce %.2f V)" % off[2])
+	# Bench boards through the solver
+	var bp = A["Data"].blueprint("led_tester")
+	var asm := correct_assembly(bp)
+	var i_led: Dictionary = CircuitBuilder.measure_current(bp, asm["placements"], asm["wires"], "D1")
+	check(i_led["value"] != null and absf(i_led["value"] - ds["i"]) < 0.0005, "ammeter: LED current %s matches the hand calculation" % i_led["text"])
+	var p2: Dictionary = asm["placements"].duplicate(true)
+	p2["D1"]["flipped"] = true
+	var i_rev: Dictionary = CircuitBuilder.measure_current(bp, p2, asm["wires"], "D1")
+	var v_rev: Dictionary = CircuitBuilder.measure(bp, p2, asm["wires"], "D1.a", "D1.k")
+	check(absf(i_rev["value"]) < 1e-9 and v_rev["value"] != null and v_rev["value"] > 8.9, "reversed LED: no current, full supply across it (%s)" % v_rev["text"])
+	var p3: Dictionary = asm["placements"].duplicate(true)
+	p3["R1"]["item"] = "capacitor_ceramic"
+	check(absf(CircuitBuilder.measure_current(bp, p3, asm["wires"], "D1")["value"]) < 1e-9, "capacitor in the resistor slot blocks DC: LED current 0")
+	var rep: Array = CircuitBuilder.test_report(bp, asm["placements"], asm["wires"])
+	check(rep.size() >= 4 and "31." in rep[2] and "mA" in rep[2], "LED tester report uses solved values: %s" % rep[2])
+	var fm = A["Data"].blueprint("fm_receiver")
+	var fa := correct_assembly(fm)
+	var t0 := Time.get_ticks_usec()
+	var op: Dictionary = CircuitBuilder.operating_point(fm, fa["placements"], fa["wires"])
+	var us := Time.get_ticks_usec() - t0
+	var vbe: float = DCSolver.measure_voltage(op["circuit"], op, "Q1.b", "Q1.e")["value"]
+	check(op["converged"] and op["iterations"] < 60 and vbe > 0.6 and vbe < 0.85, "FM receiver bias point solves (Vbe %.2f V, %d iterations, %d us)" % [vbe, op["iterations"], us])
+	check(us < 20000, "solver is fast enough for every probe tap (%d us)" % us)
+	check(CircuitBuilder.measure(fm, fa["placements"], fa["wires"], "D1.k", "B1.-")["value"] != null, "receiver detector node reads a voltage (DC path through the diode)")
+	var yagi = A["Data"].blueprint("yagi_antenna")
+	var ya := correct_assembly(yagi)
+	check(CircuitBuilder.measure(yagi, ya["placements"], ya["wires"], "DRV.a", "FEED.core")["value"] != null, "boards without a battery keep the nominal multimeter")
+
+func test_rf() -> void:
+	var nm = A["NetworkManager"]
+	var RF = RFMath
+	check(near(RF.selectivity_db(0.1, 25000.0), 6.0) and near(RF.bandwidth_noise_db(25000.0), 0.0) and near(RF.occupancy_loss_db(16000.0, 25000.0), 0.0), "default 25 kHz receiver reproduces the original tuning curve")
+	check(RF.selectivity_db(0.1, 200000.0) < 1.0 and near(RF.bandwidth_noise_db(200000.0), 9.03, 0.01), "wide filter: forgiving tuning, +9 dB noise")
+	check(near(RF.occupancy_loss_db(16000.0, 12500.0), 1.07, 0.01), "narrow filter clips a 16 kHz voice signal by about 1 dB")
+	var sigs := [{"id": "a", "freq": 98.6, "snr": 15.0, "pr": -100.0}, {"id": "b", "freq": 91.5, "snr": 8.0, "pr": -105.0}]
+	var old_eff := 15.0 - pow(0.1 / 0.1, 2.0) * 6.0
+	check(near(RF.reception(sigs, 98.5, 25000.0)["eff"], old_eff, 1e-6), "reception matches the original radio formula at the default bandwidth")
+	check(RF.reception(sigs, 95.0, 25000.0).is_empty(), "nothing between stations: static")
+	var crowded := [{"id": "a", "freq": 98.6, "snr": 15.0}, {"id": "x", "freq": 98.7, "snr": 15.0}]
+	var rc: Dictionary = RF.reception(crowded, 98.6, 200000.0)
+	var rn: Dictionary = RF.reception(crowded, 98.6, 12500.0)
+	check(rc["interferers"].has("x") and rc["eff"] < rc["snr_only"] - 3.0, "wide filter lets the adjacent station in: SINR %.1f vs SNR %.1f" % [rc["eff"], rc["snr_only"]])
+	check(rn["eff"] > rc["eff"], "narrow filter rejects the adjacent station (SINR %.1f vs %.1f)" % [rn["eff"], rc["eff"]])
+	check(near(RF.scan(sigs, 92.0, 1), 98.6) and near(RF.scan(sigs, 98.6, 1), 91.5) and near(RF.scan(sigs, 98.6, -1), 91.5) and near(RF.scan(sigs, 91.5, -1), 98.6), "scan steps up and down to the next peak and wraps around the band")
+	check(RF.scan([{"id": "w", "freq": 100.0, "snr": -20.0}], 92.0, 1) < 0.0, "scan skips signals below the squelch")
+	check(near(RF.polarization_loss_db(0.0, 0.0), 0.0) and near(RF.polarization_loss_db(0.0, 45.0), 3.01, 0.01) and near(RF.polarization_loss_db(0.0, 90.0), 20.0), "polarisation: 0 / 3 / 20 dB at 0 / 45 / 90 degrees")
+	check(near(RF.gamma_p(1.0, 0.5), 1.0 - exp(-0.5), 1e-9) and near(RF.lgamma(5.0), log(24.0), 1e-9), "incomplete gamma and log-gamma are correct")
+	var ray := RF.outage_probability(20.0, 10.0, -INF)
+	var ric := RF.outage_probability(20.0, 10.0, 6.0)
+	check(near(ray, 1.0 - exp(-0.1), 1e-6) and ric < ray and RF.outage_probability(40.0, 10.0, -INF) < 0.002, "fading outage: Rayleigh %.1f %%, Rician K=6 %.1f %%" % [ray * 100.0, ric * 100.0])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var acc := 0.0
+	for k in 4000:
+		acc += RF.db_to_lin(RF.fade_sample_db(-INF, rng))
+	check(absf(acc / 4000.0 - 1.0) < 0.1, "fading samples keep the mean power (%.2f)" % (acc / 4000.0))
+	# Link budget: polarisation and fading reach the game, tuning unchanged.
+	A["SaveManager"].reset_all_for_new_game("Test")
+	A["ResourceManager"].weather = "clear"
+	A["GameState"].flags = {"tower_repaired": true, "yagi_mounted": true}
+	A["ResourceManager"].battery_wh = 1000.0
+	A["ResourceManager"].main_breaker = true
+	A["ResourceManager"].circuits["tower"] = true
+	nm._cache.clear()
+	var v: Dictionary = nm.analyze_link("harbor")
+	nm.set_tower_config("polarization", "horizontal")
+	var h: Dictionary = nm.analyze_link("harbor")
+	check(near(v["up"]["snr"] - h["up"]["snr"], 20.0, 0.01) and near(h["up"]["pol_db"], 20.0), "horizontal tower antenna loses 20 dB to vertical Harbor")
+	check(v.has("outage") and v["outage"] >= 0.0 and v["outage"] <= 1.0 and v["down"].has("fading"), "link analysis reports fading and outage (%s, %.1f %%)" % [v["down"]["fading"], v["outage"] * 100.0])
+	nm.set_tower_config("polarization", "sideways")
+	check(nm.tower_config["polarization"] == "horizontal", "invalid polarisation is ignored")
+	nm.load_save_data({"tower": {"antenna": "omni", "bearing_deg": 0.0, "power_w": 2.0, "height": 15.0}, "links": {}})
+	check(nm.tower_config["polarization"] == "vertical", "0.2 saves without polarisation load as vertical")
+	var rs: Array = nm.radio_signals()
+	check(not rs.is_empty() and rs[0].has("bw_hz") and rs[0].has("k_db"), "radio signals carry bandwidth and fading class")
 
 func test_signal() -> void:
 	var nm = A["NetworkManager"]

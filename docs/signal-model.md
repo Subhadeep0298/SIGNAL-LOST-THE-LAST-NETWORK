@@ -45,6 +45,33 @@ Interference zones (the Rail Yard substation arcing and the Power Station switch
 
 Directional gain falls off as `G - min(12 * (angle_off / beamwidth)^2, 20)`. Aiming 90 degrees off a Yagi throws away most of its advantage.
 
+## Receiver (0.3)
+
+The radio's receiver lives in `scripts/radio/rf_math.gd`. Like the rest of the model it is gameplay-grade: standard approximations, not a receiver design tool.
+
+![Wide bandwidth](screenshots/26_radio_wide_bandwidth.png)
+
+- **Bandwidth** (BW button): Narrow 12.5 kHz, Standard 25 kHz (default), Wide 200 kHz. Noise rises by `10 log10(BW / 25 kHz)` (+9 dB at 200 kHz). A 16 kHz voice signal loses about 1 dB in the narrow filter.
+- **Selectivity**: a signal `off` MHz from the dial loses `6 (off / w)²` dB, capped at 60 dB, with `w = 0.1 MHz × sqrt(BW / 25 kHz)`. At the default bandwidth this is exactly the original tuning curve, so all Chapter 1 numbers are unchanged. The curve stands for the homebuilt set's broad front end and dial accuracy, not a crystal IF filter.
+- **Interference (SINR)**: every other signal that leaks through the filter is added to the noise. The S-meter line shows SINR and names the interferers. A wide filter next to an adjacent station costs SINR; a narrow one rejects it.
+- **Scanning** (`< SCAN` / `SCAN >`): steps 0.1 MHz at a time through the filter, in either direction, wrapping round the band, and stops on the first peak above the -6 dB squelch.
+- **Spectrum view**: the trace is what the receiver sees through its filter at each frequency, so peaks widen and the floor rises with bandwidth. The tuned passband is shaded.
+
+## Antenna orientation
+
+- **Bearing** (Yagi): the directional pattern above.
+- **Polarisation** (tower, Vertical / Horizontal): mismatch loss `-20 log10|cos Δ|`, capped at 20 dB (real cross-polar isolation). Settlements and the workshop whip are vertical, so a horizontal tower antenna costs 20 dB on those links. Older saves load as vertical.
+
+## Multipath
+
+The mean effect of ground reflections and scattering is already inside the log-distance exponent. What multipath adds is fading around that mean:
+
+- Line of sight (no obstacle loss): Rician, K = 6 dB. Slight obstruction (under 6 dB): K = 0 dB. Blocked: Rayleigh.
+- The network console shows the fading class and the share of time the weaker direction drops below the 10 dB link threshold, from the Nakagami-m approximation (`m = (K+1)² / (2K+1)`, outage = regularised lower incomplete gamma). For Rayleigh this is the exact `1 - exp(-threshold / mean)`.
+- The radio's S-meter flutters with random Rician/Rayleigh samples (display only; discovery uses the mean). The mystery carrier does not fade, which is part of its mystery.
+
+Link rules still use the mean SNR (10 dB both ways), so fading is information, not a new failure mode.
+
 ## Quality bands
 
 | SNR | Quality |

@@ -25,7 +25,7 @@ A blueprint (`scripts/data/blueprint_data.gd`) defines:
 4. Shorts are detected, including a battery shorted across its own terminals.
 5. On success the device is built: parts are consumed, XP is awarded and the device is added to inventory.
 
-The multimeter shows each node's voltage, or `OL` for a node that is floating.
+The multimeter reads volts between two pins or amps through a part. Numbers come from a DC solver with real device models (see [electronics-sim.md](electronics-sim.md)); `OL` means a pin with no DC path at all.
 
 ## Modes
 

@@ -22,6 +22,14 @@
 - Settings: 30/60 FPS cap, automatic quality step-down when frames are too slow, on-screen performance overlay for measuring on phones.
 - 11 new tests (152 total).
 
+### Electronics and radio simulation
+- DC circuit solver with real device models: resistors, battery internal resistance, capacitors (RC transients), Shockley diodes and LEDs, Ebers-Moll transistors. Clearly marked as gameplay-grade, not engineering-grade (`docs/electronics-sim.md`).
+- Multimeter now reads volts (with a realistic 10 MΩ meter load) and amps through any part. Build reports show solved values (LED tester: 31.5 mA, 218 mW in the resistor).
+- Radio: selectable receiver bandwidth (12.5 / 25 / 200 kHz), scan in both directions, SINR with adjacent-signal interference, spectrum shows the receiver passband. Default bandwidth keeps all tuned numbers.
+- Tower polarisation (vertical / horizontal), multipath fading class and link outage in the network console; the S-meter flutters with fading.
+- Fixed a test-only error flood (7,000 "Lambda capture was freed" lines) from safe-area resize hooks outliving their panels.
+- 43 new tests (205 total).
+
 ### Asset pipeline
 - Reusable GLB assets listed in `data/assets/manifest.json`: 6 workshop instruments, 12 electronic components and the engineer with idle/walk/run animations.
 - The electronics bench now uses the GLB oscilloscope, bench supply, multimeter, function generator, breadboard and soldering station (falls back to the old boxes if a file is missing). Workshop draw calls -2 to -5, triangles +2.6k.

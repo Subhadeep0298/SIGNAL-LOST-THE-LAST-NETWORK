@@ -123,6 +123,17 @@ func run() -> void:
 	bench._run_test()
 	await wait(1.4)
 	await shot("09_bench_advanced_fault")
+	# 0.3 DC solver: finish the wiring and read Q1's collector current.
+	for net in bp.nets:
+		for i in range(1, net["pins"].size()):
+			board.add_wire(net["pins"][i - 1], net["pins"][i])
+	board.meter_mode = true
+	board.meter_amps = true
+	bench._refresh_actions()
+	board._tap(board.to_screen(board.pin_pos("Q1.c")))
+	await wait(0.4)
+	await shot("25_bench_ammeter")
+	board.meter_amps = false
 	game.ui.close_panels()
 	A["WorkshopManager"].complete_build(bp, CircuitBuilder.parts_used(bp))
 	A["WorkshopManager"].install("receiver", "fm_receiver")
@@ -136,6 +147,11 @@ func run() -> void:
 	radio._tune(98.6)
 	await wait(1.5)
 	await shot("11_radio_harbor_garbled")
+	radio._cycle_bandwidth()   # 25 kHz -> 200 kHz
+	await wait(1.5)
+	await shot("26_radio_wide_bandwidth")
+	radio._cycle_bandwidth()
+	radio._cycle_bandwidth()   # back to 25 kHz
 	game.ui.close_panels()
 	A["DialogueManager"].skip_all()
 	# Outside

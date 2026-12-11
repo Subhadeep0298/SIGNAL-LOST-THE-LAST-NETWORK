@@ -57,6 +57,7 @@ Physically based materials (12 generated texture sets), a night sky with city gl
 - [Architecture](docs/architecture.md): autoloads, world, UI, performance budget
 - [Signal model](docs/signal-model.md): the link budget and tuned Chapter 1 numbers
 - [Circuit builder](docs/circuit-builder.md): blueprints, netlist evaluation, faults
+- [Electronics simulation](docs/electronics-sim.md): device models, DC solver, multimeter, what is simplified
 - [Save system](docs/save-system.md): slots, format, corruption recovery, migrations
 - [Content and data](docs/content-and-data.md): how to add items, missions and techs
 - [Android build](docs/android-build.md): exporting and signing APKs
