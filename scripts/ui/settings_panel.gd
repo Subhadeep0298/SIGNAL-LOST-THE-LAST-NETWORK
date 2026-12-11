@@ -24,6 +24,18 @@ func _build() -> void:
 		b.toggle_mode = true
 		b.button_pressed = Settings.graphics_quality == i
 		q.add_child(b)
+	v.add_child(UITheme.label("INTERFACE SIZE (buttons and text)", 15, UITheme.DIM))
+	var us := UITheme.hbox(8)
+	v.add_child(us)
+	for opt in [["Standard", 1.0], ["Large", 1.15], ["Extra large", 1.3]]:
+		var ub := UITheme.button(opt[0], func():
+			Settings.ui_scale = opt[1]
+			Settings.apply_ui_scale()
+			Settings.save_settings()
+			_reload(), 200)
+		ub.toggle_mode = true
+		ub.button_pressed = absf(Settings.ui_scale - opt[1]) < 0.01
+		us.add_child(ub)
 	v.add_child(UITheme.label("CONTROLS & GAMEPLAY", 15, UITheme.DIM))
 	_toggle(v, "On-screen touch controls", Settings.show_touch_controls, func(x): Settings.show_touch_controls = x)
 	_toggle(v, "Advanced assembly mode by default (no step hints, multimeter)", Settings.assembly_mode_advanced, func(x): Settings.assembly_mode_advanced = x)
@@ -40,7 +52,7 @@ func _build() -> void:
 	var reset := UITheme.button("Reset camera view", func():
 		get_tree().call_group("game_camera", "reset_view")
 		AudioManager.play_sfx("ui_click", -6.0), 260)
-	reset.custom_minimum_size.y = 52
+	reset.custom_minimum_size.y = UITheme.MIN_TOUCH
 	v.add_child(reset)
 	v.add_child(UITheme.label("Touch: swipe empty screen to look around, pinch to zoom.", 15, UITheme.DIM, true))
 	v.add_child(UITheme.label("Keyboard: WASD/arrows move (relative to the camera), Shift run, E/Space interact, I/Tab bag, M map, Esc menu. Camera: right-drag or Q/R rotate, wheel or +/- zoom, Home recentre.", 15, UITheme.DIM, true))
@@ -59,7 +71,7 @@ func _slider(parent: Control, title: String, value: float, cb: Callable) -> void
 	s.step = 0.01
 	s.value = value
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s.custom_minimum_size = Vector2(0, 44)
+	s.custom_minimum_size = Vector2(0, UITheme.MIN_TOUCH)
 	var pct := UITheme.label("%d%%" % int(value * 100), 16, UITheme.CYAN)
 	pct.custom_minimum_size = Vector2(60, 0)
 	s.value_changed.connect(func(x):
@@ -75,7 +87,7 @@ func _toggle(parent: Control, title: String, value: bool, cb: Callable) -> void:
 	c.text = title
 	c.button_pressed = value
 	c.focus_mode = Control.FOCUS_NONE
-	c.custom_minimum_size = Vector2(0, 48)
+	c.custom_minimum_size = Vector2(0, UITheme.MIN_TOUCH)
 	c.toggled.connect(func(x):
 		cb.call(x)
 		Settings.save_settings())

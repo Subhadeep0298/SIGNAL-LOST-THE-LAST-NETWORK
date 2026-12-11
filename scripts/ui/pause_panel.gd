@@ -9,7 +9,7 @@ func _ready() -> void:
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(center)
 	var v := UITheme.vbox(12)
-	v.custom_minimum_size = Vector2(420, 0)
+	v.custom_minimum_size = Vector2(380, 0)
 	center.add_child(v)
 	for a in [["Resume", "resume"], ["Save game", "save"], ["Load game", "load"], ["Settings", "settings"], ["Quit to main menu", "main_menu"]]:
 		var b := UITheme.button(a[0], func(): action.emit(a[1]), 0, a[1] == "resume")

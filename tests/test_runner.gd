@@ -36,6 +36,8 @@ func run() -> void:
 	print("== Camera and touch controls")
 	test_camera_math()
 	await test_controls()
+	print("== Mobile UI layout (16:9, 19.5:9, 20:9 x notch insets x UI scale)")
+	await test_ui_layout()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -463,6 +465,8 @@ func test_controls() -> void:
 	var cam = game.camera
 	var hud: HUD = game.ui.hud
 	st.show_touch_controls = true
+	st.ui_scale = 1.0
+	st.apply_ui_scale()
 	st.camera_sensitivity = 1.0
 	st.camera_invert_x = false
 	st.camera_invert_y = false
@@ -655,3 +659,43 @@ func _mk_drag(i: int, p: Vector2) -> InputEventScreenDrag:
 	e.index = i
 	e.position = p
 	return e
+
+# ------------------------------------------------------------ mobile UI
+
+func test_ui_layout() -> void:
+	var st = A["Settings"]
+	var settings_backup := FileAccess.get_file_as_bytes(st.PATH) if FileAccess.file_exists(st.PATH) else PackedByteArray()
+	st.ui_scale = 1.0
+	st.apply_ui_scale()
+	# Safe-area conversion with an override.
+	SafeArea.override = Vector4(60, 0, 0, 20)
+	var old_size := get_tree().root.size
+	get_tree().root.size = Vector2i(1600, 720)
+	await get_tree().process_frame
+	var r := SafeArea.rect(get_tree().root)
+	check(r.position.x == 60.0 and r.position.y == SafeArea.EDGE and r.end.x == 1600.0 - SafeArea.EDGE and r.end.y == 700.0, "safe rect honours notch insets (%s)" % r)
+	SafeArea.override = Vector4(-1, -1, -1, -1)
+	check(SafeArea.rect(get_tree().root).position == Vector2(SafeArea.EDGE, SafeArea.EDGE), "headless safe rect = edge margin only")
+	get_tree().root.size = old_size
+	# UI scale setting persists and old files default to 1.0.
+	st.ui_scale = 1.15
+	st.save_settings()
+	st.ui_scale = 1.0
+	st.load_settings()
+	check(near(st.ui_scale, 1.15), "interface size setting persists")
+	# Full audit: every screen, every configuration must be clean.
+	var runner: Node = load("res://tests/ui_audit_runner.gd").new()
+	add_child(runner)
+	var results: Dictionary = await runner.run_audit(false)
+	for k in results.keys():
+		var list: Array = results[k]
+		check(list.is_empty(), "layout clean: %s%s" % [k, "" if list.is_empty() else "  -> " + "; ".join(list.slice(0, 3))])
+	runner.queue_free()
+	if settings_backup.is_empty():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(st.PATH))
+	else:
+		var f := FileAccess.open(st.PATH, FileAccess.WRITE)
+		f.store_buffer(settings_backup)
+		f.close()
+	st.load_settings()
+	st.apply_ui_scale()

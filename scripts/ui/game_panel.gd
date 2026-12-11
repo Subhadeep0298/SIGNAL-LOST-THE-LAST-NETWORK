@@ -23,8 +23,8 @@ func setup(title: String, subtitle := "") -> void:
 	add_child(dim)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, panel_margin)
+	# Keep clear of notches / rounded corners; panel_margin is the minimum.
+	SafeArea.fit_margins(margin, Vector4(panel_margin, panel_margin, panel_margin, panel_margin))
 	add_child(margin)
 	frame = PanelContainer.new()
 	margin.add_child(frame)

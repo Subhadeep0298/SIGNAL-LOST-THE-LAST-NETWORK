@@ -27,28 +27,32 @@ func _ready() -> void:
 		selected = id
 		_refresh_inspector())
 	left.add_child(map)
-	var layers := UITheme.hbox(8)
+	# Flow container: the legend wraps to a second row on narrow screens.
+	var layers := HFlowContainer.new()
+	layers.add_theme_constant_override("h_separation", 8)
+	layers.add_theme_constant_override("v_separation", 4)
 	left.add_child(layers)
 	var cov_btn := CheckButton.new()
 	cov_btn.text = "Coverage"
 	cov_btn.button_pressed = true
 	cov_btn.focus_mode = Control.FOCUS_NONE
+	cov_btn.custom_minimum_size.y = UITheme.MIN_TOUCH
 	cov_btn.toggled.connect(func(on): map.show_coverage = on)
 	layers.add_child(cov_btn)
 	var int_btn := CheckButton.new()
 	int_btn.text = "Interference"
 	int_btn.button_pressed = true
 	int_btn.focus_mode = Control.FOCUS_NONE
+	int_btn.custom_minimum_size.y = UITheme.MIN_TOUCH
 	int_btn.toggled.connect(func(on): map.show_interference = on)
 	layers.add_child(int_btn)
-	layers.add_child(UITheme.spacer())
 	for q in [["Excellent", 20.0], ["Good", 12.0], ["Weak", 6.0], ["Garbled", 0.0]]:
 		var sw := ColorRect.new()
 		sw.color = SignalSimulator.quality_color(q[1])
 		sw.custom_minimum_size = Vector2(14, 14)
 		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		layers.add_child(sw)
-		layers.add_child(UITheme.label(q[0], 13, SignalSimulator.quality_color(q[1])))
+		layers.add_child(UITheme.label(q[0], 15, SignalSimulator.quality_color(q[1])))
 	var right := UITheme.card(Color(0.07, 0.1, 0.16), UITheme.BORDER, 14)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(right)

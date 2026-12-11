@@ -22,12 +22,15 @@ var camera_invert_y: bool = false
 var camera_pinch_zoom: bool = true
 var camera_smoothing: float = 0.5       # 0 = snappy .. 1 = very smooth
 var camera_collision: bool = true
+## Interface size (0.3.0): scales all UI and text. 0.85 .. 1.3.
+var ui_scale: float = 1.0
 
 func _ready() -> void:
 	load_settings()
 	if not _file_existed:
 		# First launch: hide touch controls on desktop by default.
 		show_touch_controls = OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+	apply_ui_scale.call_deferred()
 
 var _file_existed := false
 
@@ -51,6 +54,7 @@ func load_settings() -> void:
 	camera_pinch_zoom = cfg.get_value("camera", "pinch_zoom", camera_pinch_zoom)
 	camera_smoothing = clampf(cfg.get_value("camera", "smoothing", camera_smoothing), 0.0, 1.0)
 	camera_collision = cfg.get_value("camera", "collision", camera_collision)
+	ui_scale = clampf(cfg.get_value("display", "ui_scale", ui_scale), 0.85, 1.3)
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -69,8 +73,17 @@ func save_settings() -> void:
 	cfg.set_value("camera", "pinch_zoom", camera_pinch_zoom)
 	cfg.set_value("camera", "smoothing", camera_smoothing)
 	cfg.set_value("camera", "collision", camera_collision)
+	cfg.set_value("display", "ui_scale", ui_scale)
 	cfg.save(PATH)
 	changed.emit()
 
 func apply_and_save() -> void:
 	save_settings()
+
+## Applies the interface size to a window (the root window by default).
+## canvas_items stretch keeps working: this multiplies its scale.
+func apply_ui_scale(win: Window = null) -> void:
+	if win == null:
+		win = get_tree().root if is_inside_tree() else null
+	if win:
+		win.content_scale_factor = ui_scale

@@ -15,7 +15,7 @@ func show_card(title: String, subtitle: String, body: String, duration := 0.0) -
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(c)
 	var v := UITheme.vbox(16)
-	v.custom_minimum_size = Vector2(820, 0)
+	v.custom_minimum_size = Vector2(minf(820.0, get_viewport_rect().size.x - 80.0) if is_inside_tree() else 820.0, 0)
 	c.add_child(v)
 	var sub := UITheme.label(subtitle, 20, UITheme.CYAN)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

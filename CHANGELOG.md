@@ -9,6 +9,13 @@
 - Multitouch fix: a second finger can now press RUN, interact and the shortcut buttons while the first holds the joystick. Emulated mouse events no longer double-drive the joystick.
 - 39 new tests (120 total), two new camera screenshots.
 
+### Mobile UI
+- Safe-area support (notches, punch holes, rounded corners) for the HUD, all panels, dialogue and main menu.
+- Interface size setting (Standard, Large, Extra large) scales buttons and text together.
+- Larger touch targets (64 px minimum), wider scrollbars, no text under 14 px.
+- Responsive HUD objective card; main menu, bench, network console and workshop menu adapt to short and narrow screens instead of overflowing.
+- Automated layout audit across 16:9, 19.5:9 and 20:9, notch insets and UI scales: 675 issues found before, 0 after. 21 new tests (141 total).
+
 ## 0.2.0: Realistic graphics (2026-12-11)
 
 - Physically based materials: 12 generated tileable texture sets (albedo, normal, ORM) on everything in the world, with world-space triplanar mapping.

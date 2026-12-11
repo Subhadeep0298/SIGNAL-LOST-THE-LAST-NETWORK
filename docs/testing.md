@@ -8,7 +8,7 @@ godot --headless --path . --script res://tests/run_tests.gd
 
 It prints `PASS`/`FAIL` for each check and ends with `RESULT: N passed, M failed`. The exit code is non-zero if anything fails.
 
-The 120 checks cover:
+The 141 checks cover:
 - **Data**: every resource loads, ids are unique, references resolve (missions to items, blueprints to items, techs to blueprints).
 - **Circuits**: correct builds pass; missing part, wrong part, reversed polarity, open net and short each give the right fault.
 - **Signal**: the tuned Harbor budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, 15 m mast fails), noise floor, quality bands.
@@ -16,6 +16,7 @@ The 120 checks cover:
 - **Playthrough**: the whole of Chapter 1, driven through the real UI panels (power, research, bench builds, looting, radio discovery, tower repair, Yagi mount, network console, Harbor dialogue choices), ending with `chapter1_complete`.
 - **UI**: every panel opens without errors.
 - **Camera and touch controls**: orbit maths, gestures, real touch events through the viewport (joystick, RUN and camera swipe at once), pinch, panel blocking, mouse, camera-relative movement, wall collision, smoothing, settings persistence. See [controls.md](controls.md).
+- **Mobile UI layout**: safe-area maths, interface size persistence, and the layout audit over 18 phone configurations. See [mobile-ui.md](mobile-ui.md).
 - **Persistence**: the end-of-chapter save reloads with chapter, link and tower intact.
 
 ## Why the test entry point looks unusual

@@ -150,7 +150,7 @@ func _build_radio() -> void:
 	transcript = UITheme.label("", 19, Color(0.7, 1.0, 0.8), true)
 	transcript.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tv.add_child(transcript)
-	tv.add_child(UITheme.label("Tap or drag on the spectrum to tune. Peaks are transmissions.", 13, UITheme.DIM, true))
+	tv.add_child(UITheme.label("Tap or drag on the spectrum to tune. Peaks are transmissions.", 14, UITheme.DIM, true))
 	mid.add_child(tcard)
 	_start_audio()
 	_refresh_signals()

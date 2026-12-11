@@ -2,6 +2,7 @@
 extends Node
 
 var out_dir := "user://shots"
+var _settings_backup := PackedByteArray()
 var A := {}
 
 func shot(name: String) -> void:
@@ -22,6 +23,19 @@ func run() -> void:
 	if q != "":
 		Settings.graphics_quality = int(q)
 		out_dir = "user://shots_q" + q
+	# SL_SAFE_INSET="left,top,right,bottom" simulates a notch; SL_UI_SCALE sets
+	# the interface size. Both are for checking mobile layouts on desktop.
+	_settings_backup = FileAccess.get_file_as_bytes(Settings.PATH) if FileAccess.file_exists(Settings.PATH) else PackedByteArray()
+	var ins := OS.get_environment("SL_SAFE_INSET")
+	if ins != "":
+		var p := ins.split(",")
+		SafeArea.override = Vector4(float(p[0]), float(p[1]), float(p[2]), float(p[3]))
+		out_dir += "_inset"
+	var us := OS.get_environment("SL_UI_SCALE")
+	if us != "":
+		Settings.ui_scale = float(us)
+		Settings.apply_ui_scale()
+		out_dir += "_ui" + us
 	for n in ["GameState", "InventoryManager", "ResourceManager", "ResearchManager", "WorkshopManager", "NetworkManager", "QuestManager", "DialogueManager", "SaveManager", "Data"]:
 		A[n] = get_tree().root.get_node(n)
 	var main = load("res://scripts/main.gd").new()
@@ -199,4 +213,11 @@ func run() -> void:
 	game.camera.reset_view()
 	A["SaveManager"].delete_slot("3")
 	A["SaveManager"].delete_slot("auto")
+	# Env overrides are for this run only: put the settings file back.
+	if _settings_backup.is_empty():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.PATH))
+	else:
+		var f := FileAccess.open(Settings.PATH, FileAccess.WRITE)
+		f.store_buffer(_settings_backup)
+		f.close()
 	get_tree().quit()
