@@ -8,7 +8,7 @@ godot --headless --path . --script res://tests/run_tests.gd
 
 It prints `PASS`/`FAIL` for each check and ends with `RESULT: N passed, M failed`. The exit code is non-zero if anything fails.
 
-The 205 checks cover:
+The 214 checks cover:
 - **Data**: every resource loads, ids are unique, references resolve (missions to items, blueprints to items, techs to blueprints).
 - **Circuits**: correct builds pass; missing part, wrong part, reversed polarity, open net and short each give the right fault.
 - **Electronics models**: Ohm's law, RC charge/discharge (closed form and transient solver), diode and LED curves, transistor cutoff/active/saturation (hand formula and solver), bench readings (LED current, reversed LED, wrong part, ghost voltage, OL), receiver bias point and solver speed.
@@ -20,6 +20,7 @@ The 205 checks cover:
 - **Camera and touch controls**: orbit maths, gestures, real touch events through the viewport (joystick, RUN and camera swipe at once), pinch, panel blocking, mouse, camera-relative movement, wall collision, smoothing, settings persistence. See [controls.md](controls.md).
 - **Performance features**: auto-quality logic (steady, slow, hitches, 30 FPS target), FPS cap, character batching, overlay, in-game step-down. See [performance.md](performance.md).
 - **Mobile UI layout**: safe-area maths, interface size persistence, and the layout audit over 18 phone configurations. See [mobile-ui.md](mobile-ui.md).
+- **Architecture**: autoload names and order, managers free of UI/world references, pure model code free of autoloads, UI free of world references, interaction data valid against the world, panels, handlers, notes and dialogues, area scenes.
 - **Asset pipeline**: manifest categories, every GLB within budget, palette material, missing-asset fallback, engineer animations, equipment sits on its origin, bench uses the GLBs. See [asset-pipeline.md](asset-pipeline.md).
 - **Persistence**: the end-of-chapter save reloads with chapter, link and tower intact.
 

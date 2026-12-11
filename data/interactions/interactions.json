@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "about": "What each world interactable does. Actions: panel (open a UI panel, optional args, note, first-use dialogue), handler (a named Game method for multi-step logic), container (LootTables). Prompt rules are checked in order; the first match wins. See docs/architecture.md.",
+ "interactions": {
+  "electronics_bench": {"action": "panel", "panel": "bench"},
+  "component_storage": {"action": "panel", "panel": "storage"},
+  "power_station": {"action": "panel", "panel": "power"},
+  "locker": {"action": "panel", "panel": "wardrobe"},
+  "network_console": {"action": "panel", "panel": "network", "args": {"console": true}},
+  "research_station": {"action": "panel", "panel": "research", "note": "note_workshop"},
+  "comm_lab": {
+   "action": "panel", "panel": "radio",
+   "first_use": {"until_flag": "radio_inspected", "dialogue": "old_radio", "sfx": "radio_static"},
+   "prompts": [{"unless_flag": "radio_inspected", "text": "Inspect old radio"}, {"text": "Use radio"}]
+  },
+  "cot": {"action": "handler", "handler": "rest", "prompts": [{"text": "Rest (3 h) & save"}]},
+  "car": {
+   "action": "handler", "handler": "car",
+   "prompts": [{"if_flag": "car_salvaged", "text": "Search wrecked car"}, {"text": "Salvage car radio"}]
+  },
+  "tower": {"action": "handler", "handler": "tower"}
+ }
+}

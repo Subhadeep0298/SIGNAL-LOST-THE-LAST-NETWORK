@@ -44,6 +44,8 @@ func run() -> void:
 	await test_performance()
 	print("== Mobile UI layout (16:9, 19.5:9, 20:9 x notch insets x UI scale)")
 	await test_ui_layout()
+	print("== Architecture boundaries")
+	test_architecture()
 	print("== Asset pipeline")
 	test_assets()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
@@ -378,6 +380,81 @@ func build_at_bench(game, bp_id: String) -> bool:
 	await close_ui(game)
 	return ok
 
+const AUTOLOAD_ORDER := ["EventBus", "Data", "Settings", "AudioManager", "GameState", "InventoryManager", "ResourceManager", "ResearchManager", "WorkshopManager", "SignalSimulator", "NetworkManager", "QuestManager", "DialogueManager", "SaveManager", "UIManager"]
+
+## Code of a script without comments and string literals, for dependency
+## checks.
+func _code(path: String) -> String:
+	var strings := RegEx.create_from_string("\"(?:[^\"\\\\]|\\\\.)*\"")
+	var out := PackedStringArray()
+	for line in FileAccess.get_file_as_string(path).split("\n"):
+		var t := strings.sub(line, "\"\"", true)
+		var hash := t.find("#")
+		if hash >= 0:
+			t = t.substr(0, hash)
+		out.append(t)
+	return "\n".join(out)
+
+func _mentions(code: String, names: Array) -> Array:
+	var found: Array = []
+	for n in names:
+		var re := RegEx.create_from_string("\\b%s\\b" % n)
+		if re.search(code) != null:
+			found.append(n)
+	return found
+
+func _scripts_in(dir: String) -> Array:
+	var out: Array = []
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gd"):
+			out.append(dir.path_join(f))
+	return out
+
+func test_architecture() -> void:
+	# Autoload names and order are part of the save/boot contract.
+	var order: Array = []
+	for prop in ProjectSettings.get_property_list():
+		var nm: String = prop["name"]
+		if nm.begins_with("autoload/"):
+			order.append(nm.substr(9))
+	check(order == AUTOLOAD_ORDER, "autoload names and order unchanged %s" % str(order))
+	# Managers never reach into UI or world nodes; they talk through EventBus.
+	var ui_and_world := ["GameUI", "GamePanel", "HUD", "UITheme", "BoardView", "SpectrumView", "MapView", "DialogueBox", "World", "Player", "Game", "FollowCamera", "Interactable", "WorkshopArea", "StreetArea", "PlayerModel"]
+	var leaks: Array = []
+	for path in _scripts_in("res://scripts/autoload"):
+		var hit := _mentions(_code(path), ui_and_world)
+		if not hit.is_empty():
+			leaks.append("%s -> %s" % [path.get_file(), hit])
+	check(leaks.is_empty(), "autoload managers do not depend on UI or world classes %s" % str(leaks))
+	# Pure model code has no autoload dependencies (unit-testable, reusable).
+	var pure := ["res://scripts/circuit/device_models.gd", "res://scripts/circuit/dc_solver.gd", "res://scripts/radio/rf_math.gd", "res://scripts/world/camera_math.gd", "res://scripts/world/touch_gestures.gd", "res://scripts/assets/mesh_kit.gd"]
+	var impure: Array = []
+	for path in pure:
+		var hit := _mentions(_code(path), AUTOLOAD_ORDER)
+		if not hit.is_empty():
+			impure.append("%s -> %s" % [path.get_file(), hit])
+	check(impure.is_empty(), "model code stays free of autoloads %s" % str(impure))
+	# UI panels do not build world geometry or each other.
+	var cross: Array = []
+	for path in _scripts_in("res://scripts/ui"):
+		var hit := _mentions(_code(path), ["World", "WorkshopArea", "StreetArea", "Game"])
+		if not hit.is_empty():
+			cross.append("%s -> %s" % [path.get_file(), hit])
+	check(cross.is_empty(), "UI scripts do not reach into the world %s" % str(cross))
+	# Interaction data parses and every entry is well-formed.
+	var defs := InteractionRegistry.definitions()
+	check(defs.size() == 10 and InteractionRegistry.definition("crate_does_not_exist").is_empty() and InteractionRegistry.definition("dumpster")["action"] == "container", "interaction data loads; loot containers resolve automatically")
+	A["GameState"].flags.erase("radio_inspected")
+	var p1 := InteractionRegistry.prompt("comm_lab", "x")
+	A["GameState"].flags["radio_inspected"] = true
+	var p2 := InteractionRegistry.prompt("comm_lab", "x")
+	check(p1 == "Inspect old radio" and p2 == "Use radio" and InteractionRegistry.prompt("electronics_bench", "Electronics bench") == "Electronics bench", "prompt rules follow story flags")
+	var wa = load("res://scenes/world/workshop.tscn").instantiate()
+	var sa = load("res://scenes/world/street.tscn").instantiate()
+	check(wa is WorkshopArea and sa is StreetArea, "area scenes instantiate their components")
+	wa.free()
+	sa.free()
+
 func test_assets() -> void:
 	var man := AssetLibrary.manifest()
 	var assets: Array = man.get("assets", [])
@@ -434,6 +511,9 @@ func test_playthrough() -> void:
 			bench_assets += 1
 	check(bench_assets == EquipmentModels.ids().size(), "bench uses the %d GLB equipment assets (%d found)" % [EquipmentModels.ids().size(), bench_assets])
 	check(game.world.get_node_or_null("Workshop/PsuDigits") != null, "bench supply digits still present")
+	check(game.world.get_node("Workshop") is WorkshopArea and game.world.get_node("Street") is StreetArea, "workshop and street are separate area scenes")
+	var problems := InteractionRegistry.validate(game.world.interactables.keys(), GameUI.PANELS, game.handlers().keys())
+	check(problems.is_empty(), "every interactable resolves to valid data-driven behaviour %s" % str(problems))
 	# Chapter card -> intro dialogue
 	await create_timer(0.2).timeout
 	for c in game.ui.root.get_children():

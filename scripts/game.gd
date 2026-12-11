@@ -115,24 +115,29 @@ func _update_audio(force := false) -> void:
 
 func _setup_prompts() -> void:
 	var it: Dictionary = world.interactables
+	# Data-driven prompts (data/interactions/interactions.json).
+	for id in it.keys():
+		if InteractionRegistry.has_prompts(id):
+			var iid: String = id
+			var base: String = it[id].prompt
+			it[id].prompt_provider = func() -> String: return InteractionRegistry.prompt(iid, base)
+	# Prompts that depend on more than flags stay in code.
 	it["tower"].prompt_provider = func() -> String:
 		if not NetworkManager.tower_repaired():
 			return "Repair junction box"
 		if InventoryManager.total_count("yagi_antenna") > 0 and not NetworkManager.yagi_mounted():
 			return "Mount Yagi antenna"
 		return "Tower status"
-	it["car"].prompt_provider = func() -> String:
-		return "Search wrecked car" if GameState.has_flag("car_salvaged") else "Salvage car radio"
-	it["comm_lab"].prompt_provider = func() -> String:
-		return "Inspect old radio" if not GameState.has_flag("radio_inspected") else "Use radio"
-	it["cot"].prompt_provider = func() -> String:
-		return "Rest (3 h) & save"
 	for id in LootTables.CONTAINERS.keys():
 		if it.has(id):
 			var cid: String = id
 			var base: String = it[id].prompt
 			it[id].prompt_provider = func() -> String:
 				return ("Search " if not LootTables.contents(cid).is_empty() else "Empty: ") + base.to_lower()
+
+## Multi-step interactions named by "handler" in the interaction data.
+func handlers() -> Dictionary:
+	return {"rest": _rest, "car": _car, "tower": _tower}
 
 func _interact() -> void:
 	if DialogueManager.is_active() or ui.is_blocking():
@@ -141,35 +146,29 @@ func _interact() -> void:
 	if t == null:
 		return
 	AudioManager.play_sfx("ui_click", -10.0)
-	match t.id:
-		"power_station":
-			ui.open_panel("power")
-		"electronics_bench":
-			ui.open_panel("bench")
-		"component_storage":
-			ui.open_panel("storage")
-		"comm_lab":
-			if not GameState.has_flag("radio_inspected"):
-				AudioManager.play_sfx("radio_static", -6.0)
-				DialogueManager.start("old_radio")
-			else:
-				ui.open_panel("radio")
-		"network_console":
-			ui.open_panel("network", {"console": true})
-		"research_station":
-			_read_note("note_workshop")
-			ui.open_panel("research")
-		"cot":
-			_rest()
-		"locker":
-			ui.open_panel("wardrobe")
-		"car":
-			_car()
-		"tower":
-			_tower()
-		_:
-			if LootTables.CONTAINERS.has(t.id):
-				_open_container(t.id)
+	run_interaction(t.id)
+
+## Runs the interaction defined for `id` (see InteractionRegistry).
+func run_interaction(id: String) -> void:
+	var d := InteractionRegistry.definition(id)
+	var fu: Dictionary = d.get("first_use", {})
+	if not fu.is_empty() and not GameState.has_flag(fu.get("until_flag", "")):
+		if fu.has("sfx"):
+			AudioManager.play_sfx(fu["sfx"], -6.0)
+		if fu.has("dialogue"):
+			DialogueManager.start(fu["dialogue"])
+		return
+	if d.has("note"):
+		_read_note(d["note"])
+	match d.get("action", ""):
+		"panel":
+			ui.open_panel(d["panel"], (d.get("args", {}) as Dictionary).duplicate())
+		"handler":
+			var h: Callable = handlers().get(d.get("handler", ""), Callable())
+			if h.is_valid():
+				h.call()
+		"container":
+			_open_container(id)
 
 func _read_note(note_id: String) -> void:
 	if GameState.has_flag(note_id):

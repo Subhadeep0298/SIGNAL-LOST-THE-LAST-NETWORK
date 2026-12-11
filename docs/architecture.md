@@ -30,11 +30,69 @@ Each stateful manager exposes `get_save_data()` and `load_save_data(dict)`. Save
 
 ## World (`scripts/world/`)
 
-- `world.gd`: builds the workshop interior (stations: electronics bench, component storage, comm lab, network console, power station, research station, cot, locker, supply shelf, bench drawer) and the street (van, wrecked car, store, dumpster, rubble, lamps, burn barrel, neon signs, cell tower and cabinet, rain particles). Static geometry is merged per material into 12 m cells with `SurfaceTool` to keep draw calls low on mobile.
-- `city_map.gd`: the 2 km city used by the signal model (obstacles with height and loss, Kestrel Ridge, interference zones, water, roads). It also defines map coordinates for the network console.
-- `interactable.gd`: an `Area3D` with a prompt and a marker. `game.gd` dispatches interactions by id.
-- `player.gd`, `player_model.gd`, `follow_camera.gd`: character controller (joystick or keyboard, run toggle, headlamp, footsteps), primitive character model with cosmetics, orbit camera with touch swipe, pinch zoom and wall collision (`camera_math.gd`, `touch_gestures.gd`; see [controls.md](controls.md)).
+- `world.gd` (`World`): the coordinator. It owns the environment, lighting, rain, quality tiers, power and flag reactions, static batching, and the shared build helpers (`mat`, `box`, `cyl`, `omni`, `label3d`, `emissive`, `add_interactable`). It adds the two area scenes and calls `build(world)` on each.
+- **Area scenes** (`scenes/world/*.tscn` + `scripts/world/areas/`):
+  - `workshop.tscn` → `WorkshopArea`: electronics bench (GLB equipment, see [asset-pipeline.md](asset-pipeline.md)), component storage, comm lab, network console, power station, research station, living corner.
+  - `street.tscn` → `StreetArea`: buildings, store, signs, vehicles, the cell tower and its cabinet, street props.
+  Each area is a separate scene file, so authored nodes can be added in the editor under its root; they are batched by `World._merge_static` like the procedural geometry. Power- and flag-driven state (lights, screens, LEDs, tower beacon) stays in `World`, which the areas register into.
+- `interactable.gd`: the prompt, highlight and quest marker for anything usable. What it *does* is data (below).
+- `interaction_registry.gd` (`InteractionRegistry`): loads `data/interactions/interactions.json`.
+- `city_map.gd`: the 2 km city used by the signal model (obstacles, ridge, interference zones, water, roads) and the network console's map coordinates.
+- `player.gd`, `player_model.gd`, `follow_camera.gd`, `camera_math.gd`, `touch_gestures.gd`: character, model and orbit camera (see [controls.md](controls.md)).
 - `loot_tables.gd`: container contents, wrecked-car salvage, starting storage, readable notes.
+
+## Interactions are data
+
+`data/interactions/interactions.json` says what each interactable does:
+
+```json
+"network_console": {"action": "panel", "panel": "network", "args": {"console": true}},
+"comm_lab": {"action": "panel", "panel": "radio",
+  "first_use": {"until_flag": "radio_inspected", "dialogue": "old_radio", "sfx": "radio_static"},
+  "prompts": [{"unless_flag": "radio_inspected", "text": "Inspect old radio"}, {"text": "Use radio"}]},
+"cot": {"action": "handler", "handler": "rest"}
+```
+
+- `panel` opens a GameUI panel (optional `args`, a journal `note` read on first use).
+- `handler` calls a named method in `Game.handlers()` for multi-step logic (rest, car salvage, tower repair).
+- Loot containers need no entry: anything in `LootTables.CONTAINERS` is a `container`.
+- `prompts` are flag rules, first match wins. Prompts that need more than flags (the tower, container contents) stay in `Game._setup_prompts`.
+
+`Game.run_interaction(id)` executes a definition. `InteractionRegistry.validate()` cross-checks the data against the placed interactables, `GameUI.PANELS`, the handlers, notes and dialogues; the test suite fails on any problem.
+
+**Adding a station:** place it in the area script with `_w.add_interactable("id", "Prompt", pos)`, add an entry to the JSON, and (only if it needs custom logic) a handler in `Game`.
+
+## Layers and boundaries
+
+```
+UI (scripts/ui)  ──reads/calls──▶  Managers (autoloads)  ◀──calls──  World + Game (scripts/world, game.gd)
+       ▲                                │      ▲                              │
+       └────────── EventBus signals ◀───┘      └── pure models: circuit/, radio/, camera_math, mesh_kit
+```
+
+Enforced by `test_architecture` in the suite:
+
+- Autoload names and order are fixed (saves and boot depend on them).
+- Autoload managers never reference UI or world classes; they notify through `EventBus`.
+- Pure model code (`DeviceModels`, `DCSolver`, `RFMath`, `CameraMath`, `TouchGestures`, `MeshKit`) references no autoloads, so it is unit-testable and reusable.
+- UI scripts never reach into `World`, the areas or `Game`.
+
+Manager dependencies today (calls, not ownership):
+
+| Manager | Uses |
+|---|---|
+| GameState | AudioManager, EventBus |
+| InventoryManager | GameState, ResourceManager, Data, AudioManager, EventBus |
+| ResourceManager | GameState, NetworkManager (tower load), AudioManager, EventBus |
+| ResearchManager | GameState, InventoryManager, ResourceManager, Data |
+| WorkshopManager | GameState, InventoryManager, Data |
+| SignalSimulator | ResourceManager (weather) |
+| NetworkManager | GameState, ResourceManager, ResearchManager, SignalSimulator, Data |
+| QuestManager | most managers (evaluates objectives), SaveManager (autosave) |
+| DialogueManager | GameState, Data |
+| SaveManager | every stateful manager (`get_save_data` / `load_save_data`) |
+
+ResourceManager and NetworkManager call each other (tower power draw vs. tower online); both only read state, so load order does not matter between them.
 
 ## UI (`scripts/ui/`)
 

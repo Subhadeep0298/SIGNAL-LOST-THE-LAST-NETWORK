@@ -22,6 +22,12 @@
 - Settings: 30/60 FPS cap, automatic quality step-down when frames are too slow, on-screen performance overlay for measuring on phones.
 - 11 new tests (152 total).
 
+### Architecture
+- Workshop and street are separate scene components (`scenes/world/workshop.tscn`, `street.tscn`, `WorkshopArea`, `StreetArea`); `world.gd` shrank from 1,215 to 573 lines. Same geometry: draw calls identical at all 15 profiled spots.
+- Interactions are data (`data/interactions/interactions.json`): panels, first-use dialogue, notes, prompt rules, named handlers. Game's hard-coded switch is gone.
+- Architecture boundaries are tested: autoload order, managers free of UI/world references, pure model code, UI free of world references. Dependency table in `docs/architecture.md`.
+- No save format change; all autoloads unchanged. 9 new tests (214 total).
+
 ### Electronics and radio simulation
 - DC circuit solver with real device models: resistors, battery internal resistance, capacitors (RC transients), Shockley diodes and LEDs, Ebers-Moll transistors. Clearly marked as gameplay-grade, not engineering-grade (`docs/electronics-sim.md`).
 - Multimeter now reads volts (with a realistic 10 MΩ meter load) and amps through any part. Build reports show solved values (LED tester: 31.5 mA, 218 mW in the resistor).
