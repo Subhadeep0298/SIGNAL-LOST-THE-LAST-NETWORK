@@ -7,14 +7,35 @@ func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
 	show_menu()
 
+## Tests set this false to observe the back button without quitting.
+var allow_quit := true
+signal quit_requested
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if GameState.in_game:
 			SaveManager.save_game("auto")
+		_quit()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and not (current is Game):
+		# Android back on the main menu: close an open panel, else leave.
+		# (In game, Game handles back: pause menu / close panel.)
+		var menu := current.get_child(0) if current and current.get_child_count() > 0 else null
+		if menu and menu.has_method("handle_back") and menu.handle_back():
+			return
+		_quit()
+
+func _quit() -> void:
+	quit_requested.emit()
+	if allow_quit:
 		get_tree().quit()
 
 func _swap(n: Node) -> void:
 	if current:
+		# Remove now, not at the end of the frame: the old Game's _exit_tree
+		# clears GameState.in_game and must run before the new Game's _ready
+		# (loading from the pause menu used to leave in_game false, which
+		# stopped the clock and autosaves).
+		remove_child(current)
 		current.queue_free()
 	current = n
 	add_child(n)

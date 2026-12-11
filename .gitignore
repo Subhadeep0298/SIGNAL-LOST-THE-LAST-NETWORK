@@ -4,3 +4,8 @@ build/
 *.aab
 *.keystore
 tools/android/key/
+ci-logs/
+*.jks
+*.p12
+*.pem
+release-signing/

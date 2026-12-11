@@ -27,6 +27,10 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and event.index == _touch_index:
 		_update(event.position)
 		accept_event()
+	elif event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		# Mouse emulated from a touch: the touch events above already drive the
+		# stick. Handling both made a second finger fight the first one.
+		accept_event()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_touch_index = 0
@@ -47,6 +51,12 @@ func _update(pos: Vector2) -> void:
 	value = d / radius
 	moved.emit(value)
 	queue_redraw()
+
+## Drops the finger (used when the app loses focus mid-touch: Android
+## never sends the release, so the stick would stay held).
+func release() -> void:
+	if _touch_index != -1 or value != Vector2.ZERO:
+		_release()
 
 func _release() -> void:
 	_touch_index = -1

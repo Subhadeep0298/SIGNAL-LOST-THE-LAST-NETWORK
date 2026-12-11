@@ -16,6 +16,7 @@ var ui: GameUI
 var new_game := false
 var _was_outside := false
 var _passing_out := false
+var adaptive := AdaptiveQuality.new()
 
 func _ready() -> void:
 	world = World.new()
@@ -81,17 +82,41 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
-	# Android back button / app going to background: save progress.
-	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if GameState.in_game:
-			SaveManager.save_game("auto")
-	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if ui.is_blocking():
-			ui.close_panels()
-		else:
-			ui.open_panel("pause")
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST:
+			# App going to the background (or closing): save progress and
+			# drop held touches, whose release events will never arrive.
+			release_touches()
+			if GameState.in_game:
+				SaveManager.save_game("auto")
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			release_touches()
+		NOTIFICATION_APPLICATION_RESUMED:
+			# Come back to the pause menu, not straight into the action.
+			if GameState.in_game and is_instance_valid(ui) and not ui.is_blocking() and not DialogueManager.is_active():
+				ui.open_panel("pause")
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			# Android back: close the open panel, else open the pause menu.
+			# Dialogue keeps its own flow (tap to continue).
+			if DialogueManager.is_active():
+				return
+			if ui.is_blocking():
+				ui.close_panels()
+			else:
+				ui.open_panel("pause")
 
-func _process(_delta: float) -> void:
+## Clears every held touch: joystick, run hold, camera gestures.
+func release_touches() -> void:
+	if not is_instance_valid(ui) or not is_instance_valid(player):
+		return
+	if ui.hud and ui.hud.joystick:
+		ui.hud.joystick.release()
+	player.joystick_vector = Vector2.ZERO
+	if camera:
+		camera.gestures.clear()
+
+func _process(delta: float) -> void:
+	_check_frame_rate(delta)
 	var outside := player.is_outside()
 	if outside != _was_outside:
 		_was_outside = outside
@@ -113,24 +138,29 @@ func _update_audio(force := false) -> void:
 
 func _setup_prompts() -> void:
 	var it: Dictionary = world.interactables
+	# Data-driven prompts (data/interactions/interactions.json).
+	for id in it.keys():
+		if InteractionRegistry.has_prompts(id):
+			var iid: String = id
+			var base: String = it[id].prompt
+			it[id].prompt_provider = func() -> String: return InteractionRegistry.prompt(iid, base)
+	# Prompts that depend on more than flags stay in code.
 	it["tower"].prompt_provider = func() -> String:
 		if not NetworkManager.tower_repaired():
 			return "Repair junction box"
 		if InventoryManager.total_count("yagi_antenna") > 0 and not NetworkManager.yagi_mounted():
 			return "Mount Yagi antenna"
 		return "Tower status"
-	it["car"].prompt_provider = func() -> String:
-		return "Search wrecked car" if GameState.has_flag("car_salvaged") else "Salvage car radio"
-	it["comm_lab"].prompt_provider = func() -> String:
-		return "Inspect old radio" if not GameState.has_flag("radio_inspected") else "Use radio"
-	it["cot"].prompt_provider = func() -> String:
-		return "Rest (3 h) & save"
 	for id in LootTables.CONTAINERS.keys():
 		if it.has(id):
 			var cid: String = id
 			var base: String = it[id].prompt
 			it[id].prompt_provider = func() -> String:
 				return ("Search " if not LootTables.contents(cid).is_empty() else "Empty: ") + base.to_lower()
+
+## Multi-step interactions named by "handler" in the interaction data.
+func handlers() -> Dictionary:
+	return {"rest": _rest, "car": _car, "tower": _tower}
 
 func _interact() -> void:
 	if DialogueManager.is_active() or ui.is_blocking():
@@ -139,35 +169,29 @@ func _interact() -> void:
 	if t == null:
 		return
 	AudioManager.play_sfx("ui_click", -10.0)
-	match t.id:
-		"power_station":
-			ui.open_panel("power")
-		"electronics_bench":
-			ui.open_panel("bench")
-		"component_storage":
-			ui.open_panel("storage")
-		"comm_lab":
-			if not GameState.has_flag("radio_inspected"):
-				AudioManager.play_sfx("radio_static", -6.0)
-				DialogueManager.start("old_radio")
-			else:
-				ui.open_panel("radio")
-		"network_console":
-			ui.open_panel("network", {"console": true})
-		"research_station":
-			_read_note("note_workshop")
-			ui.open_panel("research")
-		"cot":
-			_rest()
-		"locker":
-			ui.open_panel("wardrobe")
-		"car":
-			_car()
-		"tower":
-			_tower()
-		_:
-			if LootTables.CONTAINERS.has(t.id):
-				_open_container(t.id)
+	run_interaction(t.id)
+
+## Runs the interaction defined for `id` (see InteractionRegistry).
+func run_interaction(id: String) -> void:
+	var d := InteractionRegistry.definition(id)
+	var fu: Dictionary = d.get("first_use", {})
+	if not fu.is_empty() and not GameState.has_flag(fu.get("until_flag", "")):
+		if fu.has("sfx"):
+			AudioManager.play_sfx(fu["sfx"], -6.0)
+		if fu.has("dialogue"):
+			DialogueManager.start(fu["dialogue"])
+		return
+	if d.has("note"):
+		_read_note(d["note"])
+	match d.get("action", ""):
+		"panel":
+			ui.open_panel(d["panel"], (d.get("args", {}) as Dictionary).duplicate())
+		"handler":
+			var h: Callable = handlers().get(d.get("handler", ""), Callable())
+			if h.is_valid():
+				h.call()
+		"container":
+			_open_container(id)
 
 func _read_note(note_id: String) -> void:
 	if GameState.has_flag(note_id):
@@ -296,3 +320,17 @@ func _on_pause_action(a: String) -> void:
 		exit_to_menu.emit()
 	elif a.begins_with("load:"):
 		reload_requested.emit(a.substr(5))
+
+## Adaptive quality: if frames stay slower than the FPS target, step the
+## graphics tier down one level and tell the player (Settings can undo it).
+func _check_frame_rate(delta: float) -> void:
+	if not Settings.auto_quality or Settings.graphics_quality <= 0:
+		return
+	adaptive.target_fps = Settings.fps_limit
+	if ui.is_blocking() or DialogueManager.is_active():
+		return
+	if adaptive.feed(delta * 1000.0):
+		var avg := adaptive.budget_ms() * AdaptiveQuality.SLOW_FACTOR
+		Settings.graphics_quality -= 1
+		Settings.save_settings()
+		ui.hud.show_toast("Graphics lowered to %s to keep the game smooth (frames over %.0f ms). Change it in Settings." % [["Low", "Medium", "High"][Settings.graphics_quality], avg], "warning")

@@ -12,7 +12,9 @@ Milestone 1: vertical slice (Chapter 1, "The Silence"), now with realistic graph
 
 | Action | Touch | Keyboard |
 |---|---|---|
-| Move | left virtual joystick | WASD / arrows |
+| Move (relative to the camera) | left virtual joystick | WASD / arrows |
+| Look around | swipe on empty screen | right-drag, Q / R |
+| Zoom | pinch | wheel, + / - |
 | Run | RUN button (toggle) | Shift |
 | Interact | context button bottom right | E / Space |
 | Backpack, missions, journal | Bag | I / Tab |
@@ -55,9 +57,16 @@ Physically based materials (12 generated texture sets), a night sky with city gl
 - [Architecture](docs/architecture.md): autoloads, world, UI, performance budget
 - [Signal model](docs/signal-model.md): the link budget and tuned Chapter 1 numbers
 - [Circuit builder](docs/circuit-builder.md): blueprints, netlist evaluation, faults
+- [Electronics simulation](docs/electronics-sim.md): device models, DC solver, multimeter, what is simplified
 - [Save system](docs/save-system.md): slots, format, corruption recovery, migrations
 - [Content and data](docs/content-and-data.md): how to add items, missions and techs
-- [Android build](docs/android-build.md): exporting and signing APKs
+- [Android build](docs/android-build.md): exporting APKs and release signing in CI
+- [Android testing](docs/android-testing.md): lifecycle tests, adb device check, manual device checklist
+- [Camera and controls](docs/controls.md): orbit camera, multitouch, settings
+- [Mobile UI](docs/mobile-ui.md): safe areas, touch targets, interface size, layout audit
+- [CI](docs/ci.md): GitHub Actions validation, tests, logs and debug APK
+- [Asset pipeline](docs/asset-pipeline.md): GLB equipment, components and character, budgets, Blender conventions
+- [Performance](docs/performance.md): profiler, baseline numbers, what changed and what was measured
 - [Testing](docs/testing.md): test suite, screenshots, tuning table
 - [Changelog](CHANGELOG.md)
 
@@ -82,6 +91,8 @@ data/                         generated .tres resources (items, blueprints, miss
                               dialogues, characters, locations)
 assets/audio/                 procedurally generated WAV sfx, ambience and music
 assets/textures/              generated PBR texture sets (albedo, normal, ORM)
+assets/models/                reusable GLB equipment, components and character (manifest in data/assets/)
+tools/assets/                 GLB exporter and budget validator
 tools/build_data.gd           regenerates everything in data/
 tools/gen_audio.py            regenerates assets/audio (Python + numpy)
 tools/gen_textures.py         regenerates the PBR textures in assets/textures (numpy + Pillow)
@@ -96,7 +107,7 @@ docs/                         technical documentation and screenshots
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-81 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, and save/reload of the finished chapter.
+152 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, the camera and multitouch controls, and a mobile layout audit at 16:9, 19.5:9 and 20:9.
 
 Screenshots (needs a display or xvfb):
 ```

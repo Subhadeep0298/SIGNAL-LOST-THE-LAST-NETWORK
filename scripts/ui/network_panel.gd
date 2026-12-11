@@ -27,28 +27,32 @@ func _ready() -> void:
 		selected = id
 		_refresh_inspector())
 	left.add_child(map)
-	var layers := UITheme.hbox(8)
+	# Flow container: the legend wraps to a second row on narrow screens.
+	var layers := HFlowContainer.new()
+	layers.add_theme_constant_override("h_separation", 8)
+	layers.add_theme_constant_override("v_separation", 4)
 	left.add_child(layers)
 	var cov_btn := CheckButton.new()
 	cov_btn.text = "Coverage"
 	cov_btn.button_pressed = true
 	cov_btn.focus_mode = Control.FOCUS_NONE
+	cov_btn.custom_minimum_size.y = UITheme.MIN_TOUCH
 	cov_btn.toggled.connect(func(on): map.show_coverage = on)
 	layers.add_child(cov_btn)
 	var int_btn := CheckButton.new()
 	int_btn.text = "Interference"
 	int_btn.button_pressed = true
 	int_btn.focus_mode = Control.FOCUS_NONE
+	int_btn.custom_minimum_size.y = UITheme.MIN_TOUCH
 	int_btn.toggled.connect(func(on): map.show_interference = on)
 	layers.add_child(int_btn)
-	layers.add_child(UITheme.spacer())
 	for q in [["Excellent", 20.0], ["Good", 12.0], ["Weak", 6.0], ["Garbled", 0.0]]:
 		var sw := ColorRect.new()
 		sw.color = SignalSimulator.quality_color(q[1])
 		sw.custom_minimum_size = Vector2(14, 14)
 		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		layers.add_child(sw)
-		layers.add_child(UITheme.label(q[0], 13, SignalSimulator.quality_color(q[1])))
+		layers.add_child(UITheme.label(q[0], 15, SignalSimulator.quality_color(q[1])))
 	var right := UITheme.card(Color(0.07, 0.1, 0.16), UITheme.BORDER, 14)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(right)
@@ -77,7 +81,7 @@ var _cfg_sig := ""
 
 func _config_signature() -> String:
 	var c := NetworkManager.tower_config
-	return "%s|%s|%s|%s|%s" % [selected, c["antenna"], c["height"], NetworkManager.tower_online(), NetworkManager.yagi_mounted()]
+	return "%s|%s|%s|%s|%s|%s" % [selected, c["antenna"], c["height"], c.get("polarization", "vertical"), NetworkManager.tower_online(), NetworkManager.yagi_mounted()]
 
 func _on_network_changed() -> void:
 	_cov_dirty = true
@@ -176,6 +180,14 @@ func _config_controls() -> void:
 			bl.text = "BEARING  %d°  (0 = north, 90 = east)" % int(v)
 			NetworkManager.set_tower_config("bearing_deg", v))
 		inspector.add_child(s)
+	inspector.add_child(UITheme.label("POLARISATION (element orientation; settlements use vertical)", 14, UITheme.DIM, true))
+	var pol_row := UITheme.hbox(8)
+	inspector.add_child(pol_row)
+	for pol in ["vertical", "horizontal"]:
+		var pb := UITheme.button(pol.capitalize(), func(): NetworkManager.set_tower_config("polarization", pol); _refresh_inspector(), 140)
+		pb.toggle_mode = true
+		pb.button_pressed = cfg.get("polarization", "vertical") == pol
+		pol_row.add_child(pb)
 	inspector.add_child(UITheme.label("MAST HEIGHT (antenna mount)", 14, UITheme.DIM))
 	var h_row := UITheme.hbox(8)
 	inspector.add_child(h_row)
@@ -220,6 +232,12 @@ func _link_block(loc_id: String, into: Control = null) -> void:
 	v.add_child(UITheme.label("Downlink (they -> you): %.1f dBm, SNR %.1f dB" % [down["pr_dbm"], down["snr"]], 15, SignalSimulator.quality_color(down["snr"])))
 	v.add_child(UITheme.label("Uplink (you -> them): %.1f dBm, SNR %.1f dB" % [up["pr_dbm"], up["snr"]], 15, SignalSimulator.quality_color(up["snr"])))
 	v.add_child(UITheme.label("Your antenna gain toward them: %.1f dBi" % up["gt"], 14, UITheme.DIM))
+	if up["pol_db"] > 0.05:
+		v.add_child(UITheme.label("Polarisation mismatch: -%.1f dB (their antenna is vertical)" % up["pol_db"], 14, UITheme.WARN, true))
+	var weak: Dictionary = down if down["snr"] <= up["snr"] else up
+	v.add_child(UITheme.label("Multipath: %s · below %.0f dB about %.1f%% of the time" % [weak["fading"], NetworkManager.LINK_SNR_THRESHOLD, a["outage"] * 100.0], 14, UITheme.DIM, true))
+	if weak["interference_db"] > 0.5:
+		v.add_child(UITheme.label("Local interference at the receiver: +%.1f dB noise" % weak["interference_db"], 14, UITheme.DIM, true))
 	var snr: float = a["snr"]
 	var status := "LINK ESTABLISHED" if a["established"] else ("Link viable. Ready to connect." if a["viable"] else "Link margin too low: need %.0f dB on both directions." % NetworkManager.LINK_SNR_THRESHOLD)
 	v.add_child(UITheme.label(status, 17, UITheme.GOOD if a["viable"] or a["established"] else UITheme.WARN, true))
@@ -248,6 +266,8 @@ func _advice(a: Dictionary) -> String:
 		tips.append("Raising the antenna clears more buildings and the ridge.")
 	if float(cfg["power_w"]) < NetworkManager.MAX_TX_W and a["up"]["snr"] < a["down"]["snr"]:
 		tips.append("The uplink is the weak side: more transmit power helps (costs battery).")
+	if cfg.get("polarization", "vertical") != "vertical":
+		tips.append("Harbor's antenna is vertical: a horizontal element loses up to 20 dB.")
 	if ResourceManager.weather == "storm":
 		tips.append("The storm adds loss and noise; it will pass.")
 	return "Tip: " + " ".join(tips)

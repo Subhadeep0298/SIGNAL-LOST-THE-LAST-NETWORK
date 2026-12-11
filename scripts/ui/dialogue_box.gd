@@ -16,6 +16,7 @@ func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	SafeArea.fit(self)
 
 func _ready() -> void:
 	card = UITheme.card(Color(0.02, 0.04, 0.08, 0.95), UITheme.BORDER, 20)

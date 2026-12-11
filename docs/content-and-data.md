@@ -37,3 +37,7 @@ Edit `tools/build_data.gd`, run the command above, and commit the regenerated `.
 ## Chapter 1 mission chain
 
 `m01_silence` → `m02_dead_air` → `m03_parts_run` → `m04_receiver` → `m05_voices` → `m06_height` → `m07_first_connection`. The side missions are `s01_supplies` and `s02_recordings`.
+
+## Interactions
+
+What a station or object does when used lives in `data/interactions/interactions.json` (panel to open, first-use dialogue, journal note, prompt rules, or a named handler). See [architecture.md](architecture.md#interactions-are-data). The test suite checks every entry against the world, the UI panels and the dialogues.

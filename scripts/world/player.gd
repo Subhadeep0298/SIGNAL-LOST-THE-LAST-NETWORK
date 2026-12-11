@@ -45,6 +45,13 @@ func _ready() -> void:
 func wants_run() -> bool:
 	return run_toggle or Input.is_action_pressed("run")
 
+## Yaw of the active camera (0 = the default north-facing view).
+func camera_yaw() -> float:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return 0.0
+	return CameraMath.yaw_from_basis(cam.global_transform.basis)
+
 func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO
 	if controls_enabled and not UIManager.is_blocking() and not DialogueManager.is_active():
@@ -54,7 +61,8 @@ func _physics_process(delta: float) -> void:
 	var moving := input.length() > 0.05
 	var running := moving and wants_run() and GameState.energy > 1.0
 	var speed := (RUN_SPEED if running else WALK_SPEED) * minf(input.length(), 1.0)
-	var dir := Vector3(input.x, 0, input.y).normalized()
+	# Camera-relative: "up" on the stick moves away from the camera.
+	var dir := CameraMath.camera_relative(input, camera_yaw()).normalized()
 	var target_vel := dir * speed
 	velocity.x = move_toward(velocity.x, target_vel.x, ACCEL * delta)
 	velocity.z = move_toward(velocity.z, target_vel.z, ACCEL * delta)

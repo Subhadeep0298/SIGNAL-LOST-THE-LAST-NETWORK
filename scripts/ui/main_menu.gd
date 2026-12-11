@@ -31,17 +31,24 @@ func _ready() -> void:
 func _build() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 80)
-	margin.add_theme_constant_override("margin_top", 60)
-	margin.add_theme_constant_override("margin_bottom", 40)
 	add_child(margin)
+	# Safe-area aware margins; short screens (large UI scale) scroll the column
+	# and use a smaller title instead of pushing buttons off the bottom.
+	SafeArea.fit_margins(margin, Vector4(80, 40, 24, 24))
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	margin.add_child(sc)
 	var v := UITheme.vbox(10)
 	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	margin.add_child(v)
+	sc.add_child(v)
 	var sub := UITheme.label("A STORY OF STATIC AND SURVIVAL", 16, UITheme.CYAN)
 	v.add_child(sub)
 	var title := UITheme.label("SIGNAL LOST", 84, UITheme.ORANGE)
 	v.add_child(title)
+	SafeArea.track(title, func():
+		if is_instance_valid(title) and title.is_inside_tree():
+			title.add_theme_font_size_override("font_size", 84 if get_viewport_rect().size.y >= 680.0 else 60))
 	v.add_child(UITheme.label("THE LAST NETWORK", 30, UITheme.TEXT))
 	v.add_child(UITheme.spacer(false))
 	var latest := SaveManager.latest_slot()
@@ -57,7 +64,7 @@ func _build() -> void:
 	for b in buttons:
 		var btn := UITheme.button(b[0], b[1], 360, b[0] == "Continue" or (b[0] == "New Game" and latest == ""))
 		btn.disabled = not b[2]
-		btn.custom_minimum_size.y = 60
+		btn.custom_minimum_size.y = UITheme.MIN_TOUCH
 		if b[0] == "Continue" and latest != "":
 			var info := SaveManager.slot_info(latest)
 			btn.text = "Continue  ·  %s, Ch.%d" % [info.get("player_name", ""), int(info.get("chapter", 1))]
@@ -83,6 +90,15 @@ func _open(name: String, args := {}) -> void:
 				new_game_requested.emit(slot, nm)
 			else:
 				load_requested.emit(slot))
+
+## Android back: closes the open panel. Returns false if there was none.
+func handle_back() -> bool:
+	if panel_layer.get_child_count() == 0:
+		return false
+	for c in panel_layer.get_children():
+		panel_layer.remove_child(c)
+		c.queue_free()
+	return true
 
 func _process(delta: float) -> void:
 	_t += delta

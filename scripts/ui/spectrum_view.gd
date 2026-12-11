@@ -9,6 +9,9 @@ const WF_ROWS := 70
 
 var signals: Array = []
 var tuned := 98.0
+## Receiver bandwidth: the trace is what the receiver sees through its
+## filter as it sweeps (wider filter, wider peaks, higher noise).
+var bw_hz := RFMath.REF_BW_HZ
 var _wf_img: Image
 var _wf_tex: ImageTexture
 var _t := 0.0
@@ -42,10 +45,8 @@ func _process(delta: float) -> void:
 		var f := F_MIN + (i + 0.5) / BINS * (F_MAX - F_MIN)
 		var v := randf_range(0.0, 3.0)
 		for s in signals:
-			var d: float = absf(f - s["freq"])
-			if d < 0.6:
-				var shape := exp(-pow(d / 0.12, 2.0))
-				v = maxf(v, (s["snr"] + 6.0) * shape + randf_range(-1.5, 1.5))
+			if absf(f - float(s["freq"])) < 3.0 * RFMath.half_width_mhz(bw_hz):
+				v = maxf(v, RFMath.signal_snr_at(s, f, bw_hz) + 6.0 + randf_range(-1.5, 1.5))
 		_spectrum[i] = v
 	# Scroll waterfall
 	var copy := _wf_img.get_region(Rect2i(0, 0, BINS, WF_ROWS - 1))
@@ -75,6 +76,10 @@ func _draw() -> void:
 		draw_string(get_theme_default_font(), Vector2(x + 2, spec_h - 4), str(f), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.5, 0.65, 0.8, 0.7))
 	# Waterfall
 	draw_texture_rect(_wf_tex, Rect2(0, spec_h + 4, size.x, size.y - spec_h - 4), false)
+	# Receiver passband (-6 dB width) around the tuned frequency
+	var hw := RFMath.half_width_mhz(bw_hz)
+	var x0 := freq_to_x(tuned - hw)
+	draw_rect(Rect2(x0, 0, maxf(freq_to_x(tuned + hw) - x0, 2.0), spec_h), Color(1.0, 0.6, 0.2, 0.12), true)
 	# Tuned marker
 	var tx := freq_to_x(tuned)
 	draw_line(Vector2(tx, 0), Vector2(tx, size.y), Color(1.0, 0.6, 0.2, 0.9), 2.0)

@@ -7,7 +7,10 @@ var parts_box: VBoxContainer
 var tray: VBoxContainer
 var step_label: Label
 var reading_label: Label
-var actions: HBoxContainer
+var actions: HFlowContainer
+var info_scroll: ScrollContainer
+var left_col: Control
+var right_col: Control
 var mode_btn: Button
 var meter_btn: Button
 var diagram_btn: Button
@@ -35,6 +38,7 @@ func _ready() -> void:
 	var left := UITheme.vbox(6)
 	left.custom_minimum_size = Vector2(250, 0)
 	h.add_child(left)
+	left_col = left
 	left.add_child(UITheme.label("BLUEPRINTS", 14, UITheme.DIM))
 	bp_list = UITheme.vbox(6)
 	left.add_child(bp_list)
@@ -48,6 +52,8 @@ func _ready() -> void:
 	var board_holder := Control.new()
 	board_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	board_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The board draws itself into this holder; never let it collapse.
+	board_holder.custom_minimum_size = Vector2(300, 170)
 	mid.add_child(board_holder)
 	board = BoardView.new()
 	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -64,13 +70,26 @@ func _ready() -> void:
 	reading_label = UITheme.label("", 16, UITheme.CYAN, true)
 	reading_label.visible = false
 	iv.add_child(reading_label)
-	mid.add_child(info)
-	actions = UITheme.hbox(8)
+	iv.add_child(UITheme.label("Tap a placed part to flip/remove it, a wire to delete it.", 14, UITheme.DIM, true))
+	# Long advanced-mode texts scroll inside a capped box instead of
+	# squeezing the board on short screens.
+	info_scroll = ScrollContainer.new()
+	info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_scroll.add_child(info)
+	mid.add_child(info_scroll)
+	iv.resized.connect(_fit_info)
+	SafeArea.track(self, func(): _fit_info.call_deferred())
+	# Flow container: action buttons wrap instead of running off screen.
+	actions = HFlowContainer.new()
+	actions.add_theme_constant_override("h_separation", 8)
+	actions.add_theme_constant_override("v_separation", 6)
 	mid.add_child(actions)
 	# Right: parts tray
 	var right := UITheme.vbox(6)
 	right.custom_minimum_size = Vector2(230, 0)
 	h.add_child(right)
+	right_col = right
 	right.add_child(UITheme.label("PARTS TRAY  (tap or drag)", 14, UITheme.DIM))
 	tray = UITheme.vbox(6)
 	right.add_child(UITheme.scroll(tray))
@@ -113,6 +132,7 @@ func _toggle_mode() -> void:
 	Settings.save_settings()
 	board.guided = not Settings.assembly_mode_advanced
 	board.meter_mode = false
+	board.meter_amps = false
 	_update_mode_btn()
 	_refresh_tray()
 	_refresh_step()
@@ -210,7 +230,7 @@ func _refresh_tray() -> void:
 		row.offset_left = 6
 		t.add_child(row)
 		row.add_child(SchematicDraw.ItemIcon.new(it, 46))
-		var l := UITheme.label("%s\nx%d available" % [it.display_name, max(avail, 0)], 13, UITheme.TEXT if avail > 0 else UITheme.DIM, true)
+		var l := UITheme.label("%s\nx%d available" % [it.display_name, max(avail, 0)], 14, UITheme.TEXT if avail > 0 else UITheme.DIM, true)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(l)
@@ -261,17 +281,35 @@ func _refresh_actions() -> void:
 		_refresh_actions(), 160)
 	actions.add_child(diagram_btn)
 	if not board.guided:
-		meter_btn = UITheme.button("Multimeter: %s" % ("ON" if board.meter_mode else "OFF"), func():
-			board.meter_mode = not board.meter_mode
+		var mode := "OFF" if not board.meter_mode else ("AMPS" if board.meter_amps else "VOLTS")
+		meter_btn = UITheme.button("Multimeter: %s" % mode, func():
+			# Cycle OFF -> VOLTS -> AMPS -> OFF.
+			if not board.meter_mode:
+				board.meter_mode = true
+				board.meter_amps = false
+			elif not board.meter_amps:
+				board.meter_amps = true
+			else:
+				board.meter_mode = false
+				board.meter_amps = false
 			board.probes = []
 			reading_label.visible = board.meter_mode
-			reading_label.text = "MULTIMETER  Tap two pins to measure voltage." if board.meter_mode else ""
-			_refresh_actions(), 190)
+			reading_label.text = "" if not board.meter_mode else ("AMMETER  Tap a part to read the current through it." if board.meter_amps else "MULTIMETER  Tap two pins to measure voltage.")
+			_refresh_actions(), 210)
 		meter_btn.disabled = current_bp.supply_pos == ""
 		actions.add_child(meter_btn)
-	var tips := UITheme.label("Tap a placed part to flip/remove it, a wire to delete it.", 14, UITheme.DIM, true)
-	tips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	actions.add_child(tips)
+
+## Info box height: its text, capped to a share of the screen height. Side
+## columns narrow a little on small screens to leave the board room.
+func _fit_info() -> void:
+	if not is_instance_valid(info_scroll) or not is_inside_tree():
+		return
+	var vh := get_viewport_rect().size.y
+	var need := (info_scroll.get_child(0) as Control).get_combined_minimum_size().y
+	info_scroll.custom_minimum_size.y = minf(need, vh * (0.12 if vh < 640.0 else 0.26))
+	var narrow := get_viewport_rect().size.x < 1150.0
+	left_col.custom_minimum_size.x = 210.0 if narrow else 250.0
+	right_col.custom_minimum_size.x = 200.0 if narrow else 230.0
 
 func _run_test() -> void:
 	if current_bp == null:
@@ -294,7 +332,7 @@ func _run_test() -> void:
 		if WorkshopManager.complete_build(current_bp, _parts_needed()):
 			AudioManager.play_sfx("beep_ok")
 			AudioManager.play_sfx("quest_complete", -6.0)
-			var lines := CircuitBuilder.test_report(current_bp)
+			var lines := CircuitBuilder.test_report(current_bp, board.placements, board.wires)
 			lines.append("Added to inventory: %s" % Data.item_name(current_bp.output_item))
 			_show_result(true, lines, current_bp.learning_notes)
 			_refresh_blueprints()

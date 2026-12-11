@@ -18,11 +18,16 @@ var comm_chip: Label
 var weather_chip: Label
 var toast_box: VBoxContainer
 var touch_layer: Control
+var vitals_panel: Control
+var objective_panel: Control
+var shortcut_box: Control
 var _refresh_t := 0.0
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Everything in the HUD stays inside the screen's safe area.
+	SafeArea.fit(self)
 
 func _ready() -> void:
 	_build_vitals()
@@ -37,6 +42,9 @@ func _ready() -> void:
 	_refresh_objective()
 	_on_target(null)
 	_apply_settings()
+	SafeArea.track(self, func(): _layout.call_deferred())
+	resized.connect(func(): _layout.call_deferred())
+	_layout.call_deferred()
 
 ## Anchors a control to a point of the screen (0..1) with a pixel offset.
 static func place(c: Control, anchor: Vector2, offset: Vector2, sz := Vector2.ZERO) -> void:
@@ -51,10 +59,11 @@ static func place(c: Control, anchor: Vector2, offset: Vector2, sz := Vector2.ZE
 
 func _build_vitals() -> void:
 	var p := UITheme.card(Color(0.03, 0.05, 0.1, 0.78), Color(0.3, 0.8, 1.0, 0.25), 10)
-	p.position = Vector2(14, 12)
+	p.position = Vector2(2, 0)
 	p.custom_minimum_size = Vector2(250, 0)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(p)
+	vitals_panel = p
 	var v := UITheme.vbox(4)
 	p.add_child(v)
 	var name_row := UITheme.hbox(6)
@@ -67,8 +76,8 @@ func _build_vitals() -> void:
 	name_row.add_child(weather_chip)
 	for stat in [["health", "HP", UITheme.BAD], ["energy", "EN", UITheme.YELLOW], ["food", "FD", UITheme.ORANGE], ["water", "WT", UITheme.CYAN]]:
 		var row := UITheme.hbox(6)
-		var l := UITheme.label(stat[1], 13, UITheme.DIM)
-		l.custom_minimum_size = Vector2(26, 0)
+		var l := UITheme.label(stat[1], 15, UITheme.DIM)
+		l.custom_minimum_size = Vector2(30, 0)
 		row.add_child(l)
 		var b := UITheme.bar(stat[2], 100, 10)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -87,7 +96,8 @@ func _build_objective() -> void:
 	var p := UITheme.card(Color(0.03, 0.05, 0.1, 0.8), Color(1.0, 0.62, 0.22, 0.45), 12)
 	p.custom_minimum_size = Vector2(500, 0)
 	add_child(p)
-	place(p, Vector2(0.5, 0), Vector2(-250, 12), Vector2(500, 0))
+	objective_panel = p
+	place(p, Vector2(0.5, 0), Vector2(-250, 0), Vector2(500, 0))
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	var v := UITheme.vbox(2)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,11 +115,13 @@ func _build_objective() -> void:
 func _build_shortcuts() -> void:
 	var box := UITheme.hbox(8)
 	add_child(box)
-	place(box, Vector2(1, 0), Vector2(-14, 12))
+	place(box, Vector2(1, 0), Vector2(-2, 0))
 	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	shortcut_box = box
 	for s in [["Bag", "inventory"], ["Map", "network"], ["Workshop", "workshop_menu"], ["| |", "pause"]]:
-		var b := UITheme.button(s[0], func(): menu_requested.emit(s[1]), 76 if s[0] != "| |" else 60)
-		b.custom_minimum_size.y = 58
+		var b := UITheme.button(s[0], func(): menu_requested.emit(s[1]), 80 if s[0] != "| |" else UITheme.MIN_TOUCH)
+		b.custom_minimum_size.y = UITheme.MIN_TOUCH
+		MultiTouch.enable(b)
 		box.add_child(b)
 
 func _build_touch() -> void:
@@ -119,7 +131,7 @@ func _build_touch() -> void:
 	add_child(touch_layer)
 	joystick = VirtualJoystick.new()
 	touch_layer.add_child(joystick)
-	place(joystick, Vector2(0, 1), Vector2(30, -250), Vector2(220, 220))
+	place(joystick, Vector2(0, 1), Vector2(10, -232), Vector2(220, 220))
 	joystick.moved.connect(func(v): if player: player.joystick_vector = v)
 	run_btn = Button.new()
 	run_btn.text = "RUN"
@@ -127,8 +139,9 @@ func _build_touch() -> void:
 	run_btn.focus_mode = Control.FOCUS_NONE
 	run_btn.custom_minimum_size = Vector2(110, 80)
 	run_btn.toggled.connect(func(on): if player: player.run_toggle = on)
+	MultiTouch.enable(run_btn)
 	touch_layer.add_child(run_btn)
-	place(run_btn, Vector2(1, 1), Vector2(-380, -110), Vector2(110, 80))
+	place(run_btn, Vector2(1, 1), Vector2(-366, -98), Vector2(110, 80))
 	# Interact button is always shown (also useful with mouse).
 	interact_btn = Button.new()
 	interact_btn.focus_mode = Control.FOCUS_NONE
@@ -140,14 +153,45 @@ func _build_touch() -> void:
 	interact_btn.add_theme_stylebox_override("disabled", UITheme.sb(Color(0.05, 0.08, 0.12, 0.5), Color(0.3, 0.4, 0.5, 0.3), 16, 1, 14))
 	interact_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	interact_btn.pressed.connect(func(): interact_pressed.emit())
+	MultiTouch.enable(interact_btn)
 	add_child(interact_btn)
-	place(interact_btn, Vector2(1, 1), Vector2(-254, -124), Vector2(230, 96))
+	place(interact_btn, Vector2(1, 1), Vector2(-240, -112), Vector2(230, 96))
 
 func _build_toasts() -> void:
 	toast_box = UITheme.vbox(6)
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(toast_box)
 	place(toast_box, Vector2(0.5, 0), Vector2(-230, 130), Vector2(460, 0))
+
+## Responsive top row: the objective card takes the gap between the vitals
+## and the shortcut buttons; on narrow layouts (large UI scale, 4:3) it moves
+## under the shortcuts instead of overlapping them.
+func _layout() -> void:
+	if not is_inside_tree() or objective_panel == null:
+		return
+	var w := size.x
+	var left := vitals_panel.position.x + vitals_panel.size.x + 14.0
+	var right := w - shortcut_box.get_combined_minimum_size().x - 2.0 - 14.0
+	var gap := right - left
+	var ow := 0.0
+	var y := 0.0
+	var x := 0.0
+	if gap >= 360.0:
+		ow = minf(500.0, gap)
+		x = clampf(w * 0.5 - ow * 0.5, left, right - ow)
+	else:
+		ow = minf(500.0, w - left - 2.0)
+		x = w - ow - 2.0
+		y = shortcut_box.get_combined_minimum_size().y + 10.0
+	objective_panel.anchor_left = 0.0
+	objective_panel.anchor_right = 0.0
+	objective_panel.custom_minimum_size.x = ow
+	objective_panel.offset_left = x
+	objective_panel.offset_right = x + ow
+	objective_panel.offset_top = y
+	objective_panel.offset_bottom = y
+	toast_box.offset_top = y + objective_panel.get_combined_minimum_size().y + 12.0
+	toast_box.offset_bottom = toast_box.offset_top
 
 func _apply_settings() -> void:
 	touch_layer.visible = Settings.show_touch_controls

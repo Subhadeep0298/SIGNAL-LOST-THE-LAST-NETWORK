@@ -158,11 +158,40 @@ static func _wrong_part_hint(right: ItemData, wrong: ItemData) -> String:
 	return "%s and %s behave differently. Check the diagram." % [right.display_name, wrong.display_name]
 
 ## Multimeter: voltage between two pins. Returns {"text": String, "value": float or null}
+## Boards with a battery are solved with DCSolver (real operating point, so
+## faulty builds read what a real meter would). Boards without a supply
+## (antennas) use the blueprint's nominal net voltages.
 static func measure(bp: BlueprintData, placements: Dictionary, wires: Array, pin_a: String, pin_b: String) -> Dictionary:
+	var a := effective_pin(bp, placements, pin_a)
+	var b := effective_pin(bp, placements, pin_b)
+	if bp.supply_neg != "":
+		return DCSolver.meter_reading(DCSolver.from_board(bp, placements, wires), a, b)
+	return measure_nominal(bp, placements, wires, a, b)
+
+## Ammeter: current through the part in `slot` (into its first terminal).
+## Returns {"text", "value": amps or null}.
+static func measure_current(bp: BlueprintData, placements: Dictionary, wires: Array, slot: String) -> Dictionary:
+	if bp.supply_neg == "":
+		return {"text": "no supply on this board", "value": null}
+	var c := DCSolver.from_board(bp, placements, wires)
+	var i = DCSolver.part_current(DCSolver.solve(c), slot)
+	if i == null:
+		return {"text": "no part with a DC path here", "value": null}
+	return {"text": DeviceModels.si(absf(i), "A"), "value": i}
+
+## Operating point of the whole board (DCSolver result plus the circuit).
+static func operating_point(bp: BlueprintData, placements: Dictionary, wires: Array) -> Dictionary:
+	var c := DCSolver.from_board(bp, placements, wires)
+	var r := DCSolver.solve(c)
+	r["circuit"] = c
+	return r
+
+## The original rule-based reading (nominal voltage per net).
+static func measure_nominal(bp: BlueprintData, placements: Dictionary, wires: Array, a: String, b: String) -> Dictionary:
 	var result := evaluate(bp, placements, wires)
 	var parent := build_groups(bp, placements, wires)
-	var va = _node_voltage(bp, placements, parent, result["ok"], effective_pin(bp, placements, pin_a))
-	var vb = _node_voltage(bp, placements, parent, result["ok"], effective_pin(bp, placements, pin_b))
+	var va = _node_voltage(bp, placements, parent, result["ok"], a)
+	var vb = _node_voltage(bp, placements, parent, result["ok"], b)
 	if va == null or vb == null:
 		return {"text": "OL (open: a probe is on a floating node)", "value": null}
 	var v: float = va - vb
@@ -206,13 +235,42 @@ static func parts_used(bp: BlueprintData) -> Dictionary:
 		used[id] = int(used.get(id, 0)) + 1
 	return used
 
-## Device test report text when everything is correct.
-static func test_report(bp: BlueprintData) -> Array:
+## Device test report text when everything is correct. With the board's
+## placements and wires the numbers come from the DC solver; without them,
+## the nominal design values are shown.
+static func test_report(bp: BlueprintData, placements := {}, wires := []) -> Array:
+	var op := {}
+	if not placements.is_empty() and bp.supply_neg != "":
+		op = operating_point(bp, placements, wires)
+		if not op["converged"]:
+			op = {}
 	match bp.test_kind:
 		"dc":
-			return ["Supply: 9.00 V", "LED forward voltage: 2.0 V", "Current: (9 − 2) V / 220 Ω ≈ 32 mA", "Result: LED glows. Continuity tester ready."]
+			if op.is_empty():
+				return ["Supply: 9.00 V", "LED forward voltage: 2.0 V", "Current: (9 − 2) V / 220 Ω ≈ 32 mA", "Result: LED glows. Continuity tester ready."]
+			var c: Dictionary = op["circuit"]
+			var vs: float = DCSolver.measure_voltage(c, op, "B1.+", "B1.-")["value"]
+			var vf: float = DCSolver.measure_voltage(c, op, "D1.a", "D1.k")["value"]
+			var i: float = DCSolver.part_current(op, "D1")
+			var r_ohm: float = DeviceModels.model("resistor_220")["r"]
+			return ["Supply under load: %.2f V" % vs, "LED forward voltage: %.2f V (Shockley model)" % vf,
+				"Current: (%.2f − %.2f) V / %d Ω = %s" % [vs, vf, int(r_ohm), DeviceModels.si(i, "A")],
+				"Resistor dissipation: %s of 0.25 W" % DeviceModels.si(i * i * r_ohm, "W"),
+				"Result: LED glows. Continuity tester ready."]
 		"receiver":
-			return ["Supply: 9.00 V, idle current 4 mA", "Tank circuit resonance sweeps 88–108 MHz", "Detector output present, Q1 biased at 0.65 V", "Result: audio from the speaker. Receiver works."]
+			var bias := "Detector output present, Q1 biased at 0.65 V"
+			var supply := "Supply: 9.00 V, idle current 4 mA"
+			if not op.is_empty():
+				var c: Dictionary = op["circuit"]
+				var vbe: float = DCSolver.measure_voltage(c, op, "Q1.b", "Q1.e")["value"]
+				var vce: float = DCSolver.measure_voltage(c, op, "Q1.c", "Q1.e")["value"]
+				bias = "Detector output present, Q1 Vbe %.2f V, Vce %.2f V (%s)" % [vbe, vce, DeviceModels.bjt_region(vbe, vbe - vce)]
+				var vs: float = DCSolver.measure_voltage(c, op, "B1.+", "B1.-")["value"]
+				supply = "Supply: %.2f V, current %s" % [vs, DeviceModels.si(absf(DCSolver.part_current(op, "B1")), "A")]
+			var tau := DeviceModels.rc_tau(DeviceModels.model("resistor_10k")["r"], DeviceModels.model("capacitor_ceramic")["c"])
+			return [supply, "Tank circuit resonance sweeps 88–108 MHz", bias,
+				"Audio coupling C2·R1: τ = %s (passes speech, blocks DC)" % DeviceModels.si(tau, "s"),
+				"Result: audio from the speaker. Receiver works."]
 		"antenna":
 			return ["Driven element matched through the coax", "SWR 1.4 : 1 at 98.6 MHz", "Forward gain ≈ 9 dBi, beamwidth ≈ 60°", "Result: directional antenna ready to mount."]
 	return ["Test passed."]

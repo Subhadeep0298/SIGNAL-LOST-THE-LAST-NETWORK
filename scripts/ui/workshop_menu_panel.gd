@@ -27,7 +27,8 @@ func _ready() -> void:
 	for s in stations:
 		var b := UITheme.button(s[0], func():
 			close_panel()
-			station_requested.emit(s[1], s[2]), 300)
+			station_requested.emit(s[1], s[2]), 260)
 		b.custom_minimum_size.y = 80
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = outside
 		grid.add_child(b)

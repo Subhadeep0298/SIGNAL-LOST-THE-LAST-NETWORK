@@ -1,0 +1,170 @@
+{
+ "version": 1,
+ "about": "Asset pipeline manifest. See docs/asset-pipeline.md. Budgets are per asset; validated by tools/assets/validate_assets.gd in CI.",
+ "budgets": {
+  "character": {
+   "max_triangles": 8000,
+   "max_surfaces": 16,
+   "max_texture_px": 1024,
+   "max_file_kb": 2048
+  },
+  "equipment": {
+   "max_triangles": 3000,
+   "max_surfaces": 2,
+   "max_texture_px": 512,
+   "max_file_kb": 512
+  },
+  "component": {
+   "max_triangles": 1200,
+   "max_surfaces": 1,
+   "max_texture_px": 256,
+   "max_file_kb": 256
+  },
+  "prop": {
+   "max_triangles": 4000,
+   "max_surfaces": 4,
+   "max_texture_px": 1024,
+   "max_file_kb": 1024
+  }
+ },
+ "assets": [
+  {
+   "id": "oscilloscope",
+   "category": "equipment",
+   "path": "res://assets/models/equipment/oscilloscope.glb",
+   "material": "palette",
+   "source": "EquipmentModels"
+  },
+  {
+   "id": "bench_psu",
+   "category": "equipment",
+   "path": "res://assets/models/equipment/bench_psu.glb",
+   "material": "palette",
+   "source": "EquipmentModels"
+  },
+  {
+   "id": "multimeter",
+   "category": "equipment",
+   "path": "res://assets/models/equipment/multimeter.glb",
+   "material": "palette",
+   "source": "EquipmentModels"
+  },
+  {
+   "id": "function_generator",
+   "category": "equipment",
+   "path": "res://assets/models/equipment/function_generator.glb",
+   "material": "palette",
+   "source": "EquipmentModels"
+  },
+  {
+   "id": "soldering_station",
+   "category": "equipment",
+   "path": "res://assets/models/equipment/soldering_station.glb",
+   "material": "palette",
+   "source": "EquipmentModels"
+  },
+  {
+   "id": "breadboard",
+   "category": "equipment",
+   "path": "res://assets/models/equipment/breadboard.glb",
+   "material": "palette",
+   "source": "EquipmentModels"
+  },
+  {
+   "id": "resistor",
+   "category": "component",
+   "path": "res://assets/models/components/resistor.glb",
+   "material": "palette",
+   "source": "ComponentModels"
+  },
+  {
+   "id": "ceramic_cap",
+   "category": "component",
+   "path": "res://assets/models/components/ceramic_cap.glb",
+   "material": "palette",
+   "source": "ComponentModels"
+  },
+  {
+   "id": "electrolytic_cap",
+   "category": "component",
+   "path": "res://assets/models/components/electrolytic_cap.glb",
+   "material": "palette",
+   "source": "ComponentModels"
+  },
+  {
+   "id": "led_red",
+   "category": "component",
+   "path": "res://assets/models/components/led_red.glb",
+   "material": "palette",
+   "source": "ComponentModels"
+  },
+  {
+   "id": "diode",
+   "category": "component",
+   "path": "res://assets/models/components/diode.glb",
+   "material": "palette",
+   "source": "ComponentModels"
+  },
+  {
+   "id": "transistor_npn",
+   "category": "component",
+   "path": "res://assets/models/components/transistor_npn.glb",
+   "material": "palette",
+   "source": "ComponentModels"
+  },
+  {
+   "id": "battery_9v",
+   "category": "component",
+   "path": "res://assets/models/components/battery_9v.glb",
+   "material": "palette",
+   "source": "ComponentModels"
+  },
+  {
+   "id": "toggle_switch",
+   "category": "component",
+   "path": "res://assets/models/components/toggle_switch.glb",
+   "material": "palette",
+   "source": "ComponentModels"
+  },
+  {
+   "id": "tuning_coil",
+   "category": "component",
+   "path": "res://assets/models/components/tuning_coil.glb",
+   "material": "palette",
+   "source": "ComponentModels"
+  },
+  {
+   "id": "variable_cap",
+   "category": "component",
+   "path": "res://assets/models/components/variable_cap.glb",
+   "material": "palette",
+   "source": "ComponentModels"
+  },
+  {
+   "id": "speaker",
+   "category": "component",
+   "path": "res://assets/models/components/speaker.glb",
+   "material": "palette",
+   "source": "ComponentModels"
+  },
+  {
+   "id": "telescopic_antenna",
+   "category": "component",
+   "path": "res://assets/models/components/telescopic_antenna.glb",
+   "material": "palette",
+   "source": "ComponentModels"
+  },
+  {
+   "id": "engineer",
+   "category": "character",
+   "path": "res://assets/models/characters/engineer.glb",
+   "material": "palette",
+   "source": "CharacterBaker",
+   "animations": [
+    "idle",
+    "walk",
+    "run"
+   ]
+  }
+ ]
+}

@@ -16,7 +16,9 @@ const WARN := Color(1.0, 0.78, 0.25)
 const BAD := Color(1.0, 0.38, 0.32)
 const FONT_SIZE := 20
 const TITLE_SIZE := 30
-const BUTTON_MIN_H := 56
+const BUTTON_MIN_H := 64
+## Minimum touch target edge in UI pixels at UI scale 1 (see docs/mobile-ui.md).
+const MIN_TOUCH := 64
 
 static var _theme: Theme
 
@@ -70,7 +72,8 @@ static func get_theme() -> Theme:
 	t.set_stylebox("focus", "LineEdit", sb(Color(0.08, 0.11, 0.18), CYAN, 8, 2, 12))
 	t.set_color("font_color", "LineEdit", TEXT)
 	# Scroll
-	t.set_stylebox("scroll", "VScrollBar", sb(Color(0.08, 0.1, 0.16), Color(0, 0, 0, 0), 6, 0, 2))
+	# Wide enough to grab with a thumb; content also scrolls by dragging on touch.
+	t.set_stylebox("scroll", "VScrollBar", sb(Color(0.08, 0.1, 0.16), Color(0, 0, 0, 0), 6, 0, 7))
 	t.set_stylebox("grabber", "VScrollBar", sb(Color(0.3, 0.5, 0.7), Color(0, 0, 0, 0), 6, 0, 6))
 	t.set_stylebox("grabber_highlight", "VScrollBar", sb(CYAN, Color(0, 0, 0, 0), 6, 0, 6))
 	t.set_stylebox("grabber_pressed", "VScrollBar", sb(CYAN, Color(0, 0, 0, 0), 6, 0, 6))
@@ -84,6 +87,7 @@ static func get_theme() -> Theme:
 	t.set_font_size("font_size", "TabContainer", 20)
 	# Check buttons
 	t.set_color("font_color", "CheckButton", TEXT)
+	t.set_stylebox("normal", "CheckButton", sb(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 8, 0, 10))
 	t.set_color("font_color", "CheckBox", TEXT)
 	# Option button popup
 	t.set_stylebox("normal", "OptionButton", sb(Color(0.1, 0.16, 0.25), BORDER, 10, 1, 16))

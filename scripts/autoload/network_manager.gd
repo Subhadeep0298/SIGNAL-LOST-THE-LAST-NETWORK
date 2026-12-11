@@ -11,12 +11,13 @@ const ANTENNAS := {
 const MAST_HEIGHTS := [15.0, 20.0, 25.0]
 const MAX_TX_W := 10.0
 
-var tower_config: Dictionary = {"antenna": "omni", "bearing_deg": 0.0, "power_w": 2.0, "height": 15.0}
+const POLARIZATIONS := {"vertical": 0.0, "horizontal": 90.0}
+var tower_config: Dictionary = {"antenna": "omni", "bearing_deg": 0.0, "power_w": 2.0, "height": 15.0, "polarization": "vertical"}
 var links: Dictionary = {}          # link_id -> {established: bool}
 var _cache: Dictionary = {}
 
 func reset_new_game() -> void:
-	tower_config = {"antenna": "omni", "bearing_deg": 0.0, "power_w": 2.0, "height": 15.0}
+	tower_config = {"antenna": "omni", "bearing_deg": 0.0, "power_w": 2.0, "height": 15.0, "polarization": "vertical"}
 	links = {}
 	_cache = {}
 
@@ -60,6 +61,8 @@ func set_tower_config(key: String, value: Variant) -> void:
 		value = clampf(float(value), 0.5, MAX_TX_W)
 	if key == "height":
 		value = float(value)
+	if key == "polarization" and not POLARIZATIONS.has(value):
+		return
 	tower_config[key] = value
 	_cache.clear()
 	EventBus.network_changed.emit()
@@ -74,6 +77,7 @@ func comm_skill_bonus() -> float:
 func tower_antenna() -> Dictionary:
 	var a: Dictionary = ANTENNAS[tower_config["antenna"]].duplicate()
 	a["bearing_deg"] = tower_config["bearing_deg"]
+	a["pol_deg"] = POLARIZATIONS.get(tower_config.get("polarization", "vertical"), 0.0)
 	return a
 
 func tower_tx() -> Dictionary:
@@ -120,6 +124,9 @@ func analyze_link(loc_id: String) -> Dictionary:
 	result["up"] = up
 	result["snr"] = minf(down["snr"], up["snr"])
 	result["viable"] = tower_online() and result["snr"] >= LINK_SNR_THRESHOLD
+	# Multipath: share of time the weaker direction fades below the threshold.
+	var weak: Dictionary = down if down["snr"] <= up["snr"] else up
+	result["outage"] = RFMath.outage_probability(result["snr"], LINK_SNR_THRESHOLD, weak["k_db"])
 	result["established"] = bool(links.get("tower_" + loc_id, {}).get("established", false))
 	_cache[key] = result
 	return result
@@ -161,10 +168,12 @@ func radio_signals() -> Array:
 		if loc.tx_power_w <= 0.0:
 			continue
 		var lb := SignalSimulator.link_budget(location_tx(loc), rx)
-		out.append({"id": loc_id, "freq": loc.frequency_mhz, "snr": lb["snr"], "pr": lb["pr_dbm"], "name": loc.display_name})
+		out.append({"id": loc_id, "freq": loc.frequency_mhz, "snr": lb["snr"], "pr": lb["pr_dbm"], "name": loc.display_name,
+			"bw_hz": 16000.0, "k_db": lb["k_db"]})
 	# The mystery carrier: identical strength everywhere, no bearing.
 	var n := SignalSimulator.noise_floor(25000.0, rx["noise_figure_db"], rx["pos"])
-	out.append({"id": "carrier", "freq": 104.3, "snr": -97.0 - n, "pr": -97.0, "name": "Unknown carrier"})
+	out.append({"id": "carrier", "freq": 104.3, "snr": -97.0 - n, "pr": -97.0, "name": "Unknown carrier",
+		"bw_hz": 2000.0, "k_db": 20.0})   # rock steady: no fading at all
 	_cache["radio"] = out
 	return out
 
@@ -180,5 +189,7 @@ func load_save_data(d: Dictionary) -> void:
 	if tower_config["antenna"] == "yagi" and not GameState.has_flag("yagi_mounted"):
 		tower_config["antenna"] = "omni"
 	tower_config["power_w"] = clampf(float(tower_config["power_w"]), 0.5, MAX_TX_W)
+	if not POLARIZATIONS.has(tower_config.get("polarization", "")):
+		tower_config["polarization"] = "vertical"
 	links = d.get("links", {})
 	_last_tower_online = tower_online()
