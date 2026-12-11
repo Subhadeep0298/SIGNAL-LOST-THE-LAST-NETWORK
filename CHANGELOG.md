@@ -16,6 +16,12 @@
 - Responsive HUD objective card; main menu, bench, network console and workshop menu adapt to short and narrow screens instead of overflowing.
 - Automated layout audit across 16:9, 19.5:9 and 20:9, notch insets and UI scales: 675 issues found before, 0 after. 21 new tests (141 total).
 
+### Performance
+- Profiler (`tests/perf.gd`): draw calls split 3D / shadow / UI, triangles, objects, memory, lights, particles at 5 spots x 3 tiers, and per-effect costs. Baseline and results in `docs/performance.md` (software renderer: counts valid, timings not).
+- Character batching: 36 to 29 meshes; draw calls -7 per frame on Low/Medium, -28 on High.
+- Settings: 30/60 FPS cap, automatic quality step-down when frames are too slow, on-screen performance overlay for measuring on phones.
+- 11 new tests (152 total).
+
 ### CI
 - GitHub Actions on every push: project validation (import, every script compiled, every resource loaded) and the full test suite; logs kept as an artifact; job fails on any failed check or script error.
 - Debug APK job (main, manual, or `[build-apk]` in the commit message): unsigned APK plus a copy signed with a per-run throwaway key.

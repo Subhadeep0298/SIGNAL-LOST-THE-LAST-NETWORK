@@ -36,6 +36,8 @@ func run() -> void:
 	print("== Camera and touch controls")
 	test_camera_math()
 	await test_controls()
+	print("== Performance features")
+	await test_performance()
 	print("== Mobile UI layout (16:9, 19.5:9, 20:9 x notch insets x UI scale)")
 	await test_ui_layout()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
@@ -699,3 +701,95 @@ func test_ui_layout() -> void:
 		f.close()
 	st.load_settings()
 	st.apply_ui_scale()
+
+# ------------------------------------------------------------ performance
+
+func test_performance() -> void:
+	var st = A["Settings"]
+	var settings_backup := FileAccess.get_file_as_bytes(st.PATH) if FileAccess.file_exists(st.PATH) else PackedByteArray()
+	# Adaptive quality logic.
+	var aq := AdaptiveQuality.new()
+	aq.target_fps = 60
+	var fired := false
+	for i in 600:   # 10 s of 16 ms frames
+		fired = fired or aq.feed(16.0)
+	check(not fired, "adaptive quality stays put at 60 FPS")
+	aq.reset()
+	var t_fire := -1.0
+	var t := 0.0
+	for i in 800:   # 20 s of 25 ms frames = 40 FPS against a 60 FPS target
+		t += 0.025
+		if aq.feed(25.0) and t_fire < 0.0:
+			t_fire = t
+	check(t_fire > AdaptiveQuality.COOLDOWN_S and t_fire < AdaptiveQuality.COOLDOWN_S + AdaptiveQuality.WINDOW_S + 1.0, "adaptive quality steps down after cooldown + window (%.1f s)" % t_fire)
+	aq.reset(0.0)
+	aq.target_fps = 30
+	fired = false
+	for i in 300:
+		fired = fired or aq.feed(25.0)
+	check(not fired, "40 FPS is fine against a 30 FPS target")
+	aq.reset(0.0)
+	fired = false
+	for i in 200:
+		fired = fired or aq.feed(400.0)
+	check(not fired, "loading hitches are ignored")
+	# FPS limit + persistence.
+	st.fps_limit = 30
+	st.save_settings()
+	check(Engine.max_fps == 30, "30 FPS limit applied to the engine")
+	st.fps_limit = 60
+	st.load_settings()
+	check(st.fps_limit == 30, "FPS limit persists")
+	st.fps_limit = 60
+	st.save_settings()
+	check(Engine.max_fps == 60, "60 FPS limit applied")
+	# Character batching: plain-colour parts share one material per joint.
+	var pm := PlayerModel.new()
+	add_child(pm)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var n := pm.find_children("*", "MeshInstance3D", true, false).size()
+	check(n <= 30, "character is batched into %d meshes (was 36)" % n)
+	pm.queue_free()
+	# In-game: overlay and auto quality.
+	var main = load("res://scripts/main.gd").new()
+	get_tree().root.add_child(main)
+	await get_tree().process_frame
+	main.start_new("3", "Tester")
+	await get_tree().process_frame
+	var game = main.current
+	for c in game.ui.root.get_children():
+		if c is ChapterCard: c._finish()
+	await create_timer(0.6).timeout
+	A["DialogueManager"].skip_all()
+	await get_tree().process_frame
+	st.show_perf_overlay = true
+	st.save_settings()
+	await create_timer(0.6).timeout
+	check(game.ui.perf_overlay.visible and game.ui.perf_overlay.label.text.contains("FPS"), "performance overlay shows live stats")
+	st.show_perf_overlay = false
+	st.auto_quality = true
+	st.graphics_quality = 2
+	st.save_settings()
+	game.adaptive.reset(0.0)
+	for i in 400:
+		game._check_frame_rate(0.03)   # 33 FPS on a 60 FPS target
+	check(st.graphics_quality == 1, "slow frames lower graphics from High to Medium")
+	st.auto_quality = false
+	st.graphics_quality = 1
+	game.adaptive.reset(0.0)
+	for i in 400:
+		game._check_frame_rate(0.03)
+	check(st.graphics_quality == 1, "auto quality can be turned off")
+	A["SaveManager"].delete_slot("3")
+	A["SaveManager"].delete_slot("auto")
+	main.queue_free()
+	await get_tree().process_frame
+	if settings_backup.is_empty():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(st.PATH))
+	else:
+		var f := FileAccess.open(st.PATH, FileAccess.WRITE)
+		f.store_buffer(settings_backup)
+		f.close()
+	st.load_settings()
+	st.apply_fps_limit()

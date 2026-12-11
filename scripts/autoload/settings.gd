@@ -24,6 +24,10 @@ var camera_smoothing: float = 0.5       # 0 = snappy .. 1 = very smooth
 var camera_collision: bool = true
 ## Interface size (0.3.0): scales all UI and text. 0.85 .. 1.3.
 var ui_scale: float = 1.0
+## Performance (0.3.0)
+var fps_limit: int = 60                 # 30 (battery) or 60
+var auto_quality: bool = true           # step quality down if frames are too slow
+var show_perf_overlay: bool = false
 
 func _ready() -> void:
 	load_settings()
@@ -31,6 +35,8 @@ func _ready() -> void:
 		# First launch: hide touch controls on desktop by default.
 		show_touch_controls = OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
 	apply_ui_scale.call_deferred()
+	apply_fps_limit()
+	changed.connect(apply_fps_limit)
 
 var _file_existed := false
 
@@ -55,6 +61,9 @@ func load_settings() -> void:
 	camera_smoothing = clampf(cfg.get_value("camera", "smoothing", camera_smoothing), 0.0, 1.0)
 	camera_collision = cfg.get_value("camera", "collision", camera_collision)
 	ui_scale = clampf(cfg.get_value("display", "ui_scale", ui_scale), 0.85, 1.3)
+	fps_limit = 30 if int(cfg.get_value("performance", "fps_limit", fps_limit)) <= 30 else 60
+	auto_quality = cfg.get_value("performance", "auto_quality", auto_quality)
+	show_perf_overlay = cfg.get_value("performance", "overlay", show_perf_overlay)
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -74,6 +83,9 @@ func save_settings() -> void:
 	cfg.set_value("camera", "smoothing", camera_smoothing)
 	cfg.set_value("camera", "collision", camera_collision)
 	cfg.set_value("display", "ui_scale", ui_scale)
+	cfg.set_value("performance", "fps_limit", fps_limit)
+	cfg.set_value("performance", "auto_quality", auto_quality)
+	cfg.set_value("performance", "overlay", show_perf_overlay)
 	cfg.save(PATH)
 	changed.emit()
 
@@ -87,3 +99,7 @@ func apply_ui_scale(win: Window = null) -> void:
 		win = get_tree().root if is_inside_tree() else null
 	if win:
 		win.content_scale_factor = ui_scale
+
+## Caps the frame rate (30 saves battery and heat; 60 is smoother).
+func apply_fps_limit() -> void:
+	Engine.max_fps = fps_limit

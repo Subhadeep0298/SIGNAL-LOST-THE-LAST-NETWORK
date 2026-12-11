@@ -63,6 +63,7 @@ Physically based materials (12 generated texture sets), a night sky with city gl
 - [Camera and controls](docs/controls.md): orbit camera, multitouch, settings
 - [Mobile UI](docs/mobile-ui.md): safe areas, touch targets, interface size, layout audit
 - [CI](docs/ci.md): GitHub Actions validation, tests, logs and debug APK
+- [Performance](docs/performance.md): profiler, baseline numbers, what changed and what was measured
 - [Testing](docs/testing.md): test suite, screenshots, tuning table
 - [Changelog](CHANGELOG.md)
 
@@ -101,7 +102,7 @@ docs/                         technical documentation and screenshots
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-141 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, the camera and multitouch controls, and a mobile layout audit at 16:9, 19.5:9 and 20:9.
+152 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, the camera and multitouch controls, and a mobile layout audit at 16:9, 19.5:9 and 20:9.
 
 Screenshots (needs a display or xvfb):
 ```

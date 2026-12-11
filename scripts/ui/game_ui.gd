@@ -28,6 +28,7 @@ var panel_layer: Control
 var dialogue: DialogueBox
 var fade: ColorRect
 var current_panel: Control
+var perf_overlay: PerfOverlay
 
 func _ready() -> void:
 	layer = 10
@@ -44,6 +45,10 @@ func _ready() -> void:
 	root.add_child(panel_layer)
 	dialogue = DialogueBox.new()
 	root.add_child(dialogue)
+	# Inside the HUD so it respects the safe area; left side under the vitals.
+	perf_overlay = PerfOverlay.new()
+	hud.add_child(perf_overlay)
+	HUD.place(perf_overlay, Vector2(0, 0), Vector2(2, 182))
 	fade = ColorRect.new()
 	fade.color = Color(0, 0, 0, 0)
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

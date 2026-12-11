@@ -24,6 +24,19 @@ func _build() -> void:
 		b.toggle_mode = true
 		b.button_pressed = Settings.graphics_quality == i
 		q.add_child(b)
+	v.add_child(UITheme.label("PERFORMANCE", 15, UITheme.DIM))
+	var fr := UITheme.hbox(8)
+	v.add_child(fr)
+	for opt in [["30 FPS (battery saver)", 30], ["60 FPS (smooth)", 60]]:
+		var fb := UITheme.button(opt[0], func():
+			Settings.fps_limit = opt[1]
+			Settings.save_settings()
+			_reload(), 250)
+		fb.toggle_mode = true
+		fb.button_pressed = Settings.fps_limit == opt[1]
+		fr.add_child(fb)
+	_toggle(v, "Lower graphics automatically if the game runs slowly", Settings.auto_quality, func(x): Settings.auto_quality = x)
+	_toggle(v, "Show performance overlay (FPS, frame time, draw calls, memory)", Settings.show_perf_overlay, func(x): Settings.show_perf_overlay = x)
 	v.add_child(UITheme.label("INTERFACE SIZE (buttons and text)", 15, UITheme.DIM))
 	var us := UITheme.hbox(8)
 	v.add_child(us)

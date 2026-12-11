@@ -207,6 +207,22 @@ func apply_cosmetics() -> void:
 	scarf_mat.albedo_color = _fabric_tint(SCARF_COLORS[clampi(int(c.get("scarf", 0)), 0, SCARF_COLORS.size() - 1)])
 	beanie.visible = bool(c.get("beanie", true))
 
+## Plain (untextured, non-emissive, opaque) colour materials on one joint
+## share a single vertex-colour material, so they merge into one mesh.
+static var _plain_shared: StandardMaterial3D
+
+static func _is_plain(m: Material) -> bool:
+	var sm := m as StandardMaterial3D
+	return sm != null and sm.albedo_texture == null and not sm.emission_enabled \
+		and sm.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and sm.metallic < 0.5
+
+static func plain_material() -> StandardMaterial3D:
+	if _plain_shared == null:
+		_plain_shared = StandardMaterial3D.new()
+		_plain_shared.vertex_color_use_as_albedo = true
+		_plain_shared.roughness = 0.6
+	return _plain_shared
+
 func _merge_parts(pivot: Node3D) -> void:
 	var groups := {}
 	for c in pivot.get_children():
@@ -214,20 +230,33 @@ func _merge_parts(pivot: Node3D) -> void:
 		if mi == null or mi.get_child_count() > 0 or mi.material_override == null:
 			continue
 		var m: Material = mi.material_override
-		if not groups.has(m):
-			groups[m] = []
-		groups[m].append(mi)
-	for m in groups:
-		var list: Array = groups[m]
-		if list.size() < 2:
+		var key: Variant = "plain" if _is_plain(m) else m
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(mi)
+	for key in groups:
+		var list: Array = groups[key]
+		var plain: bool = key is String
+		if list.size() < 2 and not plain:
 			continue
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for mi in list:
-			st.append_from(mi.mesh, 0, mi.transform)
+			if plain:
+				# Bake the part's colour into vertex colours.
+				var arrays: Array = mi.mesh.surface_get_arrays(0)
+				var cols := PackedColorArray()
+				cols.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+				cols.fill((mi.material_override as StandardMaterial3D).albedo_color)
+				arrays[Mesh.ARRAY_COLOR] = cols
+				var tmp := ArrayMesh.new()
+				tmp.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+				st.append_from(tmp, 0, mi.transform)
+			else:
+				st.append_from(mi.mesh, 0, mi.transform)
 		var merged := MeshInstance3D.new()
 		merged.mesh = st.commit()
-		merged.material_override = m
+		merged.material_override = plain_material() if plain else key
 		pivot.add_child(merged)
 		for mi in list:
 			pivot.remove_child(mi)

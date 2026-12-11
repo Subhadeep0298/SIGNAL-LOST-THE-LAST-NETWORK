@@ -16,6 +16,7 @@ var ui: GameUI
 var new_game := false
 var _was_outside := false
 var _passing_out := false
+var adaptive := AdaptiveQuality.new()
 
 func _ready() -> void:
 	world = World.new()
@@ -91,7 +92,8 @@ func _notification(what: int) -> void:
 		else:
 			ui.open_panel("pause")
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_check_frame_rate(delta)
 	var outside := player.is_outside()
 	if outside != _was_outside:
 		_was_outside = outside
@@ -296,3 +298,17 @@ func _on_pause_action(a: String) -> void:
 		exit_to_menu.emit()
 	elif a.begins_with("load:"):
 		reload_requested.emit(a.substr(5))
+
+## Adaptive quality: if frames stay slower than the FPS target, step the
+## graphics tier down one level and tell the player (Settings can undo it).
+func _check_frame_rate(delta: float) -> void:
+	if not Settings.auto_quality or Settings.graphics_quality <= 0:
+		return
+	adaptive.target_fps = Settings.fps_limit
+	if ui.is_blocking() or DialogueManager.is_active():
+		return
+	if adaptive.feed(delta * 1000.0):
+		var avg := adaptive.budget_ms() * AdaptiveQuality.SLOW_FACTOR
+		Settings.graphics_quality -= 1
+		Settings.save_settings()
+		ui.hud.show_toast("Graphics lowered to %s to keep the game smooth (frames over %.0f ms). Change it in Settings." % [["Low", "Medium", "High"][Settings.graphics_quality], avg], "warning")

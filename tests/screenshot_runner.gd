@@ -26,6 +26,7 @@ func run() -> void:
 	# SL_SAFE_INSET="left,top,right,bottom" simulates a notch; SL_UI_SCALE sets
 	# the interface size. Both are for checking mobile layouts on desktop.
 	_settings_backup = FileAccess.get_file_as_bytes(Settings.PATH) if FileAccess.file_exists(Settings.PATH) else PackedByteArray()
+	Settings.auto_quality = false   # software rendering is slow; keep the tier fixed
 	var ins := OS.get_environment("SL_SAFE_INSET")
 	if ins != "":
 		var p := ins.split(",")
