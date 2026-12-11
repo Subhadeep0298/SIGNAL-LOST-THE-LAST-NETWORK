@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0: Realistic graphics (2026-12-11)
+
+- Physically based materials: 12 generated tileable texture sets (albedo, normal, ORM) on everything in the world, with world-space triplanar mapping.
+- New lighting: night sky with city glow for ambient light and reflections, AgX tonemapping, height fog, neon-tuned glow, colour grading, sodium spot street lamps.
+- Wet street: rain makes surfaces darker and glossier, lamps and neon signs reflect on the ground, rain splashes, lens rain and lightning flash on High.
+- Far more detail: window frames, lit windows with blinds, ledges, AC units, fire escape, billboard, overhead cables, kerbs, drains, litter, traffic light, steam, and a cluttered workshop with light shafts and dust.
+- Rebuilt vehicles (van, wrecked sedan, parked hatchback) and a new, realistically proportioned engineer with knee and elbow joints.
+- Performance: vertex-colour batching and High-only shadows. Medium now uses roughly a third to half of the draw calls of 0.1.0.
+- Screenshot runner can render any quality tier (`SL_QUALITY`).
+
 ## 0.1.0: Milestone 1, vertical slice (2026-12-11)
 
 - Chapter 1 "The Silence" is playable from start to finish: 7 main missions and 2 side missions.

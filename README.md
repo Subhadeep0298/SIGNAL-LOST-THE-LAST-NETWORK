@@ -1,6 +1,6 @@
 # SIGNAL LOST: THE LAST NETWORK
 
-Milestone 1: vertical slice (Chapter 1, "The Silence"). Android-first, Godot 4.6, GDScript, GL Compatibility renderer, landscape.
+Milestone 1: vertical slice (Chapter 1, "The Silence"), now with realistic graphics (0.2.0). Android-first, Godot 4.6, GDScript, GL Compatibility renderer, landscape.
 
 ## Run it
 
@@ -31,6 +31,10 @@ Milestone 1: vertical slice (Chapter 1, "The Silence"). Android-first, Godot 4.6
 7. First Connection: research Antenna Theory, build the 3-element Yagi, mount it at 25 m, aim it at Harbor in the network console and call them. Chapter complete.
 
 Side missions: Supplies (survival loop) and Recordings (story notes).
+
+## Graphics
+
+Physically based materials (12 generated texture sets), a night sky with city glow, AgX tonemapping, fog, neon glow, sodium street lamps, wet-street reflections, rain splashes and lens rain, detailed facades, vehicles, workshop clutter and a jointed character. Three quality tiers. See [docs/graphics.md](docs/graphics.md).
 
 ## Systems
 
@@ -77,8 +81,10 @@ scripts/ui/                   theme, HUD, joystick, all panels (bench, radio, ne
 data/                         generated .tres resources (items, blueprints, missions, techs,
                               dialogues, characters, locations)
 assets/audio/                 procedurally generated WAV sfx, ambience and music
+assets/textures/              generated PBR texture sets (albedo, normal, ORM)
 tools/build_data.gd           regenerates everything in data/
 tools/gen_audio.py            regenerates assets/audio (Python + numpy)
+tools/gen_textures.py         regenerates the PBR textures in assets/textures (numpy + Pillow)
 tools/android/v2sign.py       minimal APK v2 signer used for the debug APK
 tests/                        automated test suite and screenshot runner
 docs/                         technical documentation and screenshots
@@ -104,9 +110,9 @@ godot --headless --path . --script res://tools/build_data.gd
 
 ## Known limitations
 
-- Not yet tested on a physical Android device; performance was measured on a software renderer (about 350 draw calls in the street at Medium quality). Use Low quality on weak phones.
+- Not yet tested on a physical Android device; performance was measured on a software renderer (about 85 to 155 draw calls at Medium, about 420 at High). Use Low on weak phones and High only on recent flagships.
 - The debug APK is signed with a throwaway key. Use your own keystore for anything you distribute.
-- Art is stylised primitives and procedural audio, not final assets. No voice acting.
+- Graphics are realistic-leaning but fully procedural (generated PBR textures on built-up shapes). There are no hand-modelled or scanned assets, no real-time reflections (wet-street reflections are faked), and no ambient occlusion beyond the texture maps, because the Compatibility renderer does not offer them. No voice acting.
 - Only Chapter 1 is playable. Chapters 2 to 5 techs and locations exist as data and are locked.
 - No localisation yet (English only). No cloud saves.
 - Monetization (cosmetic store) is not implemented; the wardrobe has free cosmetics only.

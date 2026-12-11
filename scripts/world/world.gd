@@ -6,6 +6,10 @@ extends Node3D
 
 const FlickerLight = preload("res://scripts/world/flicker_light.gd")
 const BlinkLight = preload("res://scripts/world/blink_light.gd")
+const FlickerSpot = preload("res://scripts/world/flicker_spot.gd")
+const PBR = preload("res://scripts/world/pbr.gd")
+const PostFX = preload("res://scripts/world/post_fx.gd")
+const Props = preload("res://scripts/world/props.gd")
 
 var env: Environment
 var moon: DirectionalLight3D
@@ -25,16 +29,42 @@ var _lightning_t := 8.0
 var _spark: CPUParticles3D
 var _spark_t := 3.0
 var _spark_light: OmniLight3D
+var post_fx: CanvasLayer
+var props
+var splashes: CPUParticles3D
+const WET_SETS := ["asphalt", "paving", "concrete", "painted_metal", "corrugated", "rusty", "facade", "brick", "steel"]
+var _shared: Dictionary = {}
+var _shadow_t := 0.0
+const SHADOWED_LAMPS := 1         # share key + root -> shared vertex-colour material
+var _shadow_lights: Array = []       # lights that cast shadows on High
+var _volumetrics: Array = []         # fake light shafts (hidden on Low)
+var _wet_mats: Array = []            # [material, dry roughness] darkened & glossier in rain
+var _high_only: Array = []           # detail nodes shown on High only
+var _reflections: Array = []         # wet-ground light reflection materials
+var _powered_fx: Array = []
+var _props_lamp_fx: Array = []       # street lamp heads, dressed by Props          # light shafts that need workshop power
 
 func _ready() -> void:
+	PBR.all.clear()
+	props = Props.new(self)
 	_build_environment()
 	_build_workshop()
 	_build_outside()
 	_build_rain()
+	props.build()
+	post_fx = PostFX.new()
+	add_child(post_fx)
 	# Static batching: merge primitives per material and 8 m cell to cut
 	# draw calls while keeping lights local (mobile caps lights per mesh).
 	_merge_static(get_node("Workshop"))
 	_merge_static(get_node("Street"))
+	_merge_static(get_node("DetailHigh"))
+	for n in get_node("DetailHigh").find_children("*", "GeometryInstance3D", true, false):
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for n in get_node("FX").find_children("*", "GeometryInstance3D", true, false):
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	splashes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The moon can't shadow the interior meaningfully: skip it in the shadow pass.
 	for n in get_node("Workshop").find_children("*", "MeshInstance3D", true, false):
 		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -50,9 +80,23 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- helpers
 
-func mat(key: String, color: Color, rough := 0.8, metal := 0.0, emission := Color.BLACK, e_energy := 0.0) -> StandardMaterial3D:
+func mat(key: String, color: Color, rough := 0.8, metal := 0.0, emission := Color.BLACK, e_energy := 0.0) -> BaseMaterial3D:
 	if _mats.has(key):
 		return _mats[key]
+	var set_name := PBR.set_for_key(key) if color.a > 0.99 else ""
+	if set_name != "":
+		var pm := PBR.make(set_name, color, clampf(rough + 0.15, 0.0, 1.0), metal)
+		if e_energy > 0.0:
+			pm.emission_enabled = true
+			pm.emission = emission
+			pm.emission_energy_multiplier = e_energy
+		else:
+			# Static batching folds every material of the same surface type into
+			# one shared material, carrying this colour as a vertex colour.
+			pm.set_meta("share", "%s_%.1f_%.2f" % [set_name, pm.roughness, metal])
+			pm.set_meta("tint", color)
+		_mats[key] = pm
+		return pm
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = rough
@@ -172,22 +216,43 @@ func _merge_static(root: Node3D, cell := 12.0) -> void:
 			continue
 		var gp := mi.global_position
 		var m: Material = mi.material_override
-		var key := "%d_%d_%d" % [m.get_instance_id(), int(floor(gp.x / cell)), int(floor(gp.z / cell))]
+		var mkey: String = str(m.get_instance_id())
+		if m.has_meta("share"):
+			mkey = "%s@%s" % [m.get_meta("share"), root.name]
+			m = _shared_material(mkey, m)
+		var key := "%s_%d_%d" % [mkey, int(floor(gp.x / cell)), int(floor(gp.z / cell))]
 		if not groups.has(key):
 			groups[key] = []
 			mats[key] = m
 		groups[key].append(mi)
 	for key in groups.keys():
 		var list: Array = groups[key]
-		if list.size() < 2:
+		var shared: bool = mats[key].has_meta("shared")
+		if list.size() < 2 and not shared:
 			continue
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for mi in list:
-			st.append_from(mi.mesh, 0, root.global_transform.affine_inverse() * mi.global_transform)
+			var xf: Transform3D = root.global_transform.affine_inverse() * mi.global_transform
+			if shared:
+				# Bake the object's colour into vertex colours.
+				var arrays: Array = mi.mesh.surface_get_arrays(0)
+				var count: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+				var cols := PackedColorArray()
+				cols.resize(count)
+				cols.fill(mi.material_override.get_meta("tint"))
+				arrays[Mesh.ARRAY_COLOR] = cols
+				var tmp := ArrayMesh.new()
+				tmp.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+				st.append_from(tmp, 0, xf)
+			else:
+				st.append_from(mi.mesh, 0, xf)
 		var merged := MeshInstance3D.new()
 		merged.mesh = st.commit()
 		merged.material_override = mats[key]
+		# Flat pieces (ground tiles, kerbs, litter, markings) never need to cast.
+		if merged.mesh.get_aabb().size.y < 0.35:
+			merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(merged)
 		for mi in list:
 			for c in mi.get_children():
@@ -195,46 +260,117 @@ func _merge_static(root: Node3D, cell := 12.0) -> void:
 					c.reparent(root, true)
 			mi.queue_free()
 
+func _shared_material(key: String, proxy: BaseMaterial3D) -> BaseMaterial3D:
+	if _shared.has(key):
+		return _shared[key]
+	var set_name: String = proxy.get_meta("pbr_set")
+	var m: ORMMaterial3D = PBR.make(set_name, Color.WHITE, proxy.roughness, proxy.metallic)
+	var neutral: float = PBR.SETS[set_name][1]
+	var k := 1.0 / neutral if neutral > 0.0 else 1.0
+	m.albedo_color = Color(k, k, k)
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.set_meta("shared", true)
+	_shared[key] = m
+	if set_name in WET_SETS and not key.ends_with("@Workshop"):
+		_wet_mats.append([m, m.roughness, m.albedo_color])
+	return m
+
 # ---------------------------------------------------------------- environment
 
 func _build_environment() -> void:
 	var we := WorldEnvironment.new()
 	env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.035, 0.05, 0.09)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.32, 0.38, 0.52)
-	env.ambient_light_energy = 0.5
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.1
+	# Night sky with a sodium/neon city glow on the horizon. It is rarely seen
+	# from the gameplay camera, but it lights the scene (ambient) and gives
+	# wet and metal surfaces something to reflect.
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(0.07, 0.08, 0.12)
+	sm.sky_horizon_color = Color(0.3, 0.22, 0.24)
+	sm.sky_curve = 0.12
+	sm.ground_bottom_color = Color(0.02, 0.025, 0.035)
+	sm.ground_horizon_color = Color(0.2, 0.15, 0.16)
+	sm.ground_curve = 0.08
+	sm.sun_angle_max = 0.0
+	sm.energy_multiplier = 1.0
+	sky.sky_material = sm
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_color = Color(0.3, 0.36, 0.52)
+	env.ambient_light_sky_contribution = 0.35
+	env.ambient_light_energy = 1.3
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.4
+	env.tonemap_white = 6.0
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.16, 0.22, 0.32)
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_light_color = Color(0.13, 0.17, 0.26)
+	env.fog_light_energy = 1.0
+	env.fog_sun_scatter = 0.0
 	env.fog_density = 0.012
-	env.fog_sky_affect = 0.0
+	env.fog_sky_affect = 0.6
+	env.fog_height = 1.5
+	env.fog_height_density = 0.04
 	env.glow_enabled = true
-	env.glow_intensity = 0.7
-	env.glow_bloom = 0.08
-	env.glow_hdr_threshold = 1.0
+	env.glow_normalized = false
+	env.glow_intensity = 0.85
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 0.9
+	env.glow_hdr_scale = 2.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	for i in 7:
+		env.set_glow_level(i, [0.0, 1.0, 0.8, 1.0, 0.6, 0.3, 0.0][i])
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 1.0
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.15
 	we.environment = env
 	add_child(we)
 
 	moon = DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-55, -30, 0)
 	moon.light_color = Color(0.55, 0.65, 0.9)
-	moon.light_energy = 0.32
+	moon.light_energy = 0.4
 	moon.shadow_enabled = false
+	moon.shadow_blur = 1.5
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(moon)
 
 func apply_quality() -> void:
 	var q := Settings.graphics_quality
-	moon.shadow_enabled = q >= 1
-	moon.directional_shadow_max_distance = 40.0
+	PBR.apply_quality(q)
+	# The Compatibility renderer draws shadowed lights in an extra pass per
+	# object, which tripled draw calls on Medium; shadows are a High feature.
+	moon.shadow_enabled = q >= 2
+	moon.directional_shadow_max_distance = 24.0
 	env.glow_enabled = q >= 1
+	env.adjustment_enabled = q >= 1
 	env.fog_density = [0.008, 0.012, 0.014][q]
 	if rain:
-		rain.amount = [350, 900, 1600][q]
+		rain.amount = [350, 1100, 2200][q]
+	if splashes:
+		splashes.visible = q >= 1
+		splashes.amount = [40, 140, 260][q]
+	_shadow_t = 0.0
+	if q < 2:
+		for l in _shadow_lights:
+			l.shadow_enabled = false
+	for v in _volumetrics:
+		v.visible = q >= 1
+	for n in _high_only:
+		n.visible = q >= 2
+	if post_fx:
+		post_fx.apply_quality(q)
+	if _emergency_light:
+		_refresh_power()
 	get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][q]
-	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if q < 2 else Viewport.MSAA_2X
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if q < 2 else Viewport.MSAA_4X
+	get_viewport().anisotropic_filtering_level = [Viewport.ANISOTROPY_DISABLED, Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X][q]
 
 # ---------------------------------------------------------------- workshop
 
@@ -284,7 +420,7 @@ func _build_workshop() -> void:
 		bulb.position = lp
 		ws.add_child(bulb)
 		_screens.append(bm)
-		var l := omni(ws, lp + Vector3(0, -0.3, 0), Color(1.0, 0.78, 0.5), 1.6, 7.5, FlickerLight)
+		var l := omni(ws, lp + Vector3(0, -0.3, 0), Color(1.0, 0.78, 0.5), 3.2, 9.0, FlickerLight)
 		l.flicker_chance = 0.01
 		l.shadow_enabled = false
 		_workshop_lights.append(l)
@@ -461,7 +597,6 @@ func _build_outside() -> void:
 	var concrete := mat("concrete", Color(0.42, 0.42, 0.4), 0.9)
 	var metal_m := mat("metal", Color(0.45, 0.48, 0.52), 0.45, 0.6)
 	var dark_m := mat("dark", Color(0.08, 0.09, 0.1), 0.6, 0.2)
-	var puddle := mat("puddle", Color(0.05, 0.08, 0.14), 0.05, 0.4)
 
 	# Ground: one collision slab, visuals split into tiles so each tile only
 	# receives the few lights near it (mobile renderers cap lights per mesh).
@@ -475,11 +610,8 @@ func _build_outside() -> void:
 	# Road markings
 	for i in 9:
 		box(out, Vector3(2.2, 0.01, 0.18), Vector3(-20 + i * 5.0, 0.0, -23), mat("marking", Color(0.75, 0.7, 0.55), 0.8))
-	# Puddles reflecting the neon
-	for p in [Vector3(-6, 0.0, -22), Vector3(3, 0.0, -30), Vector3(10, 0.0, -12), Vector3(-14, 0.0, -32)]:
-		var pm := box(out, Vector3(2.6, 0.01, 1.6), p, puddle)
-		pm.rotation.y = randf() * PI
-
+	# Puddles live in the asphalt texture (glossy patches) plus the light
+	# reflections added by Props.
 	# Boundary: low barriers + invisible walls
 	for x in [-24.0, 24.0]:
 		box(out, Vector3(0.5, 6, 40), Vector3(x, 3, -26), mat("invis", Color(0, 0, 0, 0)), true).visible = false
@@ -514,9 +646,14 @@ func _build_buildings(out: Node3D, concrete: Material, dark_m: Material) -> void
 		[Vector3(9, 9, -44.5), Vector3(14, 18, 1), Color(0.25, 0.27, 0.32)],
 		[Vector3(-19, 7, -44.5), Vector3(8, 14, 1), Color(0.3, 0.26, 0.22)],
 	]
-	var win_warm := emissive(Color(1.0, 0.75, 0.4), 1.4)
-	var win_cold := emissive(Color(0.35, 0.6, 1.0), 1.0)
-	var win_dark := mat("win_dark", Color(0.06, 0.08, 0.12), 0.2, 0.3)
+	var win_warm: Material = props.shader_mat("window", {"tint": Color(1.0, 0.72, 0.38), "energy": 1.5})
+	var win_cold: Material = props.shader_mat("window", {"tint": Color(0.45, 0.65, 1.0), "energy": 1.1})
+	var win_dark := StandardMaterial3D.new()  # glass: mirrors the sky and neon
+	win_dark.albedo_color = Color(0.02, 0.025, 0.035)
+	win_dark.roughness = 0.06
+	win_dark.metallic = 0.85
+	var frame_m := mat("metal_frame", Color(0.1, 0.1, 0.11), 0.5, 0.6)
+	var sill_m := mat("concrete_sill", Color(0.5, 0.5, 0.48), 0.9)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 312
 	for f in facades:
@@ -545,6 +682,12 @@ func _build_buildings(out: Node3D, concrete: Material, dark_m: Material) -> void
 					wp = Vector3(pos.x + (0.51 if pos.x < 0 else -0.51), y, pos.z + off)
 					ws = Vector3(0.05, 1.4, 1.2)
 				box(out, ws, wp, m)
+				# Frame, mullion and sill around each window.
+				var nrm := Vector3(0, 0, 0.02 if pos.z < -40 else -0.02) if along_x else Vector3(0.02 if pos.x < 0 else -0.02, 0, 0)
+				var fw := ws + (Vector3(0.12, 0.12, 0.0) if along_x else Vector3(0.0, 0.12, 0.12))
+				box(out, Vector3(fw.x, 0.07, fw.z) if along_x else Vector3(0.07, 0.07, fw.z), wp + Vector3(0, 0.73, 0) + nrm, frame_m)
+				box(out, Vector3(0.06, 1.4, 0.07) if along_x else Vector3(0.07, 1.4, 0.06), wp + nrm, frame_m)
+				box(out, Vector3(fw.x + 0.1, 0.09, 0.22) if along_x else Vector3(0.22, 0.09, fw.z + 0.1), wp + Vector3(0, -0.76, 0) + nrm * 4.0, sill_m)
 
 func _build_signs(out: Node3D) -> void:
 	# Neon signs on the side buildings give each block its own colour.
@@ -580,33 +723,102 @@ func _build_store(out: Node3D, dark_m: Material, metal_m: Material) -> void:
 	box(out, Vector3(0.5, 0.35, 0.4), counter + Vector3(0.6, 1.17, 0), dark_m)
 	add_interactable("store_counter", "Store counter", counter + Vector3(0, 0, 1.3), 1.8)
 
+func _wheel(parent: Node3D, p: Vector3, r: float, wdt: float, tyre: Material, rim: Material) -> void:
+	var t := cyl(parent, r, wdt, p, tyre)
+	t.mesh.radial_segments = 18
+	t.rotation_degrees.z = 90
+	var hub := cyl(parent, r * 0.58, wdt + 0.02, p, rim)
+	hub.mesh.radial_segments = 12
+	hub.rotation_degrees.z = 90
+
+## Vehicle body built from tapered slabs: chassis, cabin, glass, lights, bumpers.
+func _vehicle_lights(parent: Node3D, front_z: float, rear_z: float, half_w: float, y: float, dead := true) -> void:
+	var head := mat("plastic_headlight", Color(0.7, 0.72, 0.7), 0.1, 0.3)
+	var tail := emissive(Color(0.6, 0.02, 0.02), 0.3) if dead else emissive(Color(1, 0.05, 0.03), 3.0)
+	for sx in [-1.0, 1.0]:
+		box(parent, Vector3(0.36, 0.16, 0.05), Vector3(sx * (half_w - 0.28), y, front_z), head)
+		box(parent, Vector3(0.3, 0.14, 0.05), Vector3(sx * (half_w - 0.25), y + 0.05, rear_z), tail)
+
 func _build_vehicles(out: Node3D, metal_m: Material, dark_m: Material) -> void:
-	# Abandoned van
+	var tyre := mat("dark_tyre", Color(0.05, 0.05, 0.055), 0.9)
+	var rim := mat("metal_rim", Color(0.5, 0.52, 0.55), 0.35, 0.9)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.03, 0.05, 0.07)
+	glass.roughness = 0.04
+	glass.metallic = 0.9
+	var trim := mat("plastic_trim", Color(0.07, 0.07, 0.075), 0.6)
+	# Abandoned service van: box body, sloped cab, roof ladder, open side door.
 	var van := Node3D.new()
 	van.position = Vector3(-10.5, 0, -19)
 	van.rotation.y = 0.25
 	out.add_child(van)
-	box(van, Vector3(2.2, 2.1, 5.0), Vector3(0, 1.35, 0), mat("van", Color(0.55, 0.53, 0.48), 0.6, 0.2), true)
-	box(van, Vector3(2.0, 0.7, 0.05), Vector3(0, 1.9, -2.51), mat("glass", Color(0.12, 0.2, 0.28), 0.05, 0.5))
-	box(van, Vector3(0.05, 1.6, 1.3), Vector3(1.12, 1.2, 0.5), dark_m)  # open side door
-	for p in [Vector3(-1.0, 0.4, -1.6), Vector3(1.0, 0.4, -1.6), Vector3(-1.0, 0.4, 1.6), Vector3(1.0, 0.4, 1.6)]:
-		var w := cyl(van, 0.4, 0.3, p, dark_m)
-		w.rotation_degrees.z = 90
-	label3d(van, "CITY RADIO SERVICE", Vector3(1.13, 1.8, 0), Color(0.2, 0.3, 0.6), 28, PI / 2, false)
+	var van_m := mat("van", Color(0.5, 0.49, 0.45), 0.5, 0.2)
+	box(van, Vector3(2.1, 2.0, 3.6), Vector3(0, 1.5, 0.6), van_m, true)
+	box(van, Vector3(2.1, 1.0, 1.5), Vector3(0, 1.0, -1.85), van_m, true)
+	var cab := box(van, Vector3(2.04, 0.95, 1.0), Vector3(0, 1.85, -1.55), van_m)
+	cab.rotation_degrees.x = -18
+	box(van, Vector3(1.9, 0.7, 0.05), Vector3(0, 1.95, -2.08), glass).rotation_degrees.x = -22
+	for sx in [-1.06, 1.06]:
+		box(van, Vector3(0.04, 0.5, 0.8), Vector3(sx, 1.85, -1.5), glass)
+	box(van, Vector3(2.2, 0.25, 0.15), Vector3(0, 0.55, -2.62), trim)   # front bumper
+	box(van, Vector3(2.2, 0.25, 0.15), Vector3(0, 0.55, 2.45), trim)    # rear bumper
+	box(van, Vector3(1.9, 0.5, 0.04), Vector3(0, 0.92, -2.61), mat("metal_grille", Color(0.2, 0.2, 0.21), 0.5, 0.8))
+	box(van, Vector3(0.05, 1.6, 1.3), Vector3(1.4, 1.25, 0.9), van_m).rotation_degrees.y = 25  # open side door
+	box(van, Vector3(0.02, 1.5, 1.2), Vector3(1.06, 1.3, 0.5), mat("dark_interior", Color(0.03, 0.03, 0.035), 0.9))
+	for sx in [-0.6, 0.6]:
+		box(van, Vector3(0.05, 0.05, 3.2), Vector3(sx, 2.55, 0.6), rim)  # roof rack
+	box(van, Vector3(1.4, 0.06, 0.4), Vector3(0, 2.62, 0.0), mat("metal_ladder", Color(0.6, 0.6, 0.62), 0.4, 0.8))
+	box(van, Vector3(0.05, 0.12, 0.25), Vector3(1.12, 1.95, -1.95), trim)  # mirror
+	box(van, Vector3(0.05, 0.12, 0.25), Vector3(-1.12, 1.95, -1.95), trim)
+	_vehicle_lights(van, -2.6, 2.42, 1.05, 0.95)
+	for p in [Vector3(-0.95, 0.4, -1.6), Vector3(0.95, 0.4, -1.6), Vector3(-0.95, 0.4, 1.6), Vector3(0.95, 0.4, 1.6)]:
+		_wheel(van, p, 0.4, 0.28, tyre, rim)
+	box(van, Vector3(0.02, 0.18, 3.4), Vector3(1.06, 1.15, 0.6), mat("painted_stripe", Color(0.15, 0.3, 0.65), 0.5, 0.2))
+	label3d(van, "CITY RADIO SERVICE", Vector3(1.07, 1.8, 0.6), Color(0.15, 0.25, 0.55), 28, PI / 2, false)
 	add_interactable("van", "Abandoned van", van.position + Vector3(2.0, 0, 0.6), 2.0)
 
-	# Wrecked car
+	# Wrecked sedan: low body, cabin with a smashed windscreen, flat tyre.
 	var car := Node3D.new()
 	car.position = Vector3(5.5, 0, -15)
 	car.rotation.y = -0.6
 	out.add_child(car)
-	box(car, Vector3(1.8, 0.8, 4.2), Vector3(0, 0.6, 0), mat("car", Color(0.35, 0.12, 0.12), 0.4, 0.5), true)
-	box(car, Vector3(1.6, 0.6, 2.0), Vector3(0, 1.3, 0.2), mat("car", Color(0.35, 0.12, 0.12), 0.4, 0.5))
-	box(car, Vector3(1.5, 0.5, 0.05), Vector3(0, 1.35, -0.8), mat("glass", Color(0.12, 0.2, 0.28), 0.05, 0.5))
-	for p in [Vector3(-0.9, 0.35, -1.3), Vector3(0.9, 0.35, -1.3), Vector3(-0.9, 0.35, 1.3)]:
-		var w := cyl(car, 0.35, 0.25, p, dark_m)
-		w.rotation_degrees.z = 90
+	var car_m := mat("car", Color(0.42, 0.08, 0.08), 0.35, 0.55)
+	box(car, Vector3(1.8, 0.62, 4.3), Vector3(0, 0.62, 0), car_m, true)
+	var hood := box(car, Vector3(1.74, 0.12, 1.3), Vector3(0, 0.96, -1.45), car_m)
+	hood.rotation_degrees.x = 4
+	var hood_up := box(car, Vector3(1.6, 0.05, 1.1), Vector3(0, 1.25, -1.95), car_m)  # crumpled, popped hood
+	hood_up.rotation_degrees.x = 35
+	box(car, Vector3(1.6, 0.5, 1.9), Vector3(0, 1.17, 0.25), car_m)
+	box(car, Vector3(1.66, 0.06, 1.7), Vector3(0, 1.44, 0.3), car_m)
+	var ws_glass := box(car, Vector3(1.5, 0.55, 0.04), Vector3(0, 1.17, -0.78), glass)
+	ws_glass.rotation_degrees.x = -40
+	label3d(car, "✶", Vector3(0.3, 1.2, -0.82), Color(0.8, 0.85, 0.9, 0.7), 60, PI, false).rotation_degrees.x = -40
+	var rear_glass := box(car, Vector3(1.5, 0.5, 0.04), Vector3(0, 1.17, 1.25), glass)
+	rear_glass.rotation_degrees.x = 40
+	for sx in [-0.81, 0.81]:
+		box(car, Vector3(0.03, 0.36, 1.7), Vector3(sx, 1.2, 0.25), glass)
+	box(car, Vector3(1.9, 0.2, 0.12), Vector3(0, 0.45, -2.18), trim)
+	box(car, Vector3(1.9, 0.2, 0.12), Vector3(0, 0.45, 2.18), trim)
+	_vehicle_lights(car, -2.16, 2.16, 0.9, 0.72)
+	for p in [Vector3(-0.9, 0.35, -1.35), Vector3(0.9, 0.35, -1.35), Vector3(-0.9, 0.35, 1.35)]:
+		_wheel(car, p, 0.35, 0.24, tyre, rim)
+	_wheel(car, Vector3(0.9, 0.2, 1.35), 0.3, 0.26, tyre, rim)  # flat rear tyre
 	add_interactable("car", "Wrecked car", car.position + Vector3(1.6, 0, -1.0), 2.0)
+
+	# A parked hatchback further down, covered in grime (decoration only).
+	var hb := Node3D.new()
+	hb.position = Vector3(-15.5, 0, -34.5)
+	hb.rotation.y = 1.45
+	out.add_child(hb)
+	var hb_m := mat("car_blue", Color(0.12, 0.2, 0.32), 0.4, 0.5)
+	box(hb, Vector3(1.7, 0.6, 3.8), Vector3(0, 0.6, 0), hb_m, true)
+	box(hb, Vector3(1.55, 0.55, 2.1), Vector3(0, 1.17, 0.4), hb_m)
+	box(hb, Vector3(1.45, 0.5, 0.04), Vector3(0, 1.15, -0.7), glass).rotation_degrees.x = -35
+	for sx in [-0.79, 0.79]:
+		box(hb, Vector3(0.03, 0.4, 1.8), Vector3(sx, 1.2, 0.4), glass)
+	_vehicle_lights(hb, -1.92, 1.92, 0.85, 0.7)
+	for p in [Vector3(-0.85, 0.33, -1.2), Vector3(0.85, 0.33, -1.2), Vector3(-0.85, 0.33, 1.2), Vector3(0.85, 0.33, 1.2)]:
+		_wheel(hb, p, 0.33, 0.22, tyre, rim)
 
 func _build_tower(out: Node3D, metal_m: Material, dark_m: Material) -> void:
 	var t := Node3D.new()
@@ -686,11 +898,29 @@ func _build_street_props(out: Node3D, metal_m: Material, dark_m: Material, concr
 	var lamp_spots := [Vector3(-6, 0, -9.5), Vector3(8, 0, -9.5), Vector3(-16, 0, -36), Vector3(3, 0, -36), Vector3(18, 0, -22), Vector3(-13, 0, -24), Vector3(4, 0, -26)]
 	for i in lamp_spots.size():
 		var p: Vector3 = lamp_spots[i]
-		cyl(out, 0.08, 6.0, p + Vector3(0, 3, 0), dark_m, true)
-		box(out, Vector3(1.2, 0.08, 0.1), p + Vector3(0.5, 6.0, 0), dark_m)
-		box(out, Vector3(0.5, 0.12, 0.3), p + Vector3(1.0, 5.95, 0), emissive(Color(1.0, 0.6, 0.25), 3.5))
-		var l := omni(out, p + Vector3(1.0, 5.4, 0), Color(1.0, 0.58, 0.25), 3.4, 13.0, FlickerLight)
+		var pole_m := mat("metal_lamp", Color(0.16, 0.17, 0.18), 0.5, 0.7)
+		cyl(out, 0.2, 0.5, p + Vector3(0, 0.25, 0), pole_m)
+		cyl(out, 0.08, 6.0, p + Vector3(0, 3, 0), pole_m, true, 0.06)
+		var arm := cyl(out, 0.045, 1.3, p + Vector3(0.55, 6.05, 0), pole_m)
+		arm.rotation_degrees.z = 80
+		box(out, Vector3(0.7, 0.14, 0.34), p + Vector3(1.05, 6.08, 0), pole_m)
+		box(out, Vector3(0.56, 0.04, 0.26), p + Vector3(1.05, 5.99, 0), emissive(Color(1.0, 0.62, 0.28), 6.0))
+		var l := SpotLight3D.new()
+		l.set_script(FlickerSpot)
+		l.position = p + Vector3(1.05, 5.9, 0)
+		l.rotation_degrees.x = -90
+		l.light_color = Color(1.0, 0.6, 0.28)
+		l.light_energy = 4.0
+		l.base_energy = 4.0
+		l.spot_range = 14.0
+		l.spot_angle = 68.0
+		l.spot_angle_attenuation = 0.6
+		l.spot_attenuation = 0.7
+		l.shadow_bias = 0.08
 		l.flicker_chance = 0.25 if i == 1 else 0.01
+		out.add_child(l)
+		_shadow_lights.append(l)
+		_props_lamp_fx.append(p + Vector3(1.05, 5.95, 0))
 	# Dumpster with scrap
 	var d := Vector3(-18, 0, -28)
 	box(out, Vector3(2.0, 1.3, 1.2), d + Vector3(0, 0.65, 0), mat("dumpster", Color(0.15, 0.35, 0.2), 0.7, 0.3), true)
@@ -781,23 +1011,82 @@ func _build_rain() -> void:
 	rain.position = Vector3(0, 14, -25)
 	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	rain.emission_box_extents = Vector3(24, 1, 18)
-	rain.amount = 900
+	rain.amount = 1100
 	rain.lifetime = 1.1
 	rain.direction = Vector3(0.15, -1, 0)
 	rain.spread = 3
 	rain.initial_velocity_min = 13.0
 	rain.initial_velocity_max = 16.0
 	rain.gravity = Vector3(0, -6, 0)
+	rain.scale_amount_min = 0.6
+	rain.scale_amount_max = 1.2
 	var q := QuadMesh.new()
-	q.size = Vector2(0.025, 0.55)
+	q.size = Vector2(0.03, 0.7)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.65, 0.8, 1.0, 0.35)
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.disable_fog = true
+	m.albedo_color = Color(0.6, 0.72, 0.9, 0.45)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	m.billboard_keep_scale = true
+	# Streak texture: bright head, fading tail, soft sides.
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0))
+	g.add_point(0.75, Color(1, 1, 1, 0.8))
+	g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 4
+	gt.height = 64
+	m.albedo_texture = gt
 	q.material = m
 	rain.mesh = q
 	add_child(rain)
+	# Splashes on the road: tiny expanding rings of light catching the lamps.
+	splashes = CPUParticles3D.new()
+	splashes.position = Vector3(0, 0.04, -25)
+	splashes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	splashes.emission_box_extents = Vector3(22, 0, 17)
+	splashes.amount = 140
+	splashes.lifetime = 0.35
+	splashes.gravity = Vector3.ZERO
+	splashes.initial_velocity_min = 0.0
+	splashes.initial_velocity_max = 0.0
+	splashes.scale_amount_min = 0.12
+	splashes.scale_amount_max = 0.28
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.2))
+	sc.add_point(Vector2(1, 1.0))
+	splashes.scale_amount_curve = sc
+	var sg := Gradient.new()
+	sg.set_color(0, Color(0.75, 0.82, 0.95, 0.7))
+	sg.set_color(1, Color(0.75, 0.82, 0.95, 0.0))
+	splashes.color_ramp = sg
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1, 1)
+	var spm := StandardMaterial3D.new()
+	spm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	spm.disable_fog = true
+	spm.vertex_color_use_as_albedo = true
+	var rg := Gradient.new()
+	rg.offsets = PackedFloat32Array([0.0, 0.6, 0.8, 1.0])
+	rg.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	var rt := GradientTexture2D.new()
+	rt.gradient = rg
+	rt.fill = GradientTexture2D.FILL_RADIAL
+	rt.fill_from = Vector2(0.5, 0.5)
+	rt.fill_to = Vector2(0.5, 0.0)
+	rt.width = 64
+	rt.height = 64
+	spm.albedo_texture = rt
+	pm.material = spm
+	splashes.mesh = pm
+	add_child(splashes)
 
 # ---------------------------------------------------------------- dynamics
 
@@ -809,6 +1098,8 @@ func _refresh_power() -> void:
 			l.enabled_state = lights_on
 		else:
 			l.visible = lights_on
+	for c in _powered_fx:
+		c.visible = lights_on and Settings.graphics_quality >= 1
 	for m in _screens:
 		m.emission_energy_multiplier = 1.6 if powered else 0.0
 		m.albedo_color = m.emission.darkened(0.3) if powered else Color(0.05, 0.06, 0.08)
@@ -844,9 +1135,28 @@ func _on_weather(state: String) -> void:
 		rain.emitting = p["rain"] > 0.0
 		rain.speed_scale = 0.8 + p["rain"] * 0.4
 	env.fog_density = [0.008, 0.012, 0.014][Settings.graphics_quality] * (1.0 + p["rain"] * 0.6)
+	if splashes:
+		splashes.emitting = p["rain"] > 0.0
+	# Wet surfaces: darker albedo and much glossier, so lamps and neon smear on them.
+	var wet: float = clampf(p["rain"] * 1.4, 0.0, 1.0)
+	for e in _wet_mats:
+		var wm: BaseMaterial3D = e[0]
+		wm.roughness = lerpf(float(e[1]), float(e[1]) * 0.45, wet)
+		wm.albedo_color = (e[2] as Color).darkened(0.3 * wet)
+	for rm in _reflections:
+		rm.set_shader_parameter("wet", lerpf(0.35, 1.0, wet))
+	if post_fx:
+		post_fx.set_rain(p["rain"])
 	AudioManager.set_ambient({"rain_loop": p["rain"] * 0.9, "wind_loop": 0.25 + p["rain"] * 0.5})
 
 func _process(delta: float) -> void:
+	# High quality: only the street lamps closest to the camera cast shadows,
+	# since each shadowed light re-draws everything it touches.
+	if Settings.graphics_quality >= 2:
+		_shadow_t -= delta
+		if _shadow_t <= 0.0:
+			_shadow_t = 0.5
+			_update_lamp_shadows()
 	# Lightning during storms
 	if ResourceManager.weather == "storm":
 		_lightning_t -= delta
@@ -865,10 +1175,22 @@ func _process(delta: float) -> void:
 		tw.tween_property(_spark_light, "light_energy", 0.0, 0.35)
 		tw.tween_callback(func(): _spark_light.visible = false)
 
+func _update_lamp_shadows() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var focus := cam.global_position + (-cam.global_basis.z) * 9.0
+	var sorted := _shadow_lights.duplicate()
+	sorted.sort_custom(func(a, b): return a.global_position.distance_squared_to(focus) < b.global_position.distance_squared_to(focus))
+	for i in sorted.size():
+		sorted[i].shadow_enabled = i < SHADOWED_LAMPS and sorted[i].global_position.distance_to(focus) < 16.0
+
 func _flash() -> void:
 	var tw := create_tween()
+	if post_fx:
+		post_fx.flash(1.0)
 	moon.light_energy = 3.5
 	env.ambient_light_energy = 1.6
-	tw.tween_property(moon, "light_energy", 0.32, 0.35)
-	tw.parallel().tween_property(env, "ambient_light_energy", 0.5, 0.5)
+	tw.tween_property(moon, "light_energy", 0.4, 0.35)
+	tw.parallel().tween_property(env, "ambient_light_energy", 1.3, 0.5)
 	get_tree().create_timer(randf_range(0.6, 1.8)).timeout.connect(func(): AudioManager.play_sfx("thunder", -2.0, 0.1))
