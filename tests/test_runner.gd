@@ -40,6 +40,8 @@ func run() -> void:
 	print("== Camera and touch controls")
 	test_camera_math()
 	await test_controls()
+	print("== Android lifecycle (back button, background, resume)")
+	await test_android_lifecycle()
 	print("== Performance features")
 	await test_performance()
 	print("== Mobile UI layout (16:9, 19.5:9, 20:9 x notch insets x UI scale)")
@@ -967,6 +969,93 @@ func test_ui_layout() -> void:
 	st.apply_ui_scale()
 
 # ------------------------------------------------------------ performance
+
+func test_android_lifecycle() -> void:
+	check(ProjectSettings.get_setting("application/config/quit_on_go_back") == false, "Android back does not quit the game (quit_on_go_back off)")
+	get_tree().root.size = Vector2i(1280, 720)
+	var main = load("res://scripts/main.gd").new()
+	main.allow_quit = false
+	var quits := [0]
+	main.quit_requested.connect(func(): quits[0] += 1)
+	get_tree().root.add_child(main)
+	await get_tree().process_frame
+	# Main menu: back closes an open panel first, then asks to leave.
+	var menu = main.current.get_child(0)
+	menu._open("settings")
+	await get_tree().process_frame
+	main.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await get_tree().process_frame
+	check(menu.panel_layer.get_child_count() == 0 and quits[0] == 0, "menu: back closes the settings panel")
+	main.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(quits[0] == 1, "menu: back with nothing open leaves the app")
+	main.start_new("3", "Tester")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var game = main.current
+	for c in game.ui.root.get_children():
+		if c is ChapterCard: c._finish()
+	await create_timer(0.8).timeout
+	await step_dialogues()
+	A["DialogueManager"].reset()
+	await get_tree().process_frame
+	game.ui.close_panels()
+	await get_tree().process_frame
+	# In game: back opens pause, back again closes it; never quits.
+	main.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await get_tree().process_frame
+	var paused: bool = game.ui.current_panel != null and game.ui.current_panel.get_script().resource_path.ends_with("pause_panel.gd")
+	main.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await get_tree().process_frame
+	check(paused and not game.ui.is_blocking() and quits[0] == 1, "game: back opens the pause menu, back again closes it")
+	# A finger is holding the joystick when the app goes to the background.
+	var st = A["Settings"]
+	var settings_backup := FileAccess.get_file_as_bytes(st.PATH) if FileAccess.file_exists(st.PATH) else PackedByteArray()
+	st.show_touch_controls = true
+	st.ui_scale = 1.0
+	st.apply_ui_scale()
+	game.ui.hud._apply_settings()
+	await get_tree().process_frame
+	var vp: Viewport = get_tree().root
+	var stick: VirtualJoystick = game.ui.hud.joystick
+	var c0 := stick.get_global_rect().get_center()
+	touch(vp, 0, c0, true)
+	touch_drag(vp, 0, c0 + Vector2(60, 0), Vector2(60, 0))
+	await get_tree().process_frame
+	var held: bool = game.player.joystick_vector.length() > 0.3
+	A["SaveManager"].delete_slot("auto")
+	main.propagate_notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	await get_tree().process_frame
+	check(held and game.player.joystick_vector == Vector2.ZERO and stick.value == Vector2.ZERO, "background: a held joystick is released (no runaway walking on resume)")
+	check(FileAccess.file_exists(A["SaveManager"].slot_path("auto")), "background: progress is autosaved")
+	touch(vp, 0, c0 + Vector2(60, 0), false)
+	main.propagate_notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	await get_tree().process_frame
+	check(game.ui.current_panel != null and game.ui.current_panel.get_script().resource_path.ends_with("pause_panel.gd"), "resume: the game waits on the pause menu")
+	game.ui.close_panels()
+	# Focus loss alone (notification shade, incoming call) also drops touches.
+	touch(vp, 0, c0, true)
+	touch_drag(vp, 0, c0 + Vector2(0, -60), Vector2(0, -60))
+	await get_tree().process_frame
+	main.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await get_tree().process_frame
+	check(game.player.joystick_vector == Vector2.ZERO, "focus loss releases the joystick")
+	touch(vp, 0, c0 + Vector2(0, -60), false)
+	# Saved game loads back after a background save.
+	main.load_slot("auto")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(main.current is Game and GameState.in_game, "autosave from the background loads, and the game runs (clock and autosave on)")
+	if settings_backup.is_empty():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(st.PATH))
+	else:
+		var f := FileAccess.open(st.PATH, FileAccess.WRITE)
+		f.store_buffer(settings_backup)
+		f.close()
+	st.load_settings()
+	A["SaveManager"].delete_slot("3")
+	A["SaveManager"].delete_slot("auto")
+	main.queue_free()
+	await get_tree().process_frame
 
 func test_performance() -> void:
 	var st = A["Settings"]

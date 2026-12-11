@@ -82,15 +82,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
-	# Android back button / app going to background: save progress.
-	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if GameState.in_game:
-			SaveManager.save_game("auto")
-	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if ui.is_blocking():
-			ui.close_panels()
-		else:
-			ui.open_panel("pause")
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST:
+			# App going to the background (or closing): save progress and
+			# drop held touches, whose release events will never arrive.
+			release_touches()
+			if GameState.in_game:
+				SaveManager.save_game("auto")
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			release_touches()
+		NOTIFICATION_APPLICATION_RESUMED:
+			# Come back to the pause menu, not straight into the action.
+			if GameState.in_game and is_instance_valid(ui) and not ui.is_blocking() and not DialogueManager.is_active():
+				ui.open_panel("pause")
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			# Android back: close the open panel, else open the pause menu.
+			# Dialogue keeps its own flow (tap to continue).
+			if DialogueManager.is_active():
+				return
+			if ui.is_blocking():
+				ui.close_panels()
+			else:
+				ui.open_panel("pause")
+
+## Clears every held touch: joystick, run hold, camera gestures.
+func release_touches() -> void:
+	if not is_instance_valid(ui) or not is_instance_valid(player):
+		return
+	if ui.hud and ui.hud.joystick:
+		ui.hud.joystick.release()
+	player.joystick_vector = Vector2.ZERO
+	if camera:
+		camera.gestures.clear()
 
 func _process(delta: float) -> void:
 	_check_frame_rate(delta)

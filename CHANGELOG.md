@@ -22,6 +22,13 @@
 - Settings: 30/60 FPS cap, automatic quality step-down when frames are too slow, on-screen performance overlay for measuring on phones.
 - 11 new tests (152 total).
 
+### Android
+- Back button no longer quits the game: it opens/closes the pause menu and panels; on the main menu it closes a panel or exits.
+- Going to the background (or losing focus) releases held touches, so the player no longer keeps walking after a call or the notification shade. Resume waits on the pause menu.
+- Fixed: loading a save from the pause menu stopped the clock and disabled autosave until restart.
+- Release signing in CI with your own key from repository secrets (tag `v*`), secret scan on every push, `tools/android/device_check.sh` adb smoke test and a device checklist (`docs/android-testing.md`). Not yet run on a physical device.
+- 9 new tests (223 total).
+
 ### Architecture
 - Workshop and street are separate scene components (`scenes/world/workshop.tscn`, `street.tscn`, `WorkshopArea`, `StreetArea`); `world.gd` shrank from 1,215 to 573 lines. Same geometry: draw calls identical at all 15 profiled spots.
 - Interactions are data (`data/interactions/interactions.json`): panels, first-use dialogue, notes, prompt rules, named handlers. Game's hard-coded switch is gone.

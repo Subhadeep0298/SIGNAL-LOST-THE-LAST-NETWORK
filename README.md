@@ -60,7 +60,8 @@ Physically based materials (12 generated texture sets), a night sky with city gl
 - [Electronics simulation](docs/electronics-sim.md): device models, DC solver, multimeter, what is simplified
 - [Save system](docs/save-system.md): slots, format, corruption recovery, migrations
 - [Content and data](docs/content-and-data.md): how to add items, missions and techs
-- [Android build](docs/android-build.md): exporting and signing APKs
+- [Android build](docs/android-build.md): exporting APKs and release signing in CI
+- [Android testing](docs/android-testing.md): lifecycle tests, adb device check, manual device checklist
 - [Camera and controls](docs/controls.md): orbit camera, multitouch, settings
 - [Mobile UI](docs/mobile-ui.md): safe areas, touch targets, interface size, layout audit
 - [CI](docs/ci.md): GitHub Actions validation, tests, logs and debug APK

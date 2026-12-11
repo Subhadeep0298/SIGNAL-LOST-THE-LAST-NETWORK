@@ -91,6 +91,15 @@ func _open(name: String, args := {}) -> void:
 			else:
 				load_requested.emit(slot))
 
+## Android back: closes the open panel. Returns false if there was none.
+func handle_back() -> bool:
+	if panel_layer.get_child_count() == 0:
+		return false
+	for c in panel_layer.get_children():
+		panel_layer.remove_child(c)
+		c.queue_free()
+	return true
+
 func _process(delta: float) -> void:
 	_t += delta
 	queue_redraw()

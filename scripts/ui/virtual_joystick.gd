@@ -52,6 +52,12 @@ func _update(pos: Vector2) -> void:
 	moved.emit(value)
 	queue_redraw()
 
+## Drops the finger (used when the app loses focus mid-touch: Android
+## never sends the release, so the stick would stay held).
+func release() -> void:
+	if _touch_index != -1 or value != Vector2.ZERO:
+		_release()
+
 func _release() -> void:
 	_touch_index = -1
 	_knob = Vector2.ZERO

@@ -29,3 +29,8 @@ Runs after tests pass, on pushes to `main`, on a manual run (Actions > CI > Run 
 ## Release signing
 
 Distributable builds must be signed with your own release keystore. Never commit it (`.gitignore` excludes `*.keystore`). For a CI release job, store the keystore as a base64 repository secret and decode it only inside the job. The workflow does not do release signing yet.
+
+## Secret scan and release job (0.3)
+
+- `tools/ci/check_secrets.sh` runs first in the test job: it fails on committed keystores or key files (`.jks`, `.keystore`, `.p12`, `.pfx`, `.pem`, `.key`), private key blocks, or keystore passwords in `export_presets.cfg`.
+- The **Release APK** job runs on `v*` tags or a manual run with "release" ticked. It needs the four `ANDROID_*` secrets; see [android-build.md](android-build.md#release-signing).
