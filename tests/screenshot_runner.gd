@@ -181,6 +181,22 @@ func run() -> void:
 	game.camera.snap()
 	await wait(1.4)
 	await shot("21_tower_with_yagi")
+	# 0.3 orbit camera: rotated, zoomed and wall-collision views.
+	game.player.position = Vector3(-6, 0.05, -20)
+	game.camera.yaw_goal = deg_to_rad(-120.0)
+	game.camera.pitch_goal = deg_to_rad(28.0)
+	game.camera.zoom_goal = 0.7
+	game.camera.snap()
+	await wait(1.0)
+	await shot("22_camera_orbit_street")
+	game.player.position = Vector3(-4.5, 0.05, -4.6)
+	game.camera.yaw_goal = PI
+	game.camera.pitch_goal = deg_to_rad(40.0)
+	game.camera.zoom_goal = 1.0
+	game.camera.snap()
+	await wait(1.0)
+	await shot("23_camera_collision_workshop")
+	game.camera.reset_view()
 	A["SaveManager"].delete_slot("3")
 	A["SaveManager"].delete_slot("auto")
 	get_tree().quit()

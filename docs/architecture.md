@@ -33,7 +33,7 @@ Each stateful manager exposes `get_save_data()` and `load_save_data(dict)`. Save
 - `world.gd`: builds the workshop interior (stations: electronics bench, component storage, comm lab, network console, power station, research station, cot, locker, supply shelf, bench drawer) and the street (van, wrecked car, store, dumpster, rubble, lamps, burn barrel, neon signs, cell tower and cabinet, rain particles). Static geometry is merged per material into 12 m cells with `SurfaceTool` to keep draw calls low on mobile.
 - `city_map.gd`: the 2 km city used by the signal model (obstacles with height and loss, Kestrel Ridge, interference zones, water, roads). It also defines map coordinates for the network console.
 - `interactable.gd`: an `Area3D` with a prompt and a marker. `game.gd` dispatches interactions by id.
-- `player.gd`, `player_model.gd`, `follow_camera.gd`: character controller (joystick or keyboard, run toggle, headlamp, footsteps), primitive character model with cosmetics, smoothed follow camera.
+- `player.gd`, `player_model.gd`, `follow_camera.gd`: character controller (joystick or keyboard, run toggle, headlamp, footsteps), primitive character model with cosmetics, orbit camera with touch swipe, pinch zoom and wall collision (`camera_math.gd`, `touch_gestures.gd`; see [controls.md](controls.md)).
 - `loot_tables.gd`: container contents, wrecked-car salvage, starting storage, readable notes.
 
 ## UI (`scripts/ui/`)

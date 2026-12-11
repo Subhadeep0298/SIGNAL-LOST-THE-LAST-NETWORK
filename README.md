@@ -12,7 +12,9 @@ Milestone 1: vertical slice (Chapter 1, "The Silence"), now with realistic graph
 
 | Action | Touch | Keyboard |
 |---|---|---|
-| Move | left virtual joystick | WASD / arrows |
+| Move (relative to the camera) | left virtual joystick | WASD / arrows |
+| Look around | swipe on empty screen | right-drag, Q / R |
+| Zoom | pinch | wheel, + / - |
 | Run | RUN button (toggle) | Shift |
 | Interact | context button bottom right | E / Space |
 | Backpack, missions, journal | Bag | I / Tab |
@@ -58,6 +60,7 @@ Physically based materials (12 generated texture sets), a night sky with city gl
 - [Save system](docs/save-system.md): slots, format, corruption recovery, migrations
 - [Content and data](docs/content-and-data.md): how to add items, missions and techs
 - [Android build](docs/android-build.md): exporting and signing APKs
+- [Camera and controls](docs/controls.md): orbit camera, multitouch, settings
 - [Testing](docs/testing.md): test suite, screenshots, tuning table
 - [Changelog](CHANGELOG.md)
 
@@ -96,7 +99,7 @@ docs/                         technical documentation and screenshots
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-81 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, and save/reload of the finished chapter.
+120 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and the camera and multitouch controls.
 
 Screenshots (needs a display or xvfb):
 ```

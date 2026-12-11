@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 (in progress): Camera and mobile controls
+
+- Orbit camera: swipe empty screen to look around, pinch to zoom; right-drag, Q/R, wheel and +/- on desktop; Home recentres.
+- Movement is now relative to the camera. The default view is unchanged (same angle and distance as before).
+- Camera collision with walls (sphere cast), frame-rate independent smoothing.
+- Camera settings: sensitivity, smoothing, horizontal/vertical invert, pinch zoom, collision, reset view.
+- Multitouch fix: a second finger can now press RUN, interact and the shortcut buttons while the first holds the joystick. Emulated mouse events no longer double-drive the joystick.
+- 39 new tests (120 total), two new camera screenshots.
+
 ## 0.2.0: Realistic graphics (2026-12-11)
 
 - Physically based materials: 12 generated tileable texture sets (albedo, normal, ORM) on everything in the world, with world-space triplanar mapping.

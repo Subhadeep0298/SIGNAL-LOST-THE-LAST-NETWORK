@@ -30,7 +30,20 @@ func _build() -> void:
 	_toggle(v, "Camera shake", Settings.camera_shake, func(x): Settings.camera_shake = x)
 	_slider(v, "Text speed", (Settings.text_speed - 0.5) / 2.5, func(x): Settings.text_speed = 0.5 + x * 2.5)
 	_slider(v, "Autosave interval (1-15 min)", (Settings.autosave_minutes - 1.0) / 14.0, func(x): Settings.autosave_minutes = 1.0 + round(x * 14.0))
-	v.add_child(UITheme.label("Keyboard: WASD/arrows move, Shift run, E/Space interact, I/Tab bag, M map, Esc menu.", 15, UITheme.DIM, true))
+	v.add_child(UITheme.label("CAMERA", 15, UITheme.DIM))
+	_slider(v, "Camera sensitivity", (Settings.camera_sensitivity - 0.25) / 2.75, func(x): Settings.camera_sensitivity = 0.25 + x * 2.75)
+	_slider(v, "Camera smoothing", Settings.camera_smoothing, func(x): Settings.camera_smoothing = x)
+	_toggle(v, "Invert horizontal swipe", Settings.camera_invert_x, func(x): Settings.camera_invert_x = x)
+	_toggle(v, "Invert vertical swipe", Settings.camera_invert_y, func(x): Settings.camera_invert_y = x)
+	_toggle(v, "Pinch to zoom", Settings.camera_pinch_zoom, func(x): Settings.camera_pinch_zoom = x)
+	_toggle(v, "Camera avoids walls (collision)", Settings.camera_collision, func(x): Settings.camera_collision = x)
+	var reset := UITheme.button("Reset camera view", func():
+		get_tree().call_group("game_camera", "reset_view")
+		AudioManager.play_sfx("ui_click", -6.0), 260)
+	reset.custom_minimum_size.y = 52
+	v.add_child(reset)
+	v.add_child(UITheme.label("Touch: swipe empty screen to look around, pinch to zoom.", 15, UITheme.DIM, true))
+	v.add_child(UITheme.label("Keyboard: WASD/arrows move (relative to the camera), Shift run, E/Space interact, I/Tab bag, M map, Esc menu. Camera: right-drag or Q/R rotate, wheel or +/- zoom, Home recentre.", 15, UITheme.DIM, true))
 
 func _reload() -> void:
 	_build()

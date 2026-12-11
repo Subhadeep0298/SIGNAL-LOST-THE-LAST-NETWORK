@@ -33,6 +33,9 @@ func run() -> void:
 	test_save()
 	print("== Full Chapter 1 playthrough")
 	await test_playthrough()
+	print("== Camera and touch controls")
+	test_camera_math()
+	await test_controls()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -372,3 +375,283 @@ func test_playthrough() -> void:
 	A["SaveManager"].delete_slot("auto")
 	main.queue_free()
 	await get_tree().process_frame
+
+# ------------------------------------------------------------ camera & controls
+
+func near(a: float, b: float, eps := 0.001) -> bool:
+	return absf(a - b) <= eps
+
+func test_camera_math() -> void:
+	# Smoothing is frame-rate independent: two 60 FPS steps == one 30 FPS step.
+	var a := CameraMath.smooth_factor(8.0, 1.0 / 60.0)
+	check(near(1.0 - (1.0 - a) * (1.0 - a), CameraMath.smooth_factor(8.0, 1.0 / 30.0)), "camera smoothing is frame-rate independent")
+	# The legacy fixed offset round-trips through yaw/pitch/distance.
+	var legacy := Vector3(0, 8.0, 6.8)
+	var o := CameraMath.offset_to_orbit(legacy)
+	check(near(o.x, 0.0) and CameraMath.orbit_offset(o.x, o.y, o.z).is_equal_approx(legacy), "default orbit reproduces the 0.1 camera offset")
+	# Camera-relative movement.
+	check(CameraMath.camera_relative(Vector2(0, -1), 0.0).is_equal_approx(Vector3(0, 0, -1)) and CameraMath.camera_relative(Vector2(1, 0), 0.0).is_equal_approx(Vector3(1, 0, 0)), "yaw 0 keeps the old stick mapping")
+	var turned := CameraMath.camera_relative(Vector2(0, -1), PI / 2.0)
+	check(turned.is_equal_approx(Vector3(-1, 0, 0)), "stick up moves away from a camera rotated 90 degrees")
+	check(near(CameraMath.camera_relative(Vector2(0.6, 0.8), 1.234).length(), 1.0), "camera-relative mapping preserves stick magnitude")
+	# Yaw read back from a real camera basis.
+	var t := Transform3D(Basis(), CameraMath.orbit_offset(0.9, 0.8, 10.0)).looking_at(Vector3.ZERO)
+	check(near(CameraMath.yaw_from_basis(t.basis), 0.9), "camera yaw recovered from its basis")
+	# Swipe -> yaw/pitch, sensitivity and inversion.
+	var r := CameraMath.apply_swipe(0.0, 0.8, Vector2(100, 0), 0.2)
+	check(r.x < 0.0 and near(r.y, 0.8), "swipe right turns the view right")
+	var r2 := CameraMath.apply_swipe(0.0, 0.8, Vector2(100, 0), 0.4)
+	check(near(r2.x, r.x * 2.0), "sensitivity scales swipe rotation")
+	check(near(CameraMath.apply_swipe(0.0, 0.8, Vector2(100, 0), 0.2, true).x, -r.x), "horizontal invert flips the direction")
+	check(CameraMath.apply_swipe(0.0, 0.8, Vector2(0, 50), 0.2).y > 0.8 and CameraMath.apply_swipe(0.0, 0.8, Vector2(0, 50), 0.2, false, true).y < 0.8, "vertical swipe and vertical invert")
+	check(near(CameraMath.collided_distance(10.0, 0.3, 1.6), 3.0) and near(CameraMath.collided_distance(10.0, 0.0, 1.6), 1.6) and near(CameraMath.collided_distance(10.0, 1.0, 1.6), 10.0), "collision distance clamps between minimum and wanted")
+	# Gesture tracker.
+	var g := TouchGestures.new()
+	g.press(0, Vector2(100, 100))
+	var d := g.drag(0, Vector2(130, 90))
+	check(d["orbit"] == Vector2(30, -10) and d["zoom"] == 1.0, "one finger drag orbits")
+	g.press(1, Vector2(200, 100))
+	d = g.drag(1, Vector2(300, 100))
+	check(d["orbit"] == Vector2.ZERO and d["zoom"] < 1.0, "spreading two fingers zooms in (ratio %.2f)" % d["zoom"])
+	d = g.drag(0, Vector2(250, 100))
+	check(d["zoom"] > 1.0, "pinching two fingers zooms out")
+	g.release(1)
+	d = g.drag(0, Vector2(255, 100))
+	check(d["orbit"] == Vector2(5, 0), "lifting one finger resumes orbit without a jump")
+	check(g.drag(7, Vector2.ZERO)["orbit"] == Vector2.ZERO and not g.owns(7), "touches the camera does not own are ignored")
+	# Multitouch buttons: only non-primary fingers need manual handling.
+	var t0 := InputEventScreenTouch.new()
+	var t1 := InputEventScreenTouch.new()
+	t1.index = 1
+	check(not MultiTouch.needs_handling(t0) and MultiTouch.needs_handling(t1), "second-finger taps are routed to buttons")
+
+func touch(vp: Viewport, index: int, pos: Vector2, pressed: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	e.position = pos
+	e.pressed = pressed
+	vp.push_input(e)
+
+func touch_drag(vp: Viewport, index: int, pos: Vector2, rel: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = index
+	e.position = pos
+	e.relative = rel
+	vp.push_input(e)
+
+func ctl_center(c: Control) -> Vector2:
+	return c.get_global_rect().get_center()
+
+func test_controls() -> void:
+	var st = A["Settings"]
+	# Back up the developer's real settings file; restored at the end.
+	var settings_backup := FileAccess.get_file_as_bytes(st.PATH) if FileAccess.file_exists(st.PATH) else PackedByteArray()
+	var old_size := get_tree().root.size
+	get_tree().root.size = Vector2i(1280, 720)
+	var main = load("res://scripts/main.gd").new()
+	get_tree().root.add_child(main)
+	await get_tree().process_frame
+	main.start_new("3", "Tester")
+	await get_tree().process_frame
+	var game = main.current
+	for c in game.ui.root.get_children():
+		if c is ChapterCard: c._finish()
+	await create_timer(0.8).timeout
+	await step_dialogues()
+	A["DialogueManager"].reset()
+	var vp: Viewport = get_tree().root
+	var cam = game.camera
+	var hud: HUD = game.ui.hud
+	st.show_touch_controls = true
+	st.camera_sensitivity = 1.0
+	st.camera_invert_x = false
+	st.camera_invert_y = false
+	st.camera_pinch_zoom = true
+	st.camera_collision = true
+	hud._apply_settings()
+	game.player.position = Vector3(0, 0.05, 2.0)
+	cam.snap()
+	await get_tree().physics_frame
+	check((cam.global_position - game.player.global_position).is_equal_approx(cam.offset_inside), "default camera pose matches the 0.1 view")
+	# Swipe on empty screen orbits.
+	var empty := Vector2(760, 330)
+	var y0: float = cam.yaw_goal
+	touch(vp, 0, empty, true)
+	touch_drag(vp, 0, empty + Vector2(120, 0), Vector2(120, 0))
+	touch(vp, 0, empty + Vector2(120, 0), false)
+	var dy1: float = cam.yaw_goal - y0
+	check(dy1 < -0.1, "swipe on empty screen rotates the camera (%.2f rad)" % dy1)
+	# Same swipe at double sensitivity turns twice as far.
+	cam.yaw_goal = 0.0
+	st.camera_sensitivity = 2.0
+	touch(vp, 0, empty, true)
+	touch_drag(vp, 0, empty + Vector2(120, 0), Vector2(120, 0))
+	touch(vp, 0, empty + Vector2(120, 0), false)
+	check(near(cam.yaw_goal, dy1 * 2.0, 0.01), "camera sensitivity setting applies to swipes")
+	st.camera_sensitivity = 1.0
+	# A drag that starts on the joystick moves the player stick, not the camera.
+	cam.yaw_goal = 0.0
+	var js := ctl_center(hud.joystick)
+	touch(vp, 0, js, true)
+	touch_drag(vp, 0, js + Vector2(0, -60), Vector2(0, -60))
+	check(near(cam.yaw_goal, 0.0) and game.player.joystick_vector.y < -0.5, "joystick drag does not rotate the camera")
+	# Second finger taps RUN while the first holds the joystick.
+	var run_before: bool = hud.run_btn.button_pressed
+	touch(vp, 1, ctl_center(hud.run_btn), true)
+	touch(vp, 1, ctl_center(hud.run_btn), false)
+	check(hud.run_btn.button_pressed != run_before and game.player.run_toggle == hud.run_btn.button_pressed, "second finger toggles RUN while steering")
+	# A third finger on empty screen orbits at the same time.
+	touch(vp, 2, empty, true)
+	touch_drag(vp, 2, empty + Vector2(-80, 0), Vector2(-80, 0))
+	touch(vp, 2, empty + Vector2(-80, 0), false)
+	check(cam.yaw_goal > 0.05 and game.player.joystick_vector.y < -0.5, "camera swipe works while the joystick is held")
+	touch(vp, 0, js + Vector2(0, -60), false)
+	check(game.player.joystick_vector == Vector2.ZERO, "joystick releases with its own finger")
+	if hud.run_btn.button_pressed: hud.run_btn.button_pressed = false
+	# Taps on buttons never reach the camera.
+	cam.yaw_goal = 0.0
+	var bag: Control = null
+	for b in hud.find_children("*", "Button", true, false):
+		if b.text == "Bag": bag = b
+	touch(vp, 1, ctl_center(bag), true)
+	touch_drag(vp, 1, ctl_center(bag) + Vector2(40, 0), Vector2(40, 0))
+	touch(vp, 1, ctl_center(bag) + Vector2(40, 0), false)
+	check(near(cam.yaw_goal, 0.0), "touches on HUD buttons do not move the camera")
+	await get_tree().process_frame
+	game.ui.close_panels()
+	# Pinch zoom.
+	cam.zoom_goal = 1.0
+	touch(vp, 0, Vector2(600, 400), true)
+	touch(vp, 1, Vector2(800, 400), true)
+	touch_drag(vp, 1, Vector2(900, 400), Vector2(100, 0))
+	var z_in: float = cam.zoom_goal
+	touch_drag(vp, 1, Vector2(700, 400), Vector2(-200, 0))
+	touch(vp, 1, Vector2(700, 400), false)
+	touch(vp, 0, Vector2(600, 400), false)
+	check(z_in < 1.0 and cam.zoom_goal > z_in, "pinch zooms in and out (%.2f -> %.2f)" % [z_in, cam.zoom_goal])
+	st.camera_pinch_zoom = false
+	cam.zoom_goal = 1.0
+	touch(vp, 0, Vector2(600, 400), true)
+	touch(vp, 1, Vector2(800, 400), true)
+	touch_drag(vp, 1, Vector2(900, 400), Vector2(100, 0))
+	touch(vp, 1, Vector2(900, 400), false)
+	touch(vp, 0, Vector2(600, 400), false)
+	check(near(cam.zoom_goal, 1.0), "pinch zoom can be turned off")
+	st.camera_pinch_zoom = true
+	# Open panels block camera gestures.
+	game.ui.open_panel("inventory")
+	await get_tree().process_frame
+	cam.yaw_goal = 0.0
+	cam._unhandled_input(_mk_touch(0, empty, true))
+	cam._unhandled_input(_mk_drag(0, empty + Vector2(150, 0)))
+	cam._unhandled_input(_mk_touch(0, empty, false))
+	check(near(cam.yaw_goal, 0.0), "camera ignores gestures while a panel is open")
+	game.ui.close_panels()
+	await get_tree().process_frame
+	# Desktop mouse: right-drag orbits, left-drag does not, wheel zooms.
+	var mb := InputEventMouseButton.new()
+	mb.button_index = MOUSE_BUTTON_RIGHT
+	mb.pressed = true
+	cam._unhandled_input(mb)
+	var mm := InputEventMouseMotion.new()
+	mm.relative = Vector2(50, 0)
+	mm.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	cam._unhandled_input(mm)
+	mb.pressed = false
+	cam._unhandled_input(mb)
+	check(cam.yaw_goal < -0.05, "right mouse drag orbits on desktop")
+	var y_after: float = cam.yaw_goal
+	cam._unhandled_input(mm)
+	check(near(cam.yaw_goal, y_after), "mouse motion without the right button does not orbit")
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	cam.zoom_goal = 1.0
+	cam._unhandled_input(wheel)
+	check(cam.zoom_goal < 1.0, "mouse wheel zooms")
+	cam.reset_view()
+	check(near(cam.yaw_goal, 0.0) and near(cam.zoom_goal, 1.0), "reset view restores the default camera")
+	# Camera-relative movement with a rotated camera.
+	cam.yaw_goal = PI / 2.0
+	game.player.position = Vector3(-3, 0.05, 2.0)
+	cam.snap()
+	game.player.velocity = Vector3.ZERO
+	game.player.joystick_vector = Vector2(0, -1)
+	for i in 20:
+		await get_tree().physics_frame
+	game.player.joystick_vector = Vector2.ZERO
+	var v: Vector3 = game.player.velocity
+	var fwd := Vector3(-1, 0, 0)
+	check(Vector2(v.x, v.z).length() > 1.0 and Vector3(v.x, 0, v.z).normalized().dot(fwd) > 0.95, "stick up walks away from the rotated camera")
+	# Camera collision: put the camera behind the workshop's north wall.
+	game.player.position = Vector3(-4.5, 0.05, -4.6)
+	game.player.velocity = Vector3.ZERO
+	cam.yaw_goal = PI
+	cam.zoom_goal = 1.0
+	cam.snap()
+	await get_tree().physics_frame
+	cam.snap()
+	var cz: float = cam.global_position.z
+	check(cz > -5.8, "camera collision keeps the lens inside the workshop wall (z %.2f)" % cz)
+	st.camera_collision = false
+	cam.snap()
+	check(cam.global_position.z < -6.2, "with collision off the camera passes behind the wall (z %.2f)" % cam.global_position.z)
+	st.camera_collision = true
+	# Smoothing: following a moved player converges but is not instant.
+	cam.reset_view()
+	game.player.position = Vector3(0, 0.05, 2.0)
+	cam.snap()
+	game.player.position = Vector3(2, 0.05, 2.0)
+	cam._process(1.0 / 60.0)
+	var gap1: float = (cam.global_position - game.player.global_position - cam.offset_inside).length()
+	for i in 120:
+		cam._process(1.0 / 60.0)
+	var gap2: float = (cam.global_position - game.player.global_position - cam.offset_inside).length()
+	check(gap1 > 0.2 and gap2 < 0.05, "camera follows smoothly and settles (%.2f -> %.3f)" % [gap1, gap2])
+	# Settings persist (old settings files without camera keys load defaults).
+	st.camera_sensitivity = 1.75
+	st.camera_invert_y = true
+	st.save_settings()
+	st.camera_sensitivity = 1.0
+	st.camera_invert_y = false
+	st.load_settings()
+	check(near(st.camera_sensitivity, 1.75) and st.camera_invert_y, "camera settings persist")
+	# A 0.2 settings file (no [camera] section) loads with camera defaults.
+	var legacy := ConfigFile.new()
+	legacy.set_value("audio", "music", 0.5)
+	legacy.set_value("controls", "touch", true)
+	legacy.save(st.PATH)
+	st.load_settings()
+	check(near(st.camera_sensitivity, 1.75) and near(st.music_volume, 0.5), "legacy settings file loads (missing camera keys keep current values)")
+	st.camera_sensitivity = 1.0
+	st.camera_invert_y = false
+	st.save_settings()
+	game.ui.open_panel("settings")
+	await get_tree().process_frame
+	check(game.ui.current_panel != null, "settings panel opens with camera options")
+	game.ui.close_panels()
+	A["SaveManager"].delete_slot("3")
+	A["SaveManager"].delete_slot("auto")
+	main.queue_free()
+	await get_tree().process_frame
+	get_tree().root.size = old_size
+	if settings_backup.is_empty():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(st.PATH))
+	else:
+		var f := FileAccess.open(st.PATH, FileAccess.WRITE)
+		f.store_buffer(settings_backup)
+		f.close()
+	st.load_settings()
+
+func _mk_touch(i: int, p: Vector2, pressed: bool) -> InputEventScreenTouch:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = p
+	e.pressed = pressed
+	return e
+
+func _mk_drag(i: int, p: Vector2) -> InputEventScreenDrag:
+	var e := InputEventScreenDrag.new()
+	e.index = i
+	e.position = p
+	return e

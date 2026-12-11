@@ -15,6 +15,13 @@ var assembly_mode_advanced: bool = false
 var camera_shake: bool = true
 var text_speed: float = 1.0
 var autosave_minutes: float = 3.0
+## Camera (0.3.0). Defaults reproduce the 0.1 feel; all live-applied.
+var camera_sensitivity: float = 1.0     # 0.25 .. 3.0, multiplies swipe/mouse/key turn speed
+var camera_invert_x: bool = false
+var camera_invert_y: bool = false
+var camera_pinch_zoom: bool = true
+var camera_smoothing: float = 0.5       # 0 = snappy .. 1 = very smooth
+var camera_collision: bool = true
 
 func _ready() -> void:
 	load_settings()
@@ -38,6 +45,12 @@ func load_settings() -> void:
 	camera_shake = cfg.get_value("gameplay", "camera_shake", camera_shake)
 	text_speed = clampf(cfg.get_value("gameplay", "text_speed", text_speed), 0.5, 3.0)
 	autosave_minutes = clampf(cfg.get_value("gameplay", "autosave_minutes", autosave_minutes), 1.0, 15.0)
+	camera_sensitivity = clampf(cfg.get_value("camera", "sensitivity", camera_sensitivity), 0.25, 3.0)
+	camera_invert_x = cfg.get_value("camera", "invert_x", camera_invert_x)
+	camera_invert_y = cfg.get_value("camera", "invert_y", camera_invert_y)
+	camera_pinch_zoom = cfg.get_value("camera", "pinch_zoom", camera_pinch_zoom)
+	camera_smoothing = clampf(cfg.get_value("camera", "smoothing", camera_smoothing), 0.0, 1.0)
+	camera_collision = cfg.get_value("camera", "collision", camera_collision)
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -50,6 +63,12 @@ func save_settings() -> void:
 	cfg.set_value("gameplay", "camera_shake", camera_shake)
 	cfg.set_value("gameplay", "text_speed", text_speed)
 	cfg.set_value("gameplay", "autosave_minutes", autosave_minutes)
+	cfg.set_value("camera", "sensitivity", camera_sensitivity)
+	cfg.set_value("camera", "invert_x", camera_invert_x)
+	cfg.set_value("camera", "invert_y", camera_invert_y)
+	cfg.set_value("camera", "pinch_zoom", camera_pinch_zoom)
+	cfg.set_value("camera", "smoothing", camera_smoothing)
+	cfg.set_value("camera", "collision", camera_collision)
 	cfg.save(PATH)
 	changed.emit()
 

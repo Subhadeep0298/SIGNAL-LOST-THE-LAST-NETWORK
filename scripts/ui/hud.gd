@@ -110,6 +110,7 @@ func _build_shortcuts() -> void:
 	for s in [["Bag", "inventory"], ["Map", "network"], ["Workshop", "workshop_menu"], ["| |", "pause"]]:
 		var b := UITheme.button(s[0], func(): menu_requested.emit(s[1]), 76 if s[0] != "| |" else 60)
 		b.custom_minimum_size.y = 58
+		MultiTouch.enable(b)
 		box.add_child(b)
 
 func _build_touch() -> void:
@@ -127,6 +128,7 @@ func _build_touch() -> void:
 	run_btn.focus_mode = Control.FOCUS_NONE
 	run_btn.custom_minimum_size = Vector2(110, 80)
 	run_btn.toggled.connect(func(on): if player: player.run_toggle = on)
+	MultiTouch.enable(run_btn)
 	touch_layer.add_child(run_btn)
 	place(run_btn, Vector2(1, 1), Vector2(-380, -110), Vector2(110, 80))
 	# Interact button is always shown (also useful with mouse).
@@ -140,6 +142,7 @@ func _build_touch() -> void:
 	interact_btn.add_theme_stylebox_override("disabled", UITheme.sb(Color(0.05, 0.08, 0.12, 0.5), Color(0.3, 0.4, 0.5, 0.3), 16, 1, 14))
 	interact_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	interact_btn.pressed.connect(func(): interact_pressed.emit())
+	MultiTouch.enable(interact_btn)
 	add_child(interact_btn)
 	place(interact_btn, Vector2(1, 1), Vector2(-254, -124), Vector2(230, 96))
 
