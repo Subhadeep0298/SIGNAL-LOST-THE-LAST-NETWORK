@@ -1155,6 +1155,9 @@ func test_labs() -> void:
 		wm.install_equipment(e)
 	check(absf(nm.comm_skill_bonus() - nf0 - 1.0) < 0.01, "receiver test station improves reception by 1 dB")
 	check(nm.max_tx_w() == 20.0, "RF amplifier assembly allows 20 W")
+	_give_cost(Labs.equipment("spectrum_analyzer")["cost"])
+	check(wm.install_equipment("spectrum_analyzer") and absf(nm.comm_skill_bonus() - nf0 - 1.5) < 0.01, "the spectrum analyzer adds another 0.5 dB")
+	check(Labs.EQUIPMENT.size() == 20 and Labs.equipment_in("electronics").size() == 5, "five instruments in each of the four rooms")
 	if String(nm.tower_config["antenna"]) != "telescopic":
 		check(absf(float(nm.tower_antenna()["gain_dbi"]) - g0 - 1.0) < 0.01, "network analyzer tunes the tower antenna (+1 dB)")
 	else:

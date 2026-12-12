@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0: Lab annex and contracts (2026-12-12)
+
+The third milestone of the expansion. Chapter 1, the street, the districts and the existing circuit bench play exactly as before.
+
+- A lab annex under the workshop, reached by a floor hatch once the workshop has power: a corridor and four rooms to set up (advanced electronics, RF, battery and, after Chapter 1, manufacturing), each lit and furnished as you install equipment.
+- 20 instruments and machines, each with a real effect: a live oscilloscope, readings compared with a healthy board, better reception, a stronger tower antenna and transmitter, more battery capacity and solar charging, an energy monitor that sheds load before the breaker trips, scrap sorting, PCB etching, copies of modules, and automatic storage.
+- Ten circuit projects with drawn schematics: pick part values, power up, and the board is simulated. Parts that overheat burn out (unless the programmable supply is installed). Three are repairs: probe the voltages, find the fault, replace the part. Each ends with a short lesson.
+- A small electrical simulator for these projects, with a separate check that a circuit makes sense first. The old circuit bench is untouched.
+- A contract board in the workshop and the annex: 13 jobs from the survivors with up to three difficulty levels, optional challenges with bonus rewards, and only jobs you can actually finish.
+- New parts (zener and rectifier diodes, electrolytic capacitors, Li-ion cells, flat 9 V batteries, blank PCBs) in district containers and trader stock, and ten new modules you can build.
+- A labs circuit on the power panel (45 W with three rooms).
+- Saves still version 3. Older saves load with no rooms built and an empty board.
+- 77 new checks (307 in total).
+
 ## 0.5.0: Districts (2026-12-12)
 
 The second milestone of the expansion. Chapter 1 and the street play exactly as before; the city opens up around them.

@@ -40,6 +40,7 @@ containers = [{
 }, {
 "items": {
 "battery_9v": 3,
+"battery_9v_flat": 2,
 "first_aid": 1
 },
 "key": "security",

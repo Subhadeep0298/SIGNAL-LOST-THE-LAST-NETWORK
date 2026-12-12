@@ -15,9 +15,12 @@ facade = [Color(0.3, 0.32, 0.38, 1), Color(0.42, 0.36, 0.3, 1)]
 containers = [{
 "items": {
 "capacitor_ceramic": 6,
+"capacitor_electrolytic": 3,
 "led_red": 4,
+"rectifier_diode": 4,
 "resistor_10k": 4,
-"resistor_220": 6
+"resistor_220": 6,
+"zener_diode": 3
 },
 "key": "stall1",
 "name": "Component stall",

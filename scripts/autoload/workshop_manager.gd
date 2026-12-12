@@ -191,7 +191,10 @@ func antenna_bonus_db(antenna_id: String) -> float:
 	return b
 
 func receiver_bonus_db() -> float:
-	return 1.0 if has_equipment("rx_test") else 0.0
+	var b := 1.0 if has_equipment("rx_test") else 0.0
+	if has_equipment("spectrum_analyzer"):
+		b += 0.5
+	return b
 
 func max_tx_w() -> float:
 	return 20.0 if has_equipment("rf_amp_bench") else 10.0

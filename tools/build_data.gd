@@ -450,7 +450,7 @@ func _survivors() -> void:
 		],
 		"likes": ["canned_food", "fuel_can", "water_bottle"],
 		"stock": {"canned_food": 2, "water_bottle": 2, "copper_wire": 4, "resistor_220": 3, "capacitor_ceramic": 3,
-			"battery_9v": 1, "coax_cable": 1, "mechanical_parts": 3, "semiconductor_salvage": 2, "aluminum_rod": 2, "relay": 1},
+			"zener_diode": 2, "rectifier_diode": 3, "capacitor_electrolytic": 2, "battery_9v": 1, "coax_cable": 1, "mechanical_parts": 3, "semiconductor_salvage": 2, "aluminum_rod": 2, "relay": 1},
 		"look": {"jacket": Color(0.45, 0.3, 0.2), "pants": Color(0.25, 0.22, 0.2), "skin": Color(0.55, 0.38, 0.27),
 			"scarf": Color(0.8, 0.6, 0.2), "hat": "wide", "hat_color": Color(0.3, 0.24, 0.17), "height": 0.97, "extra": "satchel"},
 	})
@@ -818,7 +818,7 @@ func _districts() -> void:
 		"facade": [Color(0.62, 0.5, 0.42), Color(0.5, 0.52, 0.56), Color(0.66, 0.6, 0.48)],
 		"containers": [
 			{"key": "kitchen", "name": "Kitchen cupboards", "pos": Vector3(-12.5, 0, -6), "items": {"canned_food": 3, "water_bottle": 2}},
-			{"key": "garage", "name": "Garage shelves", "pos": Vector3(12.5, 0, -10), "items": {"battery_9v": 2, "copper_wire": 3, "toolkit": 1, "fuse_10a": 1}},
+			{"key": "garage", "name": "Garage shelves", "pos": Vector3(12.5, 0, -10), "items": {"battery_9v": 2, "battery_9v_flat": 3, "copper_wire": 3, "toolkit": 1, "fuse_10a": 1}},
 			{"key": "shed", "name": "Garden shed", "pos": Vector3(-11, 0, -18), "items": {"solar_cell": 1, "aluminum_rod": 2, "mechanical_parts": 2}},
 			{"key": "car", "name": "Abandoned hatchback", "pos": Vector3(4.5, 0, -3), "items": {"speaker": 1, "fuel_can": 1, "first_aid": 1}},
 		],
@@ -830,7 +830,7 @@ func _districts() -> void:
 		"ground": Color(0.18, 0.18, 0.2), "accent": Color(0.3, 0.9, 1.0),
 		"facade": [Color(0.3, 0.32, 0.38), Color(0.42, 0.36, 0.3)],
 		"containers": [
-			{"key": "stall1", "name": "Component stall", "pos": Vector3(-9, 0, -4), "items": {"resistor_220": 6, "resistor_10k": 4, "capacitor_ceramic": 6, "led_red": 4}},
+			{"key": "stall1", "name": "Component stall", "pos": Vector3(-9, 0, -4), "items": {"resistor_220": 6, "resistor_10k": 4, "capacitor_ceramic": 6, "led_red": 4, "zener_diode": 3, "rectifier_diode": 4, "capacitor_electrolytic": 3}},
 			{"key": "stall2", "name": "Radio repair stall", "pos": Vector3(9, 0, -8), "items": {"capacitor_variable": 1, "inductor_coil": 2, "diode_germanium": 2, "coax_cable": 2}},
 			{"key": "stall3", "name": "Chip vendor's lockbox", "pos": Vector3(-9, 0, -14), "items": {"opamp": 2, "microcontroller": 1, "voltage_regulator": 2, "mosfet": 2}, "rare": true},
 			{"key": "backroom", "name": "Wholesaler's back room", "pos": Vector3(6, 0, -21), "items": {"pcb_blank": 3, "transformer": 1, "relay": 2, "rf_connector": 3}},
@@ -846,7 +846,7 @@ func _districts() -> void:
 		"facade": [Color(0.4, 0.42, 0.44), Color(0.5, 0.38, 0.3), Color(0.32, 0.36, 0.4)],
 		"containers": [
 			{"key": "bay", "name": "Loading bay crates", "pos": Vector3(-10, 0, -6), "items": {"mechanical_parts": 4, "aluminum_rod": 4, "aluminum_scrap": 3}},
-			{"key": "office", "name": "Site office", "pos": Vector3(11, 0, -5), "items": {"fuse_10a": 2, "relay": 2, "copper_wire": 4}},
+			{"key": "office", "name": "Site office", "pos": Vector3(11, 0, -5), "items": {"fuse_10a": 2, "relay": 2, "copper_wire": 4, "rectifier_diode": 4, "zener_diode": 2}},
 			{"key": "fuel", "name": "Forklift fuel store", "pos": Vector3(12, 0, -18), "items": {"fuel_can": 3}},
 			{"key": "workshop", "name": "Maintenance workshop", "pos": Vector3(-11, 0, -19), "items": {"transformer": 1, "toolkit": 1, "mosfet": 2, "voltage_regulator": 1}},
 		],
@@ -875,7 +875,7 @@ func _districts() -> void:
 		"ground": Color(0.2, 0.23, 0.2), "accent": Color(0.6, 0.85, 1.0),
 		"facade": [Color(0.6, 0.5, 0.4), Color(0.55, 0.48, 0.42)],
 		"containers": [
-			{"key": "lab", "name": "Teaching lab drawers", "pos": Vector3(-10, 0, -7), "items": {"opamp": 2, "transistor_npn": 3, "pcb_blank": 2, "led_red": 4}},
+			{"key": "lab", "name": "Teaching lab drawers", "pos": Vector3(-10, 0, -7), "items": {"opamp": 2, "transistor_npn": 3, "pcb_blank": 2, "led_red": 4, "capacitor_electrolytic": 2}},
 			{"key": "store", "name": "Physics stores", "pos": Vector3(10, 0, -7), "items": {"inductor_coil": 2, "capacitor_variable": 1, "coax_cable": 2, "rf_connector": 2}},
 			{"key": "library", "name": "Library help desk", "pos": Vector3(-8, 0, -19), "items": {"canned_food": 2, "water_bottle": 2, "energy_bar": 1}},
 		],
@@ -892,7 +892,7 @@ func _districts() -> void:
 		"containers": [
 			{"key": "clean", "name": "Clean room trolley", "pos": Vector3(-10, 0, -8), "items": {"microcontroller": 2, "opamp": 2, "voltage_regulator": 2}, "rare": true},
 			{"key": "rf", "name": "RF test bench", "pos": Vector3(10, 0, -8), "items": {"rf_module": 1, "coax_cable": 3, "rf_connector": 4, "military_radio_board": 1}, "rare": true},
-			{"key": "security", "name": "Security office", "pos": Vector3(-11, 0, -19), "items": {"battery_9v": 3, "first_aid": 1}},
+			{"key": "security", "name": "Security office", "pos": Vector3(-11, 0, -19), "items": {"battery_9v": 3, "battery_9v_flat": 2, "first_aid": 1}},
 		],
 		"notes": [{"key": "memo", "pos": Vector3(3, 0, -16), "title": "Internal memo: PROJECT LANTERN", "body": "Constellation handshake scheduled 03:12 local. All regional nodes will accept the signed firmware push. Do not discuss outside Level B. Backup coordination from the civil defence bunker under Kestrel Ridge."}],
 		"cache": {"pos": Vector3(16, 0, -22), "name": "Coat in the airlock", "items": {"keycard_bunker": 1, "li_battery_pack": 1}, "hint": "Someone left in a hurry and forgot their coat."},
@@ -934,7 +934,7 @@ func _districts() -> void:
 		"containers": [
 			{"key": "stores", "name": "Ration stores", "pos": Vector3(-10, 0, -6), "items": {"canned_food": 4, "water_bottle": 4, "first_aid": 1}},
 			{"key": "comms", "name": "Communications room", "pos": Vector3(10, 0, -10), "items": {"military_radio_board": 1, "rf_module": 1, "coax_cable": 2}, "rare": true},
-			{"key": "power", "name": "Battery room", "pos": Vector3(-10, 0, -19), "items": {"li_battery_pack": 2, "copper_wire": 4}},
+			{"key": "power", "name": "Battery room", "pos": Vector3(-10, 0, -19), "items": {"li_battery_pack": 2, "li_ion_cell": 6, "copper_wire": 4}},
 		],
 		"notes": [{"key": "orders", "pos": Vector3(2, 0, -21), "title": "Standing orders, Level B", "body": "IN THE EVENT OF LANTERN ACTIVATION: maintain silence on all bands. Do not answer 104.3 under any circumstances. The constellation listens for replies. Await authenticated voice contact only."}],
 		"cache": {"pos": Vector3(16, 0, -22), "name": "Officer's desk safe", "items": {"antibiotics": 2, "solar_cell": 2}, "hint": "The combination is written under the desk. Of course it is."},
@@ -1023,7 +1023,7 @@ func _district_people() -> void:
 		"perk": "organizer",
 		"work_spot": Vector3(1.8, 0, 4.6),
 		"likes": ["fuel_can", "canned_food", "medical_supplies"],
-		"stock": {"fuel_can": 2, "canned_food": 3, "water_bottle": 3, "mechanical_parts": 3, "relay": 2, "switch_toggle": 2},
+		"stock": {"fuel_can": 2, "canned_food": 3, "water_bottle": 3, "mechanical_parts": 3, "relay": 2, "switch_toggle": 2, "li_ion_cell": 4, "battery_9v_flat": 2},
 		"look": {"jacket": Color(0.85, 0.45, 0.15), "pants": Color(0.2, 0.22, 0.25), "skin": Color(0.62, 0.45, 0.32),
 			"scarf": Color(0.2, 0.25, 0.35), "hat": "cap", "hat_color": Color(0.15, 0.2, 0.35), "height": 1.0, "extra": "vest"},
 	})

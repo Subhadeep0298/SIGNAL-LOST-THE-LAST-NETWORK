@@ -79,3 +79,7 @@ A district is a `DistrictData` made with `_district({...})` in `_districts()`:
 - `missions`: side jobs found here.
 
 Travel rules live in `scripts/systems/travel.gd`: 40 m a game minute (at least 15 minutes), energy 4 plus 1 per 120 m. A survivor's `home` can be a district id.
+
+## Lab projects and contracts (v0.6)
+
+Lab projects come from `_proj({...})` and contracts from `_contract(...)` in `tools/build_data.gd`; rooms and equipment live in `scripts/systems/labs.gd`. The formats and the solver are described in `docs/labs-and-contracts.md`. After adding a project, add its passing and failing choices to `test_labs`, so the calibration is checked.

@@ -43,7 +43,8 @@ containers = [{
 }, {
 "items": {
 "copper_wire": 4,
-"li_battery_pack": 2
+"li_battery_pack": 2,
+"li_ion_cell": 6
 },
 "key": "power",
 "name": "Battery room",

@@ -29,7 +29,9 @@ containers = [{
 "items": {
 "copper_wire": 4,
 "fuse_10a": 2,
-"relay": 2
+"rectifier_diode": 4,
+"relay": 2,
+"zener_diode": 2
 },
 "key": "office",
 "name": "Site office",

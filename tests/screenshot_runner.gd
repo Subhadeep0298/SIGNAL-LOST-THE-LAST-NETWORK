@@ -40,6 +40,9 @@ func run() -> void:
 	A["ResourceManager"].set_weather("rain")
 	await wait(1.0)
 	await shot("05_workshop_powered")
+	if OS.get_environment("SHOTS") == "labs":
+		await _labs(game)
+		return
 	game.ui.open_panel("power")
 	await wait(0.5)
 	await shot("06_power_panel")
@@ -238,6 +241,89 @@ func run() -> void:
 	await game.travel_to("home")
 	await wait(0.5)
 	await shot("38_back_home")
+	await _labs(game)
+	get_tree().quit()
+
+## v0.6: lab annex, circuit projects and the contract board.
+func _labs(game) -> void:
+	var gs = A["GameState"]
+	var wm = A["WorkshopManager"]
+	var inv = A["InventoryManager"]
+	gs.set_flag("workshop_powered")
+	A["DialogueManager"].skip_all()
+	A["DialogueManager"].reset()
+	A["ResearchManager"].researched.append("radio_receivers")
+	A["ResourceManager"].set_breaker(true)
+	A["ResourceManager"].battery_wh = A["ResourceManager"].battery_capacity()
+	A["ResourceManager"].set_circuit("labs", true)
+	game.ui.close_panels()
+	game.player.position = World.LAB_HATCH + Vector3(0, 0.05, -1.4)
+	game.player.model.rotation.y = 0.0
+	game.camera.snap()
+	await wait(1.0)
+	await shot("39_lab_hatch")
+	for r in ["electronics", "rf", "battery"]:
+		for k in Labs.room(r)["cost"].keys():
+			inv.add(k, int(Labs.room(r)["cost"][k]), false)
+		wm.build_lab(r)
+	for e in ["oscilloscope", "function_generator", "prog_psu", "spectrum_analyzer", "rf_generator", "network_analyzer", "battery_tester", "charging_station", "solar_array"]:
+		for k in Labs.equipment(e)["cost"].keys():
+			inv.add(k, int(Labs.equipment(e)["cost"][k]), false)
+		wm.install_equipment(e)
+	await game.enter_labs()
+	game.player.position = LabsWorld.ORIGIN + Vector3(0, 0.05, 1.0)
+	game.player.model.rotation.y = 0.0
+	game.camera.snap()
+	await wait(1.2)
+	for t in game.ui.hud.toast_box.get_children():
+		t.queue_free()
+	await wait(0.2)
+	await shot("40_lab_annex")
+	game.player.position = LabsWorld.ORIGIN + Vector3(-4.0, 0.05, -3.0)
+	game.player.model.rotation.y = PI / 2
+	game.camera.snap()
+	await wait(1.0)
+	await shot("41_electronics_lab")
+	game.ui.open_panel("labs", {"tab": "rooms"})
+	await wait(0.5)
+	await shot("42_lab_rooms_panel")
+	game.ui.close_panels()
+	game.ui.open_panel("labs", {"tab": "projects", "project": "reg_supply"})
+	await wait(0.5)
+	var lp = game.ui.current_panel
+	lp.picks = {"R1": 3}
+	lp._on_picks_changed()
+	lp._on_probe("out")
+	lp._on_probe("bat")
+	await wait(0.3)
+	await shot("43_project_schematic")
+	inv.add("resistor_220", 2, false)
+	inv.add("zener_diode", 1, false)
+	lp._run_test(wm.project("reg_supply"))
+	await wait(0.5)
+	await shot("44_project_passed")
+	game.ui.close_panels()
+	game.ui.open_panel("labs", {"tab": "projects", "project": "rc_timer"})
+	await wait(0.5)
+	lp = game.ui.current_panel
+	lp.picks = {"R1": 3}
+	lp._on_picks_changed()
+	lp._on_probe("g")
+	await wait(0.3)
+	await shot("45_scope_trace")
+	game.ui.close_panels()
+	game.ui.open_panel("labs", {"tab": "projects", "project": "amp_repair"})
+	await wait(0.5)
+	lp = game.ui.current_panel
+	for n in ["c", "e", "b"]:
+		lp._on_probe(n)
+	await wait(0.3)
+	await shot("46_repair_probing")
+	game.ui.close_panels()
+	game.ui.open_panel("contracts")
+	await wait(0.5)
+	await shot("47_contract_board")
+	game.ui.close_panels()
 	A["SaveManager"].delete_slot("3")
 	A["SaveManager"].delete_slot("auto")
 	get_tree().quit()

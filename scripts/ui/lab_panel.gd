@@ -42,6 +42,7 @@ func _rebuild() -> void:
 	tab_row.add_child(pw)
 	UITheme.clear(body)
 	_actions = null
+	_choice_upd = []
 	view = null
 	scope = null
 	match tab:
@@ -134,7 +135,9 @@ func _build_projects() -> void:
 	body.add_child(split)
 	var list := UITheme.vbox(6)
 	var lsc := UITheme.scroll(list)
-	lsc.custom_minimum_size = Vector2(250, 0)
+	lsc.custom_minimum_size = Vector2(270, 0)
+	lsc.size_flags_horizontal = Control.SIZE_FILL
+	lsc.size_flags_stretch_ratio = 0.0
 	split.add_child(lsc)
 	for p in all:
 		var done := WorkshopManager.project_done(p.id)
@@ -254,10 +257,15 @@ func _choice_row(c: Dictionary) -> Control:
 	row.add_child(UITheme.button("<", func(): step.call(-1), 56))
 	row.add_child(val)
 	row.add_child(UITheme.button(">", func(): step.call(1), 56))
+	_choice_upd.append(upd)
 	upd.call()
 	return row
 
+var _choice_upd: Array = []
 func _on_picks_changed() -> void:
+	for u in _choice_upd:
+		if u.is_valid():
+			u.call()
 	if view:
 		view.picks = picks
 		view.burnt = []

@@ -55,6 +55,10 @@ The city travel map (route board by the bus stop, the Workshop menu, or any dist
 - Every district has containers to search, notes about what happened there and a hidden stash. The substation's live transformers hurt, the relay's wind tires you, and the bunker is dark.
 - New survivors: Leila (medic, St. Agnes Hospital), Noor (explorer, Kestrel University) and Elena (leader and trader, Railyard Camp), each with a side job and a recruit perk.
 
+## Lab annex and contracts (0.6)
+
+Once the workshop has power, the hatch in the floor leads to the lab annex. Set up four rooms, install instruments that improve the radio, tower, batteries and storage, and design or repair circuits on a simulated bench with drawn schematics. The contract board (workshop and annex) offers jobs from the survivors at three difficulty levels. See `docs/labs-and-contracts.md`.
+
 ## Systems
 
 - Signal simulator (`scripts/autoload/signal_simulator.gd`): log-distance path loss with a terrain-dependent exponent, knife-edge obstacle loss along the path (buildings, Kestrel Ridge), weather fade, interference zones, thermal noise floor, antenna gain and directional pattern, Pr = Pt + Gt + Gr - PL, SNR quality bands. The numbers are tuned so the omni antenna fails and only an aimed Yagi at 25 m closes the Harbor link.
@@ -74,6 +78,7 @@ The city travel map (route board by the bus stop, the Workshop menu, or any dist
 - [Architecture](docs/architecture.md): autoloads, world, UI, performance budget
 - [Signal model](docs/signal-model.md): the link budget and tuned Chapter 1 numbers
 - [Circuit builder](docs/circuit-builder.md): blueprints, netlist evaluation, faults
+- [Labs and contracts](docs/labs-and-contracts.md): lab rooms, the circuit solver, projects and the contract board
 - [Save system](docs/save-system.md): slots, format, corruption recovery, migrations
 - [Content and data](docs/content-and-data.md): how to add items, missions and techs
 - [Android build](docs/android-build.md): exporting and signing APKs
@@ -114,7 +119,7 @@ docs/                         technical documentation and screenshots
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-230 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and regression checks for the 0.2 fixes (pause, build costs, mission chaining, discard protection, objective compass) the 0.3 visuals (procedural surfaces, wet streets, quality settings), the 0.4 survivors (dialogue branches and locked choices, side missions, recruiting and its effects, trading, gifts, saves and older saves, survivors in the world), and the 0.5 districts (travel costs and unlocks, every district built and searched, notes and stashes, hazards, the new survivors, saving inside a district and older saves).
+307 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and regression checks for the 0.2 fixes (pause, build costs, mission chaining, discard protection, objective compass) the 0.3 visuals (procedural surfaces, wet streets, quality settings), the 0.4 survivors (dialogue branches and locked choices, side missions, recruiting and its effects, trading, gifts, saves and older saves, survivors in the world), and the 0.5 districts (travel costs and unlocks, every district built and searched, notes and stashes, hazards, the new survivors, saving inside a district and older saves), and the 0.6 labs (the circuit solver on known circuits, which choices pass every project, every repair fault, room and equipment effects, contracts, saves, and walking into the annex).
 
 Screenshots (needs a display or xvfb):
 ```

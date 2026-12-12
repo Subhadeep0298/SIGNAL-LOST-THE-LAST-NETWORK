@@ -47,13 +47,16 @@ stock = {
 "battery_9v": 1,
 "canned_food": 2,
 "capacitor_ceramic": 3,
+"capacitor_electrolytic": 2,
 "coax_cable": 1,
 "copper_wire": 4,
 "mechanical_parts": 3,
+"rectifier_diode": 3,
 "relay": 1,
 "resistor_220": 3,
 "semiconductor_salvage": 2,
-"water_bottle": 2
+"water_bottle": 2,
+"zener_diode": 2
 }
 look = {
 "extra": "satchel",

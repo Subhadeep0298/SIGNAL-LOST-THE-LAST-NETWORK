@@ -52,8 +52,10 @@ perk = "organizer"
 work_spot = Vector3(1.8, 0, 4.6)
 likes = ["fuel_can", "canned_food", "medical_supplies"]
 stock = {
+"battery_9v_flat": 2,
 "canned_food": 3,
 "fuel_can": 2,
+"li_ion_cell": 4,
 "mechanical_parts": 3,
 "relay": 2,
 "switch_toggle": 2,
