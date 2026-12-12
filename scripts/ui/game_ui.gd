@@ -29,8 +29,13 @@ var dialogue: DialogueBox
 var fade: ColorRect
 var current_panel: Control
 
+## Key that toggles the open panel closed again (I/Tab for the bag, M for the map).
+const TOGGLE_ACTIONS := {"inventory": "inventory", "missions": "inventory", "network": "map"}
+
 func _ready() -> void:
 	layer = 10
+	# The UI keeps running while the game is paused (pause menu, settings, saves).
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	root = Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -54,11 +59,29 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	UIManager.unregister(self)
+	_set_paused(false)
+
+## Only the pause menu (and the screens opened from it) freeze the world:
+## survival stats, the clock, weather and autosave all stop while it is open.
+func _set_paused(on: bool) -> void:
+	if not is_inside_tree():
+		return
+	if get_tree().paused != on:
+		get_tree().paused = on
+		AudioManager.set_ducked(on)
 
 func is_blocking() -> bool:
-	return is_instance_valid(current_panel) or panel_layer.get_child_count() > 0
+	if is_instance_valid(current_panel) or panel_layer.get_child_count() > 0:
+		return true
+	# A chapter card covers the screen: no walking or interacting behind it.
+	for c in root.get_children():
+		if c is ChapterCard:
+			return true
+	return false
 
 func open_panel(name: String, args: Dictionary = {}) -> void:
+	var from_pause: bool = is_instance_valid(current_panel) and current_panel.get_meta("panel_name", "") == "pause" \
+		and name in ["save_slots", "settings"]
 	close_panels()
 	var path: String = PANELS.get(name, "")
 	if path == "":
@@ -69,8 +92,18 @@ func open_panel(name: String, args: Dictionary = {}) -> void:
 		p.args["tab"] = "missions"
 	if name == "workshop_menu":
 		p.args["outside"] = hud.player != null and hud.player.is_outside()
+	p.toggle_action = TOGGLE_ACTIONS.get(name, "")
+	p.set_meta("panel_name", name)
 	panel_layer.add_child(p)
 	current_panel = p
+	p.closed.connect(func():
+		if current_panel == p:
+			current_panel = null
+			_set_paused(false)
+			# Settings / saves opened from the pause menu go back to it.
+			if from_pause:
+				open_panel.call_deferred("pause"))
+	_set_paused(name == "pause" or from_pause)
 	if p.has_signal("action"):
 		p.action.connect(_on_pause_action)
 	if p.has_signal("station_requested"):
@@ -80,12 +113,17 @@ func open_panel(name: String, args: Dictionary = {}) -> void:
 		p.slot_chosen.connect(func(slot, _n): pause_action.emit("load:" + slot))
 	if hud.player:
 		hud.player.joystick_vector = Vector2.ZERO
+	# The panel swallows the finger-up event, so let go of the stick now or it
+	# stays "held" and ignores the next touch.
+	if hud.joystick:
+		hud.joystick._release()
 
 func close_panels() -> void:
 	for c in panel_layer.get_children():
 		c.queue_free()
 		panel_layer.remove_child(c)
 	current_panel = null
+	_set_paused(false)
 
 func _on_pause_action(a: String) -> void:
 	match a:

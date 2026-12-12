@@ -26,6 +26,7 @@ func _ready() -> void:
 		x += w
 	_build()
 	AudioManager.play_music("music_story")
+	AudioManager.set_ambient_muffled(false)
 	AudioManager.set_ambient({"rain_loop": 0.5, "wind_loop": 0.3, "workshop_hum": 0.0, "street_drone": 0.0})
 
 func _build() -> void:
@@ -64,7 +65,7 @@ func _build() -> void:
 		elif b[0] == "Continue":
 			btn.text = "Continue (no saves yet)"
 		v.add_child(btn)
-	v.add_child(UITheme.label("v0.1 vertical slice  ·  Chapter 1: The Silence", 14, UITheme.DIM))
+	v.add_child(UITheme.label("v0.2 vertical slice  ·  Chapter 1: The Silence", 14, UITheme.DIM))
 	panel_layer = Control.new()
 	panel_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -38,6 +38,8 @@ func _ready() -> void:
 	EventBus.dialogue_finished.connect(_on_dialogue_finished)
 	EventBus.mission_completed.connect(func(_m): world.refresh_markers())
 	EventBus.power_outage.connect(func(): camera.shake(0.6))
+	EventBus.weather_changed.connect(func(_s): _update_audio())
+	EventBus.power_changed.connect(func(): _update_audio())
 	GameState.in_game = true
 	ResourceManager.active = true
 	world.refresh_markers()
@@ -49,9 +51,11 @@ func _ready() -> void:
 		ui.hud.show_toast("Welcome back, %s." % GameState.player_name, "save")
 
 func _exit_tree() -> void:
+	get_tree().paused = false
 	GameState.in_game = false
 	ResourceManager.active = false
-	AudioManager.stop_all_ambient()
+	# Ambience is not stopped here: this runs after the next screen (menu or a
+	# reloaded game) has already set its own ambience, and used to silence it.
 
 func _start_new_game() -> void:
 	QuestManager.start("m01_silence", false)
@@ -81,10 +85,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
-	# Android back button / app going to background: save progress.
-	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+	# App going to the background (phone call, home button): save and pause.
+	# Closing the window is handled (and saved) once, by main.gd.
+	if what == NOTIFICATION_APPLICATION_PAUSED:
 		if GameState.in_game:
 			SaveManager.save_game("auto")
+		if ui and not ui.is_blocking() and not DialogueManager.is_active():
+			ui.open_panel("pause")
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if ui.is_blocking():
 			ui.close_panels()
@@ -99,15 +106,25 @@ func _process(_delta: float) -> void:
 	if GameState.health <= 0.0 and not _passing_out:
 		_pass_out()
 
+## Ambience always follows location, weather and power; music only changes
+## outside conversations (unless forced) so story moments keep their track.
 func _update_audio(force := false) -> void:
-	if DialogueManager.is_active() and not force:
-		return
-	if player.is_outside():
-		AudioManager.play_music("music_explore")
-		AudioManager.set_ambient({"workshop_hum": 0.0, "street_drone": 0.45})
+	var music_ok := force or not DialogueManager.is_active()
+	var wx: Dictionary = ResourceManager.weather_params()
+	var rain_v: float = wx["rain"] * 0.9
+	var wind_v: float = 0.25 + wx["rain"] * 0.5
+	var outside := player.is_outside()
+	# Indoors the weather is quieter and low-pass filtered, as if heard through walls.
+	AudioManager.set_ambient_muffled(not outside)
+	if outside:
+		if music_ok:
+			AudioManager.play_music("music_explore")
+		AudioManager.set_ambient({"workshop_hum": 0.0, "street_drone": 0.45, "rain_loop": rain_v, "wind_loop": wind_v})
 	else:
-		AudioManager.play_music("music_workshop")
-		AudioManager.set_ambient({"workshop_hum": 0.35 if ResourceManager.is_powered() else 0.08, "street_drone": 0.1})
+		if music_ok:
+			AudioManager.play_music("music_workshop")
+		AudioManager.set_ambient({"workshop_hum": 0.35 if ResourceManager.is_powered() else 0.08, "street_drone": 0.1,
+			"rain_loop": rain_v * 0.6, "wind_loop": wind_v * 0.45})
 
 # ------------------------------------------------------------ interactions
 
@@ -284,11 +301,22 @@ func _on_dialogue_finished(id: String) -> void:
 	if id == "harbor_contact":
 		AudioManager.play_music("music_story")
 		var card := ui.show_chapter_card("THE SILENCE IS BROKEN", "CHAPTER 1 COMPLETE",
-			"You connected two points on a dark map.\nHarbor is listening. The carrier keeps counting.\n\nChapter 2: FIRST CONNECTION is the next milestone. Until then the city is yours: research, tune your network, and explore.")
+			"You connected two points on a dark map.\nHarbor is listening. The carrier keeps counting.\n\n%s\n\nChapter 2: FIRST CONNECTION is the next milestone. Until then the city is yours: research, tune your network, and explore." % _chapter_stats())
 		card.done.connect(func():
 			_update_audio(true)
 			EventBus.chapter_completed.emit(1)
 			SaveManager.save_game())
+
+## One line of end-of-chapter stats for the completion card.
+func _chapter_stats() -> String:
+	var pt := int(GameState.play_time)
+	var built := 0
+	for k in WorkshopManager.devices_built.keys():
+		built += int(WorkshopManager.devices_built[k])
+	var a := NetworkManager.analyze_link("harbor")
+	return "Played %dh %02dm  ·  survived to %s  ·  %d devices built  ·  %d technologies  ·  %d journal entries  ·  link SNR %.1f dB" % [
+		pt / 3600, (pt / 60) % 60, GameState.clock_string(), built, ResearchManager.researched.size(),
+		GameState.journal.size(), float(a.get("snr", 0.0))]
 
 func _on_pause_action(a: String) -> void:
 	if a == "main_menu":

@@ -6,6 +6,7 @@ var bag_list: VBoxContainer
 var detail: VBoxContainer
 var cap_label: Label
 var selected_id := ""
+var _confirm_discard := ""
 
 func _ready() -> void:
 	setup("Field Kit", "Backpack, missions, journal and character")
@@ -85,6 +86,7 @@ func _item_row(id: String, n: int) -> Control:
 	row.add_child(cnt)
 	b.pressed.connect(func():
 		selected_id = id
+		_confirm_discard = ""
 		AudioManager.play_sfx("ui_click", -8.0)
 		_refresh_bag())
 	return b
@@ -110,12 +112,21 @@ func _show_detail() -> void:
 	detail.add_child(actions)
 	if it.category == ItemData.Category.CONSUMABLE:
 		actions.add_child(UITheme.button("Use", func(): InventoryManager.use_consumable(selected_id), 120, true))
-	var drop := UITheme.button("Discard 1", func():
+	var needed := InventoryManager.needed_for(selected_id)
+	var confirming := _confirm_discard == selected_id
+	var drop := UITheme.button("Discard anyway?" if confirming else "Discard 1", func():
+		if needed != "" and _confirm_discard != selected_id:
+			_confirm_discard = selected_id
+			_show_detail()
+			return
+		_confirm_discard = ""
 		InventoryManager.remove(selected_id, 1)
-		EventBus.toast.emit("Discarded %s" % it.display_name, "info"), 140)
+		EventBus.toast.emit("Discarded %s" % it.display_name, "info"), 170)
 	drop.disabled = it.category == ItemData.Category.DEVICE
 	drop.tooltip_text = "Devices can't be discarded." if drop.disabled else ""
 	actions.add_child(drop)
+	if needed != "" and not drop.disabled:
+		detail.add_child(UITheme.label("Needed for %s. Store spare parts at the workshop instead of discarding them." % needed, 15, UITheme.WARN if confirming else UITheme.DIM, true))
 
 func _build_missions() -> void:
 	var v := UITheme.vbox(10)

@@ -73,6 +73,7 @@ func _on_line(line: Dictionary, d: DialogueData) -> void:
 	if not choices.is_empty() and _full == "":
 		_show_choices(choices)
 	hint_label.visible = choices.is_empty()
+	hint_label.text = "tap to continue" if Settings.show_touch_controls else "E / Space to continue"
 	if d.over_radio and sp != "player":
 		AudioManager.play_sfx("radio_static", -14.0, 0.2)
 	elif sp == "carrier":
@@ -81,7 +82,8 @@ func _on_line(line: Dictionary, d: DialogueData) -> void:
 func _show_choices(choices: Array) -> void:
 	UITheme.clear(choices_box)
 	for i in choices.size():
-		var b := UITheme.button("> " + String(choices[i]["text"]), func(): DialogueManager.choose(i), 0)
+		var key := "%d  " % (i + 1) if not Settings.show_touch_controls else "> "
+		var b := UITheme.button(key + String(choices[i]["text"]), func(): DialogueManager.choose(i), 0)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		choices_box.add_child(b)
@@ -99,7 +101,16 @@ func _on_input(event: InputEvent) -> void:
 		accept_event()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+	if not visible:
+		return
+	# Number keys pick a reply (1-4).
+	if event is InputEventKey and event.pressed and not event.echo and choices_box.get_child_count() > 0:
+		var n: int = event.physical_keycode - KEY_1
+		if n >= 0 and n < choices_box.get_child_count():
+			get_viewport().set_input_as_handled()
+			DialogueManager.choose(n)
+			return
+	if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		get_viewport().set_input_as_handled()
 		_advance()
 

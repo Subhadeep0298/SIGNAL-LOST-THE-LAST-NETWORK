@@ -2,7 +2,7 @@
 extends GamePanel
 
 func _ready() -> void:
-	setup("Credits", "Signal Lost: The Last Network · vertical slice v0.1")
+	setup("Credits", "Signal Lost: The Last Network · vertical slice v0.2")
 	var v := UITheme.vbox(10)
 	content.add_child(UITheme.scroll(v))
 	for line in [

@@ -12,13 +12,16 @@ Milestone 1: vertical slice (Chapter 1, "The Silence"). Android-first, Godot 4.6
 
 | Action | Touch | Keyboard |
 |---|---|---|
-| Move | left virtual joystick | WASD / arrows |
+| Move | touch anywhere in the lower left and drag (floating joystick) | WASD / arrows |
 | Run | RUN button (toggle) | Shift |
-| Interact | context button bottom right | E / Space |
-| Backpack, missions, journal | Bag | I / Tab |
-| City map / network console | Map | M |
+| Interact, continue dialogue | context button bottom right | E / Space |
+| Pick a dialogue reply | tap the reply | 1 to 4 |
+| Backpack, missions, journal | Bag | I / Tab (press again to close) |
+| City map / network console | Map | M (press again to close) |
 | Workshop menu | Workshop | (button) |
 | Pause, settings, save/load | II | Esc / P |
+
+The pause menu really pauses: the clock, hunger, thirst and weather stop until you resume. An orange arrow at the screen edge points to the current objective when it is off screen.
 
 ## Chapter 1 walkthrough (what the slice contains)
 
@@ -90,7 +93,7 @@ docs/                         technical documentation and screenshots
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-81 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, and save/reload of the finished chapter.
+97 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and regression checks for the 0.2 fixes (pause, build costs, mission chaining, discard protection, objective compass).
 
 Screenshots (needs a display or xvfb):
 ```

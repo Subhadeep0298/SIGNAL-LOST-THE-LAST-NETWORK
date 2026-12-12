@@ -7,6 +7,7 @@ var list: VBoxContainer
 var name_edit: LineEdit
 var mode := "load"
 var confirm_slot := ""
+var confirm_delete := ""
 
 func _ready() -> void:
 	mode = args.get("mode", "load")
@@ -63,14 +64,25 @@ func _refresh() -> void:
 		b.disabled = not enabled
 		h.add_child(b)
 		if not empty and slot != "auto" and mode != "save":
-			h.add_child(UITheme.button("Delete", func():
-				SaveManager.delete_slot(slot)
-				_refresh(), 110))
+			# Two taps to delete: a save is hours of play.
+			var del := UITheme.button("Sure? Delete" if confirm_delete == slot else "Delete", func():
+				if confirm_delete != slot:
+					confirm_delete = slot
+					confirm_slot = ""
+				else:
+					SaveManager.delete_slot(slot)
+					confirm_delete = ""
+					AudioManager.play_sfx("power_off", -8.0)
+				_refresh(), 140)
+			if confirm_delete == slot:
+				del.add_theme_color_override("font_color", UITheme.BAD)
+			h.add_child(del)
 		list.add_child(card)
 
 func _choose(slot: String, empty: bool) -> void:
 	if not empty and mode != "load" and confirm_slot != slot:
 		confirm_slot = slot
+		confirm_delete = ""
 		_refresh()
 		return
 	var nm := name_edit.text.strip_edges() if name_edit else ""

@@ -18,13 +18,28 @@ var comm_chip: Label
 var weather_chip: Label
 var toast_box: VBoxContainer
 var touch_layer: Control
+var compass: ObjectiveCompass
+var save_label: Label
 var _refresh_t := 0.0
+var _t := 0.0
+## Low-stat warnings already shown (cleared again once the stat recovers).
+var _warned: Dictionary = {}
+
+const LOW_STAT_WARNINGS := [
+	["food", 25.0, "You're getting hungry. Eat something from your bag (I)."],
+	["food", 8.0, "Starving! Your health will start dropping. Eat now."],
+	["water", 25.0, "You're thirsty. Drink some water from your bag (I)."],
+	["water", 8.0, "Dehydrated! Your health will start dropping. Drink now."],
+	["health", 30.0, "Health is low. Eat, drink and rest at the cot to recover."],
+]
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _ready() -> void:
+	compass = ObjectiveCompass.new()
+	add_child(compass)
 	_build_vitals()
 	_build_objective()
 	_build_shortcuts()
@@ -82,6 +97,10 @@ func _build_vitals() -> void:
 	chips.add_child(power_chip)
 	comm_chip = UITheme.label("", 14, UITheme.DIM)
 	chips.add_child(comm_chip)
+	# Saves show as a quiet indicator instead of a toast in the middle of the screen.
+	save_label = UITheme.label("", 13, UITheme.DIM)
+	save_label.modulate.a = 0.0
+	v.add_child(save_label)
 
 func _build_objective() -> void:
 	var p := UITheme.card(Color(0.03, 0.05, 0.1, 0.8), Color(1.0, 0.62, 0.22, 0.45), 12)
@@ -119,7 +138,9 @@ func _build_touch() -> void:
 	add_child(touch_layer)
 	joystick = VirtualJoystick.new()
 	touch_layer.add_child(joystick)
-	place(joystick, Vector2(0, 1), Vector2(30, -250), Vector2(220, 220))
+	# The joystick zone is the lower-left of the screen: touch anywhere in it
+	# and the stick centres under your thumb.
+	place(joystick, Vector2(0, 1), Vector2(0, -360), Vector2(460, 360))
 	joystick.moved.connect(func(v): if player: player.joystick_vector = v)
 	run_btn = Button.new()
 	run_btn.text = "RUN"
@@ -177,14 +198,24 @@ func _refresh_objective() -> void:
 	tw.tween_property(objective_text, "modulate", Color.WHITE, 0.8)
 
 func show_toast(text: String, kind := "info") -> void:
-	var colors := {"warning": UITheme.WARN, "mission": UITheme.ORANGE, "item": UITheme.GOOD, "research": UITheme.CYAN, "save": UITheme.DIM, "levelup": UITheme.YELLOW, "journal": UITheme.CYAN}
+	if kind == "save" and not text.begins_with("Welcome"):
+		_show_saved(text)
+		return
+	# Don't stack the same message while it is still on screen.
+	for t in toast_box.get_children():
+		if t.get_meta("text", "") == text and not t.is_queued_for_deletion():
+			return
+	var colors := {"warning": UITheme.WARN, "mission": UITheme.ORANGE, "item": UITheme.GOOD, "research": UITheme.CYAN, "save": UITheme.DIM, "levelup": UITheme.YELLOW, "journal": UITheme.CYAN, "objective": UITheme.GOOD, "danger": UITheme.BAD}
 	var c: Color = colors.get(kind, UITheme.TEXT)
 	var p := UITheme.card(Color(0.03, 0.05, 0.1, 0.88), Color(c.r, c.g, c.b, 0.6), 10)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := UITheme.label(text, 17, c, true)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(l)
+	p.set_meta("text", text)
 	toast_box.add_child(p)
+	if kind == "danger":
+		AudioManager.play_sfx("beep_err", -8.0)
 	if toast_box.get_child_count() > 4:
 		toast_box.get_child(0).queue_free()
 	p.modulate.a = 0.0
@@ -194,11 +225,37 @@ func show_toast(text: String, kind := "info") -> void:
 	tw.tween_property(p, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(p.queue_free)
 
+func _show_saved(text: String) -> void:
+	save_label.text = "SAVED  ·  " + text.replace("Game saved", "").replace("(", "").replace(")", "").strip_edges()
+	var tw := save_label.create_tween()
+	tw.tween_property(save_label, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(2.0)
+	tw.tween_property(save_label, "modulate:a", 0.0, 0.8)
+
+func _check_low_stats() -> void:
+	for w in LOW_STAT_WARNINGS:
+		var key := "%s_%d" % [w[0], int(w[1])]
+		var val: float = GameState.get(w[0])
+		if val <= w[1] and not _warned.get(key, false):
+			_warned[key] = true
+			show_toast(w[2], "danger" if w[1] < 20.0 or w[0] == "health" else "warning")
+		elif val > w[1] + 8.0:
+			_warned[key] = false
+
 func _process(delta: float) -> void:
+	_t += delta
+	# Low vitals pulse so they are noticed without reading numbers.
+	for stat in ["health", "food", "water"]:
+		var b: ProgressBar = bars[stat]
+		var low: bool = GameState.get(stat) <= (30.0 if stat == "health" else 25.0)
+		b.modulate = Color(1, 1, 1, 0.55 + 0.45 * absf(sin(_t * 4.0))) if low else Color.WHITE
 	_refresh_t -= delta
 	if _refresh_t > 0.0:
 		return
 	_refresh_t = 0.25
+	compass.player = player
+	if GameState.in_game and not get_tree().paused:
+		_check_low_stats()
 	interact_btn.visible = not DialogueManager.is_active()
 	bars["health"].value = GameState.health
 	bars["energy"].value = GameState.energy

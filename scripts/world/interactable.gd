@@ -31,6 +31,9 @@ func _ready() -> void:
 	marker.visible = false
 	add_child(marker)
 
+func is_marked() -> bool:
+	return _marker_on
+
 func set_marker(on: bool) -> void:
 	_marker_on = on
 	marker.visible = on

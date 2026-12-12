@@ -844,7 +844,7 @@ func _on_weather(state: String) -> void:
 		rain.emitting = p["rain"] > 0.0
 		rain.speed_scale = 0.8 + p["rain"] * 0.4
 	env.fog_density = [0.008, 0.012, 0.014][Settings.graphics_quality] * (1.0 + p["rain"] * 0.6)
-	AudioManager.set_ambient({"rain_loop": p["rain"] * 0.9, "wind_loop": 0.25 + p["rain"] * 0.5})
+	# Rain and wind levels are set by the game controller (muffled indoors).
 
 func _process(delta: float) -> void:
 	# Lightning during storms

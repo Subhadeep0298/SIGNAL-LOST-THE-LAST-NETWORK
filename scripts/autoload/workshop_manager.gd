@@ -19,13 +19,20 @@ func has_installed(slot: String) -> bool:
 
 ## Called by the bench after a successful test.
 func complete_build(bp: BlueprintData, used: Dictionary) -> bool:
-	# Verify and consume components (bag first, then storage).
-	if not InventoryManager.has_all(used):
-		EventBus.toast.emit("Missing components to finish the build.", "warning")
+	# Verify and consume components plus extra materials (bag first, then storage).
+	# Both are checked together: the Yagi's mechanical parts used to be skipped
+	# silently when missing, so the antenna could be built for free.
+	var cost := used.duplicate()
+	for k in bp.extra_cost.keys():
+		cost[k] = int(cost.get(k, 0)) + int(bp.extra_cost[k])
+	if not InventoryManager.has_all(cost):
+		var missing: Array = []
+		for k in cost.keys():
+			if InventoryManager.total_count(k) < int(cost[k]):
+				missing.append("%s (%d/%d)" % [Data.item_name(k), InventoryManager.total_count(k), int(cost[k])])
+		EventBus.toast.emit("Missing materials to finish the build: " + ", ".join(missing), "warning")
 		return false
-	InventoryManager.consume_all(used)
-	if not bp.extra_cost.is_empty():
-		InventoryManager.consume_all(bp.extra_cost)
+	InventoryManager.consume_all(cost)
 	devices_built[bp.id] = built_count(bp.id) + 1
 	assemblies.erase(bp.id)
 	var added := InventoryManager.add(bp.output_item, 1, false)
