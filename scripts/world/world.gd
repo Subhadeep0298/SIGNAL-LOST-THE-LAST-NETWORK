@@ -52,12 +52,16 @@ func _ready() -> void:
 	EventBus.power_changed.connect(_refresh_power)
 	EventBus.flag_set.connect(func(_f): _refresh_flags())
 	EventBus.weather_changed.connect(_on_weather)
-	EventBus.game_loaded.connect(func(): _refresh_power(); _refresh_flags())
+	EventBus.game_loaded.connect(func(): _refresh_power(); _refresh_flags(); refresh_npcs())
+	EventBus.npcs_changed.connect(refresh_npcs)
+	EventBus.flag_set.connect(func(_f): refresh_npcs())
+	EventBus.objective_changed.connect(refresh_npcs)
 	Settings.changed.connect(apply_quality)
 	apply_quality()
 	_refresh_power()
 	_refresh_flags()
 	_on_weather(ResourceManager.weather)
+	refresh_npcs()
 
 # ---------------------------------------------------------------- helpers
 
@@ -1001,6 +1005,39 @@ func _refresh_flags() -> void:
 		_yagi_node.rotation.y = -deg_to_rad(float(NetworkManager.tower_config.get("bearing_deg", 0.0)))
 		_yagi_node.position.y = float(NetworkManager.tower_config.get("height", 15.0)) * 0.92 + 0.3
 
+# ---------------------------------------------------------------- survivors
+var npcs: Dictionary = {} # id -> Npc
+var _npc_check_t := 2.0
+
+## Spawn, move or remove survivors so the street and workshop match who is
+## around: appearance conditions, recruitment (they move to the workshop).
+func refresh_npcs() -> void:
+	if not is_inside_tree():
+		return
+	var changed := false
+	for id in NpcManager.survivors():
+		var area := NpcManager.area_of(id)
+		var want := area == "street" or area == "workshop"
+		var pos := NpcManager.position_of(id)
+		var have: Npc = npcs.get(id)
+		if have and (not want or have.position.distance_to(pos) > 0.5):
+			interactables.erase("npc_" + id)
+			have.queue_free()
+			npcs.erase(id)
+			have = null
+			changed = true
+		if want and have == null:
+			var c: CharacterData = Data.character(id)
+			var n := Npc.new()
+			n.setup(id, c.facing if not NpcManager.is_recruited(id) else PI)
+			n.position = pos
+			add_child(n)
+			npcs[id] = n
+			interactables["npc_" + id] = n.interactable
+			changed = true
+	if changed:
+		refresh_markers()
+
 func refresh_markers() -> void:
 	var targets := QuestManager.marker_targets()
 	for id in interactables.keys():
@@ -1040,9 +1077,14 @@ func _process(delta: float) -> void:
 		if _lightning_t <= 0.0:
 			_lightning_t = randf_range(6.0, 16.0)
 			_flash()
-	# Sparks from the fallen line
+	# Survivors who appear on a condition we have no signal for (a build).
+	_npc_check_t -= delta
+	if _npc_check_t <= 0.0:
+		_npc_check_t = 2.0
+		refresh_npcs()
+	# Sparks from the fallen line, until Tomas repairs it.
 	_spark_t -= delta
-	if _spark_t <= 0.0:
+	if _spark_t <= 0.0 and not GameState.has_flag("power_line_repaired"):
 		_spark_t = randf_range(2.5, 7.0)
 		_spark.restart()
 		_spark.emitting = true

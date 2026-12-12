@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_h8e7i"]
+
+[resource]
+script = ExtResource("1_h8e7i")
+id = "sam_intro"
+lines = [{
+"speaker": "sam",
+"text": "Station on 98.6, this is 5N-SAM, portable. I think I found you."
+}, {
+"speaker": "player",
+"text": "You walked here? Across the city?"
+}, {
+"speaker": "sam",
+"text": "Two days. I heard your carrier come up, clean as a bell, and thought: that's an operator who knows what they're doing."
+}, {
+"choices": [{
+"reply": "Twenty years on the air. I'd like to be useful again.",
+"text": "Welcome. We could use an experienced operator.",
+"trust": 10
+}, {
+"reply": "Fair question. Check my log. Every contact, every frequency, since the blackout.",
+"text": "How do I know I can trust you?",
+"trust": 2
+}],
+"speaker": "sam",
+"text": ""
+}, {
+"journal": {
+"body": "An amateur radio operator who walked across the city to find my station. His log shows the 104.3 carrier at identical strength from four places.",
+"id": "people_sam",
+"kind": "clue",
+"title": "Sam Achebe, 5N-SAM"
+},
+"speaker": "sam",
+"text": "I've logged the 104.3 carrier from four different places. Same strength in every one. It shouldn't be possible."
+}]

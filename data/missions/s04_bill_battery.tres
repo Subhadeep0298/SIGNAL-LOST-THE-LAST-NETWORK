@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_fp286"]
+
+[resource]
+script = ExtResource("1_fp286")
+id = "s04_bill_battery"
+title = "Batteries for Bill"
+description = "Bill's pocket radio needs a 9 V battery."
+objectives = [{
+"count": 1,
+"id": "battery",
+"markers": ["npc_bill"],
+"target": "bill_radio_working",
+"text": "Bring Bill a 9 V battery (bus stop)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"communication": 20
+}
+}
+is_side = true
+giver = "bill"

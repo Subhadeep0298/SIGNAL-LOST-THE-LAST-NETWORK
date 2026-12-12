@@ -35,6 +35,18 @@ The pause menu really pauses: the clock, hunger, thirst and weather stop until y
 
 Side missions: Supplies (survival loop) and Recordings (story notes).
 
+## Survivors (0.4)
+
+Five survivors live on your street, each with a personality, background, skills, barks and branching conversations that remember what you said:
+
+- Ravi Menon, trader (at the burn barrel): barter with credit, prices improve with trust, and a job hunting chips for Harbor.
+- Bill Okoye, retired bus driver (bus stop): bring a 9 V battery for his radio and learn where the shelters are.
+- Tomas Varga, mechanic (arrives when the workshop has power): rebuild his tool kit, recruit him, and he repairs the fallen power line so the street feeds 45 W into your battery day and night.
+- Asha Rao, engineering student (arrives after your first build): recruit her once you know semiconductors; builds give 25% more XP and she strips circuit board scrap into parts.
+- Sam Achebe, radio operator (arrives after Chapter 1): recruit him for +1.5 dB receiver sensitivity.
+
+Recruits move into the workshop. The People tab in the Field Kit shows everyone you've met, how they feel about you, what it takes to recruit them, and lets you give one gift a day.
+
 ## Systems
 
 - Signal simulator (`scripts/autoload/signal_simulator.gd`): log-distance path loss with a terrain-dependent exponent, knife-edge obstacle loss along the path (buildings, Kestrel Ridge), weather fade, interference zones, thermal noise floor, antenna gain and directional pattern, Pr = Pt + Gt + Gr - PL, SNR quality bands. The numbers are tuned so the omni antenna fails and only an aimed Yagi at 25 m closes the Harbor link.
@@ -94,7 +106,7 @@ docs/                         technical documentation and screenshots
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-102 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and regression checks for the 0.2 fixes (pause, build costs, mission chaining, discard protection, objective compass) and the 0.3 visuals (procedural surfaces, wet streets, quality settings).
+166 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and regression checks for the 0.2 fixes (pause, build costs, mission chaining, discard protection, objective compass) the 0.3 visuals (procedural surfaces, wet streets, quality settings), and the 0.4 survivors (dialogue branches and locked choices, side missions, recruiting and its effects, trading, gifts, saves and older saves, survivors in the world).
 
 Screenshots (needs a display or xvfb):
 ```

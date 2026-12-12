@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_c5fi2"]
+
+[resource]
+script = ExtResource("1_c5fi2")
+id = "bill_talk"
+lines = [{
+"goto": "hub",
+"if": {
+"not_flag": "bill_radio_working"
+},
+"speaker": "bill",
+"text": "Still here. Still waiting."
+}, {
+"speaker": "bill",
+"text": "Listening to the beacon. Same message every four minutes. It's company."
+}, {
+"choices": [{
+"goto": "city",
+"reply": "What do you want to know?",
+"text": "Tell me about the city."
+}, {
+"flag": "promised_bill",
+"goto": "hub",
+"if": {
+"flag": "bill_radio_working",
+"not_flag": "promised_bill"
+},
+"reply": "Leila Okoye. Short, loud, always laughing. Tell her the old man is fine.",
+"text": "If I can reach the hospital, I'll look for Leila.",
+"trust": 10
+}, {
+"end": true,
+"reply": "You too. Mind the puddles.",
+"text": "Take care, Bill."
+}],
+"label": "hub",
+"speaker": "bill",
+"text": ""
+}, {
+"label": "city"
+}, {
+"speaker": "bill",
+"text": "The 14 ran from here past the electronics market, over the bridge to the hospital, then up the hill to the university."
+}, {
+"goto": "hub",
+"journal": {
+"body": "Bill's old route: the electronics market, the bridge, the hospital, the university on the hill. The substation by the railway fed this side of town.",
+"id": "clue_bus_route",
+"kind": "note",
+"title": "Bus route 14"
+},
+"speaker": "bill",
+"text": "The substation by the railway fed this whole side of town. When it blew, everything went dark at once."
+}]

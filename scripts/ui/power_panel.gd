@@ -84,7 +84,10 @@ func _refresh_readouts() -> void:
 	bat_bar.add_theme_stylebox_override("fill", UITheme.sb(col, Color(0, 0, 0, 0), 6, 0, 0))
 	solar_label.text = "Solar input: %d W  (%s, daylight %d%%)" % [int(ResourceManager.solar_watts()), ResourceManager.weather_params()["label"], int(ResourceManager.daylight() * 100)] if ResourceManager.solar_connected else "Solar input: DISCONNECTED"
 	load_label.text = "Load: %d W" % int(ResourceManager.load_watts()) if ResourceManager.main_breaker else "Load: 0 W (breaker open)"
-	var net := ResourceManager.solar_watts() - ResourceManager.load_watts()
+	var feed := NpcManager.street_feed_watts()
+	if feed > 0.0:
+		solar_label.text += "   ·   Street feed: %d W" % int(feed)
+	var net := ResourceManager.solar_watts() + feed - ResourceManager.load_watts()
 	net_label.text = ("Charging +%d W" % int(net)) if net >= 0 else ("Draining %d W  ·  about %d min left" % [int(-net), int(ResourceManager.battery_wh / maxf(-net, 1.0) * 60.0 * 2.0 / 60.0)])
 	net_label.add_theme_color_override("font_color", UITheme.GOOD if net >= 0 else UITheme.WARN)
 

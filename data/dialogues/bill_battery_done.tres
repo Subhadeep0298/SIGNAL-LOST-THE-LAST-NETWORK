@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_thiiu"]
+
+[resource]
+script = ExtResource("1_thiiu")
+id = "bill_battery_done"
+lines = [{
+"speaker": "player",
+"text": "Here. A nine-volt battery for your radio."
+}, {
+"actions": ["take:battery_9v:1", "flag:bill_radio_working", "trust:bill:15"],
+"sfx": "radio_static",
+"speaker": "bill",
+"text": "Bless you."
+}, {
+"speaker": "radio",
+"text": "...this is the city emergency broadcast system. Remain indoors. Boil water. Shelters at the hospital and the university..."
+}, {
+"journal": {
+"body": "Bill's radio picked up the looping emergency broadcast: shelters were set up at the hospital and the university. His daughter Leila is a nurse at the hospital.",
+"id": "clue_hospital",
+"kind": "clue",
+"title": "The hospital was a shelter"
+},
+"speaker": "bill",
+"text": "The hospital is a shelter! Then Leila might still be there."
+}, {
+"actions": ["give:first_aid:1"],
+"speaker": "bill",
+"text": "Take this. I kept it for an emergency, and you're the closest thing to one I've met."
+}]

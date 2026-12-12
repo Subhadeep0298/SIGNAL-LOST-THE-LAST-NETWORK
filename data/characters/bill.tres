@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_sw37v"]
+
+[resource]
+script = ExtResource("1_sw37v")
+id = "bill"
+display_name = "Bill Okoye"
+role = "Retired bus driver"
+color = Color(0.7, 0.85, 1, 1)
+category = "survivor"
+personality = "Patient and funny. Stubborn about his routines."
+background = "Drove the number 14 bus for thirty-one years. He still waits at the stop every morning, because his daughter Leila, a nurse, used to take that bus home from the hospital."
+skills = {
+"City knowledge": 5,
+"Driving": 5,
+"Patience": 4
+}
+home = "street"
+spot = Vector3(-15.4, 0, -10.4)
+facing = -1.2
+talks = [{
+"dialogue": "bill_intro",
+"if": {
+"not_flag": "dlg_bill_intro"
+}
+}, {
+"dialogue": "bill_battery_done",
+"if": {
+"item": ["battery_9v", 1],
+"mission_active": "s04_bill_battery"
+}
+}, {
+"dialogue": "bill_talk"
+}]
+barks = [{
+"text": "Number 14 is running late. Nine days late."
+}, {
+"if": {
+"flag": "bill_radio_working"
+},
+"text": "Still looping, that beacon. Nice to hear a voice, even a recorded one."
+}, {
+"if": {
+"flag": "chapter1_complete"
+},
+"text": "They say you reached the Harbor. Leila might hear about it."
+}]
+likes = ["canned_food", "energy_bar", "first_aid"]
+look = {
+"extra": "cane",
+"hat": "cap",
+"hat_color": Color(0.18, 0.22, 0.35, 1),
+"height": 0.95,
+"jacket": Color(0.2, 0.3, 0.45, 1),
+"pants": Color(0.3, 0.3, 0.32, 1),
+"scarf": Color(0.7, 0.2, 0.15, 1),
+"skin": Color(0.36, 0.24, 0.17, 1)
+}

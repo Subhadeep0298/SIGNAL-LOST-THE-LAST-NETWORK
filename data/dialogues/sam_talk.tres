@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_dtg0m"]
+
+[resource]
+script = ExtResource("1_dtg0m")
+id = "sam_talk"
+lines = [{
+"speaker": "sam",
+"text": "5N-SAM, listening."
+}, {
+"choices": [{
+"goto": "join",
+"if": {
+"trust": ["sam", 20]
+},
+"show_locked": true,
+"text": "Join the station. Keep watch on the band with me."
+}, {
+"goto": "answer",
+"if": {
+"undecided": "answer_carrier"
+},
+"reply": "Good question.",
+"text": "Should we answer the carrier?"
+}, {
+"end": true,
+"reply": "Seventy-three. Best regards.",
+"text": "Seventy-three, Sam."
+}],
+"label": "hub",
+"speaker": "sam",
+"text": ""
+}, {
+"label": "answer"
+}, {
+"speaker": "sam",
+"text": "Transmitting back tells whoever runs it exactly where we are. Not answering means we never learn who they are."
+}, {
+"choices": [{
+"actions": ["decision:answer_carrier:wait"],
+"goto": "hub",
+"reply": "Agreed. Listen, log, learn.",
+"text": "We listen first. Nobody transmits on 104.3 yet.",
+"trust": 5
+}, {
+"actions": ["decision:answer_carrier:answer"],
+"goto": "hub",
+"reply": "Then let's be ready.",
+"text": "When we're ready, we answer.",
+"trust": 5
+}],
+"speaker": "sam",
+"text": ""
+}, {
+"label": "join"
+}, {
+"actions": ["recruit:sam"],
+"speaker": "sam",
+"text": "I'd be honoured. I'll set up my log by the comm lab."
+}, {
+"end": true,
+"speaker": "sam",
+"text": "I'll keep a watch on every frequency. You'll hear things you'd have missed."
+}]

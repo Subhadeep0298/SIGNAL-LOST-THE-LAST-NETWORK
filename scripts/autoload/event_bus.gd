@@ -27,3 +27,5 @@ signal interact_target_changed(target: Node)
 signal game_loaded
 signal chapter_completed(chapter: int)
 signal cosmetics_changed
+signal npcs_changed
+signal npc_recruited(npc_id: String)

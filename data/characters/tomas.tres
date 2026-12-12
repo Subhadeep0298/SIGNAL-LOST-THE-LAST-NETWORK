@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_22mue"]
+
+[resource]
+script = ExtResource("1_22mue")
+id = "tomas"
+display_name = "Tomas Varga"
+role = "Bus depot mechanic"
+color = Color(0.95, 0.6, 0.3, 1)
+category = "mechanic"
+personality = "Gruff and practical. Hates waste, loves a good tool."
+background = "Kept the city's buses running for fifteen years. A fire took his garage on day four. He followed the sound of your inverter humming."
+skills = {
+"Electrical": 3,
+"Mechanics": 5,
+"Welding": 4
+}
+home = "street"
+spot = Vector3(-7.4, 0, -22.6)
+facing = 0.6
+appear_if = {
+"flag": "workshop_powered"
+}
+talks = [{
+"dialogue": "tomas_intro",
+"if": {
+"not_flag": "dlg_tomas_intro"
+}
+}, {
+"dialogue": "tomas_crew",
+"if": {
+"recruited": "tomas"
+}
+}, {
+"dialogue": "tomas_talk"
+}]
+barks = [{
+"if": {
+"not_recruited": "tomas"
+},
+"text": "This van's alternator is still good. Shame about everything else."
+}, {
+"if": {
+"not_flag": "power_line_repaired",
+"recruited": "tomas"
+},
+"text": "That fallen line on the corner. I could make it carry current again."
+}, {
+"if": {
+"flag": "power_line_repaired"
+},
+"text": "Hear that? Current in the street again."
+}]
+recruitable = true
+recruit_if = {
+"mission_done": "s05_tomas_tools",
+"trust": ["tomas", 25]
+}
+perk = "infrastructure_repair"
+work_spot = Vector3(2.6, 0, 2.8)
+likes = ["mechanical_parts", "toolkit", "fuel_can"]
+look = {
+"extra": "vest",
+"hat": "cap",
+"hat_color": Color(0.6, 0.15, 0.1, 1),
+"height": 1.06,
+"jacket": Color(0.18, 0.25, 0.38, 1),
+"pants": Color(0.18, 0.25, 0.38, 1),
+"scarf": Color(0.2, 0.2, 0.2, 1),
+"skin": Color(0.82, 0.66, 0.54, 1)
+}

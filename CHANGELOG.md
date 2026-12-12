@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0: Survivors (2026-12-12)
+
+The first milestone of the big expansion. Chapter 1 plays exactly as before; everything here is added around it.
+
+- Five survivors on your street: Ravi (trader), Bill (retired bus driver), Tomas (mechanic), Asha (engineering student) and Sam (radio operator). Each has a look of their own, personality, background, skills, a name tag, short lines when you walk past, and turns to face you.
+- Branching dialogue: conversation hubs you can come back to, choices that appear only when they make sense, locked choices that say what they need, trust that changes with what you say, story decisions that are remembered, and dialogue actions (give, take, start a job, recruit, open a screen).
+- Three side jobs given in conversation: chips for Ravi, a battery for Bill's radio (which reveals the hospital shelter), and a tool kit for Tomas.
+- Recruiting with real effects: Tomas repairs the fallen power line (+45 W into the battery day and night, the sparks stop), Asha gives +25% build XP and salvages scrap boards into parts, Sam adds 1.5 dB of receiver sensitivity. Recruits move into the workshop.
+- Trading with Ravi: sell what you don't need for credit, buy from stock that refreshes daily; prices drop as he trusts you.
+- People tab in the Field Kit: everyone you've met, their relationship, skills, recruit requirements, and one gift a day (liked gifts count more).
+- Saves are now version 3. Older saves load with nobody recruited.
+- 64 new checks (166 in total).
+
 ## 0.3.0: Premium look (2026-12-12)
 
 Everything new is generated in code or is an open-licensed font, so the game files grow by under 1 MB (the exported game data is about 2.2 MB; an Android install is roughly 30 to 45 MB with the engine).

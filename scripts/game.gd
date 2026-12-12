@@ -188,7 +188,9 @@ func _interact() -> void:
 		"tower":
 			_tower()
 		_:
-			if LootTables.CONTAINERS.has(t.id):
+			if t.id.begins_with("npc_"):
+				NpcManager.talk(t.id.substr(4))
+			elif LootTables.CONTAINERS.has(t.id):
 				_open_container(t.id)
 
 func _read_note(note_id: String) -> void:
@@ -267,7 +269,7 @@ func _rest() -> void:
 	await ui.fade_to(1.0, 0.6).finished
 	ResourceManager.pass_time(180.0)
 	GameState.energy = 100.0
-	GameState.health = minf(GameState.health + 25.0, 100.0)
+	GameState.health = 100.0 if NpcManager.has_perk("field_medic") else minf(GameState.health + 25.0, 100.0)
 	GameState.food = maxf(GameState.food - 6.0, 0.0)
 	GameState.water = maxf(GameState.water - 9.0, 0.0)
 	EventBus.stats_changed.emit()
@@ -303,6 +305,9 @@ func _pass_out() -> void:
 
 func _on_dialogue_finished(id: String) -> void:
 	_update_audio(true)
+	var pending := NpcManager.take_pending_panel()
+	if not pending.is_empty():
+		ui.open_panel.call_deferred(String(pending["panel"]), {"npc": String(pending.get("arg", ""))})
 	if id == "harbor_contact":
 		AudioManager.play_music("music_story")
 		var card := ui.show_chapter_card("THE SILENCE IS BROKEN", "CHAPTER 1 COMPLETE",

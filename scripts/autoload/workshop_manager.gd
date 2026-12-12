@@ -39,7 +39,7 @@ func complete_build(bp: BlueprintData, used: Dictionary) -> bool:
 	if added == 0:
 		InventoryManager.add_to_storage(bp.output_item, 1)
 		EventBus.toast.emit("%s placed in workshop storage (backpack full)." % Data.item_name(bp.output_item), "item")
-	GameState.add_xp("engineering", bp.xp_reward)
+	GameState.add_xp("engineering", int(round(bp.xp_reward * NpcManager.build_xp_mult())))
 	GameState.set_flag("built_" + bp.id)
 	EventBus.device_built.emit(bp.id)
 	return true

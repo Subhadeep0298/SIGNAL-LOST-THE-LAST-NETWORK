@@ -69,6 +69,7 @@ func comm_skill_bonus() -> float:
 	var bonus := 0.5 * (GameState.skill_level("communication") - 1)
 	if ResearchManager.is_researched("semiconductor_tech"):
 		bonus += 1.0
+	bonus += NpcManager.receiver_bonus_db()
 	return bonus
 
 func tower_antenna() -> Dictionary:

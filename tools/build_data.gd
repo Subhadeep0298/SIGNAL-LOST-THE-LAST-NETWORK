@@ -10,9 +10,12 @@ func _init() -> void:
 	_blueprints()
 	_techs()
 	_characters()
+	_survivors()
 	_locations()
 	_dialogues()
+	_survivor_dialogues()
 	_missions()
+	_survivor_missions()
 	print("Data generated.")
 	quit()
 
@@ -388,3 +391,383 @@ func _missions() -> void:
 		O("n2", "Find the tower maintenance log", "flag", "note_tower", ["tower_cabinet"]),
 		O("n3", "Find the store owner's note", "flag", "note_store", ["store_counter"]),
 	], [], "", "", {"xp": {"exploration": 50}, "items": {"semiconductor_salvage": 2}}, true)
+
+# ======================================================================
+# Survivors (v0.4, Milestone 1)
+# ======================================================================
+
+func _npc(d: Dictionary) -> void:
+	var c := CharacterData.new()
+	c.id = d["id"]
+	c.display_name = d["name"]
+	c.role = d["role"]
+	c.color = d["color"]
+	c.bio = d.get("bio", "")
+	c.callsign = d.get("callsign", "")
+	c.category = d["category"]
+	c.personality = d["personality"]
+	c.background = d["background"]
+	c.skills = d.get("skills", {})
+	c.home = d.get("home", "street")
+	c.spot = d.get("spot", Vector3.ZERO)
+	c.facing = d.get("facing", 0.0)
+	c.appear_if = d.get("appear_if", {})
+	c.talks = d.get("talks", [])
+	c.barks = d.get("barks", [])
+	c.recruitable = d.get("recruitable", false)
+	c.recruit_if = d.get("recruit_if", {})
+	c.perk = d.get("perk", "")
+	c.work_spot = d.get("work_spot", Vector3.ZERO)
+	c.likes = d.get("likes", [])
+	c.stock = d.get("stock", {})
+	c.look = d.get("look", {})
+	_save(c, "characters", c.id)
+
+func _survivors() -> void:
+	_npc({
+		"id": "ravi", "name": "Ravi Menon", "role": "Trader, owner of the electronics store",
+		"color": Color(1.0, 0.78, 0.35), "category": "trader",
+		"personality": "Shrewd and warm. Talks in prices, remembers every favour.",
+		"background": "Ran the electronics store across the street for twenty years. On day two he drove the shop's generators to Harbor. Every few days he walks back to salvage stock and trade with whoever is still around.",
+		"bio": "The 'R.' who left the note on the till.",
+		"skills": {"Trading": 5, "Scavenging": 3, "Electronics": 2},
+		"spot": Vector3(-2.2, 0, -13.7), "facing": 2.3,
+		"talks": [
+			{"if": {"not_flag": "dlg_ravi_intro"}, "dialogue": "ravi_intro"},
+			{"dialogue": "ravi_talk"},
+		],
+		"barks": [
+			{"text": "Warm hands, cold prices. Come and see."},
+			{"if": {"flag": "tower_online"}, "text": "Your tower woke the whole street. Good for business."},
+			{"if": {"not_flag": "workshop_powered"}, "text": "No lights in your workshop yet? Batteries, my friend. Batteries."},
+		],
+		"likes": ["canned_food", "fuel_can", "water_bottle"],
+		"stock": {"canned_food": 2, "water_bottle": 2, "copper_wire": 4, "resistor_220": 3, "capacitor_ceramic": 3,
+			"battery_9v": 1, "coax_cable": 1, "mechanical_parts": 3, "semiconductor_salvage": 2, "aluminum_rod": 2, "relay": 1},
+		"look": {"jacket": Color(0.45, 0.3, 0.2), "pants": Color(0.25, 0.22, 0.2), "skin": Color(0.55, 0.38, 0.27),
+			"scarf": Color(0.8, 0.6, 0.2), "hat": "wide", "hat_color": Color(0.3, 0.24, 0.17), "height": 0.97, "extra": "satchel"},
+	})
+	_npc({
+		"id": "bill", "name": "Bill Okoye", "role": "Retired bus driver",
+		"color": Color(0.7, 0.85, 1.0), "category": "survivor",
+		"personality": "Patient and funny. Stubborn about his routines.",
+		"background": "Drove the number 14 bus for thirty-one years. He still waits at the stop every morning, because his daughter Leila, a nurse, used to take that bus home from the hospital.",
+		"skills": {"City knowledge": 5, "Driving": 5, "Patience": 4},
+		"spot": Vector3(-15.4, 0, -10.4), "facing": -1.2,
+		"talks": [
+			{"if": {"not_flag": "dlg_bill_intro"}, "dialogue": "bill_intro"},
+			{"if": {"mission_active": "s04_bill_battery", "item": ["battery_9v", 1]}, "dialogue": "bill_battery_done"},
+			{"dialogue": "bill_talk"},
+		],
+		"barks": [
+			{"text": "Number 14 is running late. Nine days late."},
+			{"if": {"flag": "bill_radio_working"}, "text": "Still looping, that beacon. Nice to hear a voice, even a recorded one."},
+			{"if": {"flag": "chapter1_complete"}, "text": "They say you reached the Harbor. Leila might hear about it."},
+		],
+		"likes": ["canned_food", "energy_bar", "first_aid"],
+		"look": {"jacket": Color(0.2, 0.3, 0.45), "pants": Color(0.3, 0.3, 0.32), "skin": Color(0.36, 0.24, 0.17),
+			"scarf": Color(0.7, 0.2, 0.15), "hat": "cap", "hat_color": Color(0.18, 0.22, 0.35), "height": 0.95, "extra": "cane"},
+	})
+	_npc({
+		"id": "tomas", "name": "Tomas Varga", "role": "Bus depot mechanic",
+		"color": Color(0.95, 0.6, 0.3), "category": "mechanic",
+		"personality": "Gruff and practical. Hates waste, loves a good tool.",
+		"background": "Kept the city's buses running for fifteen years. A fire took his garage on day four. He followed the sound of your inverter humming.",
+		"skills": {"Mechanics": 5, "Welding": 4, "Electrical": 3},
+		"spot": Vector3(-7.4, 0, -22.6), "facing": 0.6,
+		"appear_if": {"flag": "workshop_powered"},
+		"talks": [
+			{"if": {"not_flag": "dlg_tomas_intro"}, "dialogue": "tomas_intro"},
+			{"if": {"recruited": "tomas"}, "dialogue": "tomas_crew"},
+			{"dialogue": "tomas_talk"},
+		],
+		"barks": [
+			{"if": {"not_recruited": "tomas"}, "text": "This van's alternator is still good. Shame about everything else."},
+			{"if": {"recruited": "tomas", "not_flag": "power_line_repaired"}, "text": "That fallen line on the corner. I could make it carry current again."},
+			{"if": {"flag": "power_line_repaired"}, "text": "Hear that? Current in the street again."},
+		],
+		"recruitable": true,
+		"recruit_if": {"trust": ["tomas", 25], "mission_done": "s05_tomas_tools"},
+		"perk": "infrastructure_repair",
+		"work_spot": Vector3(2.6, 0, 2.8),
+		"likes": ["mechanical_parts", "toolkit", "fuel_can"],
+		"look": {"jacket": Color(0.18, 0.25, 0.38), "pants": Color(0.18, 0.25, 0.38), "skin": Color(0.82, 0.66, 0.54),
+			"scarf": Color(0.2, 0.2, 0.2), "hat": "cap", "hat_color": Color(0.6, 0.15, 0.1), "height": 1.06, "extra": "vest"},
+	})
+	_npc({
+		"id": "asha", "name": "Asha Rao", "role": "Electrical engineering student",
+		"color": Color(0.45, 1.0, 0.8), "category": "engineer",
+		"personality": "Curious, precise and a little reckless. Asks why before how.",
+		"background": "Final-year electrical engineering student at the university. She saw your workshop lights from a rooftop three streets away and came to see who still knew how to solder.",
+		"skills": {"Electronics": 4, "Programming": 4, "RF": 2},
+		"spot": Vector3(2.8, 0, -8.8), "facing": 2.6,
+		"appear_if": {"built": "led_tester"},
+		"talks": [
+			{"if": {"not_flag": "dlg_asha_intro"}, "dialogue": "asha_intro"},
+			{"if": {"recruited": "asha"}, "dialogue": "asha_crew"},
+			{"dialogue": "asha_talk"},
+		],
+		"barks": [
+			{"if": {"not_recruited": "asha"}, "text": "Is that a germanium detector? Old school. I love it."},
+			{"if": {"recruited": "asha"}, "text": "Hand me the scrap boards. There are parts in there."},
+			{"if": {"flag": "heard_carrier"}, "text": "Same strength from every direction. That should be impossible."},
+		],
+		"recruitable": true,
+		"recruit_if": {"trust": ["asha", 30], "researched": "semiconductor_tech"},
+		"perk": "bench_assist",
+		"work_spot": Vector3(-1.4, 0, 2.9),
+		"likes": ["opamp", "microcontroller", "semiconductor_salvage", "energy_bar"],
+		"look": {"jacket": Color(0.15, 0.45, 0.45), "pants": Color(0.2, 0.2, 0.25), "skin": Color(0.6, 0.42, 0.3),
+			"scarf": Color(0.85, 0.75, 0.3), "hat": "none", "height": 0.94, "extra": "goggles"},
+	})
+	_npc({
+		"id": "sam", "name": "Sam Achebe", "role": "Amateur radio operator",
+		"color": Color(0.55, 0.85, 1.0), "category": "radio_operator", "callsign": "5N-SAM",
+		"personality": "Calm and methodical. Speaks in call signs and signal reports.",
+		"background": "Licensed amateur radio operator for twenty years. When your tower came on the air he packed his handheld and walked across the city to find the station.",
+		"skills": {"RF": 5, "Morse": 5, "Antennas": 3},
+		"spot": Vector3(17.0, 0, -28.2), "facing": -2.0,
+		"appear_if": {"flag": "chapter1_complete"},
+		"talks": [
+			{"if": {"not_flag": "dlg_sam_intro"}, "dialogue": "sam_intro"},
+			{"if": {"recruited": "sam"}, "dialogue": "sam_crew"},
+			{"dialogue": "sam_talk"},
+		],
+		"barks": [
+			{"text": "Your tower is putting out a clean signal. Five by nine."},
+			{"if": {"recruited": "sam"}, "text": "I'll keep a log of everything on the band."},
+		],
+		"recruitable": true,
+		"recruit_if": {"trust": ["sam", 20]},
+		"perk": "channel_monitor",
+		"work_spot": Vector3(0.6, 0, 3.4),
+		"likes": ["coax_cable", "rf_connector", "battery_9v"],
+		"look": {"jacket": Color(0.32, 0.36, 0.2), "pants": Color(0.2, 0.2, 0.2), "skin": Color(0.3, 0.2, 0.14),
+			"scarf": Color(0.2, 0.5, 0.7), "hat": "headphones", "height": 1.02, "extra": "satchel"},
+	})
+
+func _survivor_dialogues() -> void:
+	# ---------------- Ravi, trader
+	_dlg("ravi_intro", [
+		L("ravi", "Easy, easy. I'm only warming my hands. You must be the one with the lights."),
+		L("player", "And you are?"),
+		L("ravi", "Ravi Menon. That store with the broken window was mine. Still is, if anyone asks."),
+		L("ravi", "", {"choices": [
+			{"text": "You're 'R.' from the note on the till.", "trust": 6, "reply": "Ha! You read it. I took the generators to Harbor. They needed them more than my stock did."},
+			{"text": "That store saved my life. I took parts from it.", "trust": 3, "reply": "Good. Better they work in your hands than rot on a shelf. Next time, you pay. In trade."},
+		]}),
+		L("ravi", "I come back every few days for salvage. Food, wire, components. Bring me things I can sell at Harbor and I'll give you things you can build with."),
+		L("ravi", "Fair prices. Fairer for friends.", {"journal": {"id": "people_ravi", "title": "Ravi Menon, trader", "body": "The store owner, 'R.' from the note. Trades food, wire and components at the burn barrel on my street. Prices improve as he trusts me.", "kind": "note"}}),
+	])
+	_dlg("ravi_talk", [
+		L("ravi", "My favourite customer. What do you need?", {"if": {"trust": ["ravi", 30]}, "goto": "hub"}),
+		L("ravi", "Back again. What do you need?"),
+		L("ravi", "", {"label": "hub", "choices": [
+			{"text": "Let's trade.", "actions": ["open:trade:ravi"], "end": true, "reply": "Show me what you've got."},
+			{"text": "Need any help?", "if": {"mission_not_started": "s03_ravi_ledger"}, "goto": "ledger_offer", "reply": "Help? Hmm. Maybe."},
+			{"text": "Here are the chips you wanted.", "if": {"mission_active": "s03_ravi_ledger", "item": ["semiconductor_salvage", 3]}, "goto": "ledger_done"},
+			{"text": "What's the word in the city?", "goto": "news", "reply": "Let me think."},
+			{"text": "That signal on 104.3. Is it a message or a weapon?", "if": {"flag": "heard_carrier", "undecided": "signal_view"}, "goto": "signal_q"},
+			{"text": "See you around, Ravi.", "end": true, "reply": "Keep your feet dry."},
+		]}),
+		{"label": "ledger_offer"},
+		L("ravi", "Harbor wants chips. Salvaged semiconductors, any kind. Three of them and I'll owe you, and I always pay my debts."),
+		L("ravi", "", {"choices": [
+			{"text": "Three chips. I'll find them.", "actions": ["start_mission:s03_ravi_ledger"], "trust": 3, "reply": "Rubble piles, dead electronics, scrap boards. They're around.", "goto": "hub"},
+			{"text": "Not right now.", "reply": "The offer stays open.", "goto": "hub"},
+		]}),
+		{"label": "ledger_done"},
+		L("ravi", "Let me see. Good, good, these are still alive.", {"actions": ["take:semiconductor_salvage:3", "flag:ravi_ledger_done", "trust:ravi:15"]}),
+		L("ravi", "As promised: connectors for your antennas, and better prices from now on.", {"goto": "hub"}),
+		{"label": "news"},
+		L("ravi", "Harbor is nervous. Forty-one people and one marine radio. They think nobody else made it.", {"if": {"not_flag": "chapter1_complete"}, "goto": "hub"}),
+		L("ravi", "Since your call reached them, Harbor talks about you like a saint. Don't let it go to your head.", {"if": {"flag": "chapter1_complete"}, "goto": "hub"}),
+		{"label": "signal_q"},
+		L("ravi", "I hear people arguing about it at Harbor. What do you think it is?"),
+		L("ravi", "", {"choices": [
+			{"text": "A message. Someone wants to be found.", "actions": ["decision:signal_view:message"], "reply": "Hopeful. I like that. Most people are scared of it.", "goto": "hub"},
+			{"text": "A weapon, or a warning. It came before the blackout.", "actions": ["decision:signal_view:weapon"], "reply": "Then be careful who you answer, my friend.", "goto": "hub"},
+		]}),
+	])
+	# ---------------- Bill, survivor
+	_dlg("bill_intro", [
+		L("bill", "Morning. Or evening. I've stopped checking."),
+		L("player", "Are you waiting for something?"),
+		L("bill", "The number 14. Thirty-one years I drove it. My daughter Leila took it home from the hospital every night."),
+		L("bill", "", {"choices": [
+			{"text": "Have you heard from her?", "trust": 8, "reply": "Not since the lights went out. The hospital is across the river. Too far for these knees."},
+			{"text": "You shouldn't sit out in the rain.", "trust": 3, "reply": "I've sat in worse. The bus shelter keeps most of it off."},
+		]}),
+		L("bill", "My pocket radio would keep me company, but the battery's flat. Nine volts. You wouldn't have one?", {"actions": ["start_mission:s04_bill_battery"]}),
+	])
+	_dlg("bill_battery_done", [
+		L("player", "Here. A nine-volt battery for your radio."),
+		L("bill", "Bless you.", {"actions": ["take:battery_9v:1", "flag:bill_radio_working", "trust:bill:15"], "sfx": "radio_static"}),
+		L("radio", "...this is the city emergency broadcast system. Remain indoors. Boil water. Shelters at the hospital and the university..."),
+		L("bill", "The hospital is a shelter! Then Leila might still be there.", {"journal": {"id": "clue_hospital", "title": "The hospital was a shelter", "body": "Bill's radio picked up the looping emergency broadcast: shelters were set up at the hospital and the university. His daughter Leila is a nurse at the hospital.", "kind": "clue"}}),
+		L("bill", "Take this. I kept it for an emergency, and you're the closest thing to one I've met.", {"actions": ["give:first_aid:1"]}),
+	])
+	_dlg("bill_talk", [
+		L("bill", "Still here. Still waiting.", {"if": {"not_flag": "bill_radio_working"}, "goto": "hub"}),
+		L("bill", "Listening to the beacon. Same message every four minutes. It's company."),
+		L("bill", "", {"label": "hub", "choices": [
+			{"text": "Tell me about the city.", "goto": "city", "reply": "What do you want to know?"},
+			{"text": "If I can reach the hospital, I'll look for Leila.", "if": {"flag": "bill_radio_working", "not_flag": "promised_bill"}, "trust": 10, "flag": "promised_bill", "reply": "Leila Okoye. Short, loud, always laughing. Tell her the old man is fine.", "goto": "hub"},
+			{"text": "Take care, Bill.", "end": true, "reply": "You too. Mind the puddles."},
+		]}),
+		{"label": "city"},
+		L("bill", "The 14 ran from here past the electronics market, over the bridge to the hospital, then up the hill to the university."),
+		L("bill", "The substation by the railway fed this whole side of town. When it blew, everything went dark at once.", {"journal": {"id": "clue_bus_route", "title": "Bus route 14", "body": "Bill's old route: the electronics market, the bridge, the hospital, the university on the hill. The substation by the railway fed this side of town.", "kind": "note"}, "goto": "hub"}),
+	])
+	# ---------------- Tomas, mechanic
+	_dlg("tomas_intro", [
+		L("tomas", "You're the one with the inverter. I could hear it humming from two blocks away."),
+		L("player", "And you are?"),
+		L("tomas", "Tomas. I fixed buses at the depot until the fire took it. Now I fix whatever is left."),
+		L("tomas", "", {"choices": [
+			{"text": "I could use a mechanic. Want to work with me?", "trust": 5, "reply": "Maybe. I don't work without tools, and mine burned."},
+			{"text": "Sorry about your garage.", "trust": 8, "reply": "Thanks. Fifteen years of tools. Gone in one night."},
+		]}),
+		L("tomas", "Bring me three sets of mechanical parts and two lengths of copper wire. I'll make a kit, and then we'll see what we can fix together.", {"actions": ["start_mission:s05_tomas_tools"]}),
+	])
+	_dlg("tomas_talk", [
+		L("tomas", "Got my parts?", {"if": {"mission_active": "s05_tomas_tools"}}),
+		L("tomas", "Good to see you.", {"if": {"not_flag": "tomas_tools_done", "mission_not_started": "s05_tomas_tools"}}),
+		L("tomas", "The new kit works. Best tools I've had in years.", {"if": {"flag": "tomas_tools_done"}}),
+		L("tomas", "", {"label": "hub", "choices": [
+			{"text": "Here are the parts and the wire.", "if": {"mission_active": "s05_tomas_tools", "items": {"mechanical_parts": 3, "copper_wire": 2}, "not_flag": "tomas_tools_done"}, "show_locked": true, "goto": "tools_done"},
+			{"text": "Come and work at my workshop.", "if": {"trust": ["tomas", 25], "mission_done": "s05_tomas_tools"}, "show_locked": true, "goto": "join"},
+			{"text": "What could we fix around here?", "goto": "fix", "reply": "Plenty."},
+			{"text": "Later, Tomas.", "end": true, "reply": "Mm."},
+		]}),
+		{"label": "tools_done"},
+		L("tomas", "Bolts, brackets, good copper. Give me a minute.", {"actions": ["take:mechanical_parts:3", "take:copper_wire:2", "flag:tomas_tools_done", "trust:tomas:20"], "sfx": "solder"}),
+		L("tomas", "There. A proper kit. I owe you.", {"goto": "hub"}),
+		{"label": "fix"},
+		L("tomas", "That power line on the corner, for a start. The street feed from the substation still has a little current in it. Splice it into your battery bank and you charge at night too."),
+		L("tomas", "I'd need a fuse and some copper, and a reason to stay.", {"goto": "hub"}),
+		{"label": "join"},
+		L("tomas", "A roof, a bench and people who don't waste things. All right. I'm in.", {"actions": ["recruit:tomas"]}),
+		L("tomas", "Talk to me at the workshop when you want that line fixed.", {"end": true}),
+	])
+	_dlg("tomas_crew", [
+		L("tomas", "Boss.", {"if": {"not_flag": "power_line_repaired"}}),
+		L("tomas", "The line's holding. Battery's never been happier.", {"if": {"flag": "power_line_repaired"}}),
+		L("tomas", "", {"label": "hub", "choices": [
+			{"text": "Fix the fallen power line. (1 fuse, 3 copper wire)", "if": {"not_flag": "power_line_repaired", "items": {"copper_wire": 3, "fuse_10a": 1}}, "show_locked": true, "goto": "line"},
+			{"text": "How are you settling in?", "goto": "chat", "reply": "Better than the depot floor."},
+			{"text": "Carry on.", "end": true, "reply": "Always."},
+		]}),
+		{"label": "line"},
+		L("tomas", "Right. Stay off the wet tarmac while I work.", {"if": {"item": ["fuse_10a", 1]}, "actions": ["take:fuse_10a:1", "take:copper_wire:3", "repair_power_line", "xp:engineering:40"], "sfx": "spark", "goto": "line_ok"}),
+		L("tomas", "I need a fuse too. Ten amps. Find one and come back.", {"goto": "hub"}),
+		{"label": "line_ok"},
+		L("tomas", "Done. Forty-five watts, day and night, as long as the substation holds.", {"goto": "hub"}),
+		{"label": "chat"},
+		L("tomas", "Asha talks too much and Ravi overcharges. I like it here.", {"if": {"recruited": "asha"}, "goto": "hub"}),
+		L("tomas", "It's quiet. I like quiet.", {"goto": "hub"}),
+	])
+	# ---------------- Asha, engineer
+	_dlg("asha_intro", [
+		L("asha", "Hi! Sorry. I saw your lights from the roof of the dorms. Nobody else has lights."),
+		L("player", "Who are you?"),
+		L("asha", "Asha. Electrical engineering, final year. Well. It was final year."),
+		L("asha", "", {"choices": [
+			{"text": "An engineer! I could use help at the bench.", "trust": 8, "reply": "Really? I mean, yes. If you'll have me."},
+			{"text": "It isn't safe to walk around at night.", "trust": 4, "reply": "Neither is sitting in a dark dorm listening to static."},
+		]}),
+		L("asha", "Can I ask what you're building? That LED tester was neat, but it isn't why you have an antenna on the roof."),
+		L("player", "A receiver. Something is transmitting, and I want to hear it."),
+		L("asha", "Okay, I'm hooked. Show me your semiconductor work sometime. If you can match transistors properly, I'll help with everything else.", {"journal": {"id": "people_asha", "title": "Asha Rao, engineer", "body": "An engineering student from the university. She'll join me if she trusts me and sees I've researched Semiconductor Technology.", "kind": "note"}}),
+	])
+	_dlg("asha_talk", [
+		L("asha", "Hey! What are we building today?"),
+		L("asha", "", {"label": "hub", "choices": [
+			{"text": "Join me at the workshop. We'd build more together.", "if": {"trust": ["asha", 30], "researched": "semiconductor_tech"}, "show_locked": true, "goto": "join"},
+			{"text": "Explain LC resonance to me like I'm tired.", "trust": 3, "goto": "lc"},
+			{"text": "What's the university like now?", "goto": "uni", "reply": "Weird."},
+			{"text": "See you, Asha.", "end": true, "reply": "Bye! Don't touch the high-voltage side without me."},
+		]}),
+		{"label": "lc"},
+		L("asha", "A coil stores energy in a magnetic field, a capacitor stores it in an electric field. They pass it back and forth like a swing."),
+		L("asha", "The swing has one natural speed: f equals one over two pi root LC. Change C and you change the station.", {"goto": "hub"}),
+		{"label": "uni"},
+		L("asha", "Empty halls, a few students camping in the library. The physics department had a radio telescope on the roof. Nobody has been up there since the blackout.", {"journal": {"id": "clue_telescope", "title": "Radio telescope", "body": "Asha says the university's physics department had a radio telescope on the roof. Nobody has checked it since the blackout.", "kind": "clue"}, "goto": "hub"}),
+		{"label": "join"},
+		L("asha", "Yes! Okay. I'm bringing my multimeter. It's better than yours.", {"actions": ["recruit:asha"]}),
+		L("asha", "Bring me circuit board scrap and I'll strip it for parts. Two boards per part, usually.", {"end": true}),
+	])
+	_dlg("asha_crew", [
+		L("asha", "Bench is warm, soldering iron is hot. What do you need?"),
+		L("asha", "", {"label": "hub", "choices": [
+			{"text": "Strip some scrap boards for parts. (2 circuit board scrap)", "if": {"item": ["circuit_board_scrap", 2]}, "show_locked": true, "actions": ["salvage"], "reply": "Desoldering. Give me a second... there.", "goto": "hub"},
+			{"text": "What do you make of the carrier?", "if": {"flag": "heard_carrier"}, "goto": "carrier", "reply": "Honestly? It scares me a bit."},
+			{"text": "Thanks, Asha.", "end": true, "reply": "Anytime."},
+		]}),
+		{"label": "carrier"},
+		L("asha", "A real transmitter has a direction. Signal strength falls with distance. This doesn't. Either there are thousands of transmitters, or it isn't coming through the air the way ours do.", {"goto": "hub"}),
+	])
+	# ---------------- Sam, radio operator
+	_dlg("sam_intro", [
+		L("sam", "Station on 98.6, this is 5N-SAM, portable. I think I found you."),
+		L("player", "You walked here? Across the city?"),
+		L("sam", "Two days. I heard your carrier come up, clean as a bell, and thought: that's an operator who knows what they're doing."),
+		L("sam", "", {"choices": [
+			{"text": "Welcome. We could use an experienced operator.", "trust": 10, "reply": "Twenty years on the air. I'd like to be useful again."},
+			{"text": "How do I know I can trust you?", "trust": 2, "reply": "Fair question. Check my log. Every contact, every frequency, since the blackout."},
+		]}),
+		L("sam", "I've logged the 104.3 carrier from four different places. Same strength in every one. It shouldn't be possible.", {"journal": {"id": "people_sam", "title": "Sam Achebe, 5N-SAM", "body": "An amateur radio operator who walked across the city to find my station. His log shows the 104.3 carrier at identical strength from four places.", "kind": "clue"}}),
+	])
+	_dlg("sam_talk", [
+		L("sam", "5N-SAM, listening."),
+		L("sam", "", {"label": "hub", "choices": [
+			{"text": "Join the station. Keep watch on the band with me.", "if": {"trust": ["sam", 20]}, "show_locked": true, "goto": "join"},
+			{"text": "Should we answer the carrier?", "if": {"undecided": "answer_carrier"}, "goto": "answer", "reply": "Good question."},
+			{"text": "Seventy-three, Sam.", "end": true, "reply": "Seventy-three. Best regards."},
+		]}),
+		{"label": "answer"},
+		L("sam", "Transmitting back tells whoever runs it exactly where we are. Not answering means we never learn who they are."),
+		L("sam", "", {"choices": [
+			{"text": "We listen first. Nobody transmits on 104.3 yet.", "actions": ["decision:answer_carrier:wait"], "trust": 5, "reply": "Agreed. Listen, log, learn.", "goto": "hub"},
+			{"text": "When we're ready, we answer.", "actions": ["decision:answer_carrier:answer"], "trust": 5, "reply": "Then let's be ready.", "goto": "hub"},
+		]}),
+		{"label": "join"},
+		L("sam", "I'd be honoured. I'll set up my log by the comm lab.", {"actions": ["recruit:sam"]}),
+		L("sam", "I'll keep a watch on every frequency. You'll hear things you'd have missed.", {"end": true}),
+	])
+	_dlg("sam_crew", [
+		L("sam", "Band's quiet apart from the carrier. Still counting."),
+		L("sam", "", {"label": "hub", "choices": [
+			{"text": "Any tips for longer links?", "goto": "tips", "reply": "Always."},
+			{"text": "Carry on, Sam.", "end": true, "reply": "Roger."},
+		]}),
+		{"label": "tips"},
+		L("sam", "Height beats power. Doubling your transmit power buys three decibels. Getting above the rooftops can buy twenty."),
+		L("sam", "And aim. A Yagi pointed ten degrees off loses more than you'd think.", {"goto": "hub"}),
+	])
+
+func _survivor_missions() -> void:
+	var m := _side_mission("s03_ravi_ledger", "Chips for Harbor", "Ravi needs salvaged semiconductors to trade at Harbor.", "ravi", [
+		O("chips", "Collect 3 semiconductor salvage", "item", "semiconductor_salvage", [], 3),
+		O("give", "Give them to Ravi at the burn barrel", "flag", "ravi_ledger_done", ["npc_ravi"]),
+	], {"xp": {"exploration": 30}, "items": {"rf_connector": 2}})
+	m = _side_mission("s04_bill_battery", "Batteries for Bill", "Bill's pocket radio needs a 9 V battery.", "bill", [
+		O("battery", "Bring Bill a 9 V battery (bus stop)", "flag", "bill_radio_working", ["npc_bill"]),
+	], {"xp": {"communication": 20}})
+	m = _side_mission("s05_tomas_tools", "Tools of the Trade", "Tomas lost his tools in a fire. Help him put together a new kit.", "tomas", [
+		O("parts", "Collect 3 mechanical parts", "item", "mechanical_parts", [], 3),
+		O("wire", "Collect 2 copper wire", "item", "copper_wire", [], 2),
+		O("give", "Give them to Tomas by the van", "flag", "tomas_tools_done", ["npc_tomas"]),
+	], {"xp": {"engineering": 30}})
+
+func _side_mission(id: String, title: String, desc: String, giver: String, objectives: Array, rewards: Dictionary) -> MissionData:
+	var m := MissionData.new()
+	m.id = id
+	m.title = title
+	m.description = desc
+	m.objectives = objectives
+	m.rewards = rewards
+	m.is_side = true
+	m.giver = giver
+	_save(m, "missions", id)
+	return m

@@ -153,7 +153,7 @@ func _process(delta: float) -> void:
 
 func _power_tick(seconds: float) -> void:
 	var hours := seconds / 60.0 * 0.5  # 1 real second = 1 game minute, battery runs at half speed
-	var net := solar_watts() - load_watts()
+	var net := solar_watts() + NpcManager.street_feed_watts() - load_watts()
 	battery_wh = clampf(battery_wh + net * hours, 0.0, battery_capacity())
 	if main_breaker and battery_wh <= 0.5:
 		main_breaker = false

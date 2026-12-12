@@ -32,4 +32,4 @@ When loading, if the main file is missing, unreadable or fails its checksum, the
 
 ## Versioning
 
-`_migrate(version, data)` upgrades older payloads. Version 1 saves are migrated to version 2 on load. When you add fields, bump `SAVE_VERSION` and add a migration step. Managers must also tolerate missing keys by falling back to defaults.
+`_migrate(version, data)` upgrades older payloads. Version 1 saves are migrated to version 2 on load. Version 3 (0.4.0) adds an `npcs` section (survivors met and recruited, story decisions, trader stock and credit, daily gifts); version 2 saves get an empty one, so they load with nobody recruited and every survivor where the story puts them. When you add fields, bump `SAVE_VERSION` and add a migration step. Managers must also tolerate missing keys by falling back to defaults.

@@ -5,7 +5,7 @@ config_version=5
 
 config/name="Signal Lost: The Last Network"
 config/description="Rebuild the connections that make civilization possible."
-config/version="0.3.0"
+config/version="0.4.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -27,6 +27,7 @@ SignalSimulator="*res://scripts/autoload/signal_simulator.gd"
 NetworkManager="*res://scripts/autoload/network_manager.gd"
 QuestManager="*res://scripts/autoload/quest_manager.gd"
 DialogueManager="*res://scripts/autoload/dialogue_manager.gd"
+NpcManager="*res://scripts/autoload/npc_manager.gd"
 SaveManager="*res://scripts/autoload/save_manager.gd"
 UIManager="*res://scripts/autoload/ui_manager.gd"
 

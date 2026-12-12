@@ -35,14 +35,22 @@ func run() -> void:
 	await test_playthrough()
 	print("== Fixes and polish (v0.2)")
 	await test_polish()
+	print("== Survivors, dialogue and recruitment (v0.4)")
+	await test_survivors()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
 func test_data() -> void:
 	var d = A["Data"]
 	check(d.items.size() >= 35, "items loaded (%d)" % d.items.size())
-	check(d.blueprints.size() == 3, "3 blueprints loaded")
-	check(d.missions.size() == 9, "9 missions loaded")
+	check(d.blueprints.size() >= 3, "blueprints loaded (%d)" % d.blueprints.size())
+	check(d.missions.size() >= 9, "missions loaded (%d)" % d.missions.size())
+	var ch1_ok := true
+	for m in ["m01_silence", "m02_dead_air", "m03_parts_run", "m04_receiver", "m05_voices", "m06_height", "m07_first_connection", "s01_supplies", "s02_recordings"]:
+		if d.mission(m) == null: ch1_ok = false
+	for b in ["led_tester", "fm_receiver", "yagi_antenna"]:
+		if d.blueprint(b) == null: ch1_ok = false
+	check(ch1_ok, "all Chapter 1 missions and blueprints still exist")
 	check(d.techs.size() == 20, "20 technologies loaded")
 	check(d.dialogues.size() >= 9, "dialogues loaded")
 	# Every mission objective references valid data, every blueprint part exists.
@@ -474,6 +482,283 @@ func test_polish() -> void:
 	check(game.post_fx.visible and asphalt.normal_enabled, "High quality turns them on")
 	A["Settings"].graphics_quality = q0
 	A["Settings"].changed.emit()
+	sm.delete_slot("3")
+	sm.delete_slot("auto")
+	main.queue_free()
+	await get_tree().process_frame
+
+
+# ---------------------------------------------------------------- v0.4 survivors
+
+## Talks to a survivor and plays the conversation, picking choices whose text
+## contains the next entry of `picks` (else the first open choice).
+func talk_through(id: String, picks: Array = []) -> String:
+	var dm = A["DialogueManager"]
+	dm.reset()
+	var dlg: String = NpcManager.dialogue_for(id)
+	NpcManager.talk(id)
+	var guard := 0
+	while dm.is_active() and guard < 300:
+		guard += 1
+		var line: Dictionary = dm.current_line()
+		if line.has("choices") and not line.get("_chosen", false):
+			var vis: Array = dm.visible_choices(line)
+			var pick := -1
+			if not picks.is_empty():
+				for i in vis.size():
+					if not vis[i]["locked"] and String(vis[i]["choice"]["text"]).contains(String(picks[0])):
+						pick = i
+						break
+				if pick >= 0:
+					picks.pop_front()
+			if pick < 0:
+				for i in vis.size():
+					if not vis[i]["locked"] and (String(vis[i]["choice"].get("goto", "")) == "" or vis[i]["choice"].get("end", false)):
+						pick = i
+						break
+			if pick < 0:
+				for i in vis.size():
+					if not vis[i]["locked"]:
+						pick = i
+						break
+			if pick < 0:
+				dm._finish()
+			else:
+				dm.choose(pick)
+		else:
+			dm.advance()
+	return dlg
+
+func find_choice(text: String) -> Dictionary:
+	for v in A["DialogueManager"].visible_choices():
+		if String(v["choice"]["text"]).contains(text):
+			return v
+	return {}
+
+func test_survivors() -> void:
+	var d = A["Data"]
+	var gs = A["GameState"]
+	var inv = A["InventoryManager"]
+	var qm = A["QuestManager"]
+	var sm = A["SaveManager"]
+	var dm = A["DialogueManager"]
+	# ---- data integrity
+	var ids: Array = NpcManager.survivors()
+	check(ids.size() >= 5, "survivors loaded (%d)" % ids.size())
+	var ok := true
+	var hubs_ok := true
+	var cats := {}
+	for id in ids:
+		var c: CharacterData = d.character(id)
+		cats[c.category] = true
+		if c.personality == "" or c.background == "" or c.skills.is_empty() or c.look.is_empty(): ok = false
+		for t in c.talks:
+			var dl: DialogueData = d.dialogue(String(t["dialogue"]))
+			if dl == null:
+				ok = false
+				continue
+			var labels := {}
+			for l in dl.lines:
+				if l.has("label"): labels[String(l["label"])] = true
+			for l in dl.lines:
+				if l.has("goto") and not labels.has(String(l["goto"])): ok = false
+				for ch in l.get("choices", []):
+					if ch.has("goto") and not labels.has(String(ch["goto"])): ok = false
+					if String(l.get("label", "")) == "hub" and not ch.has("goto") and not ch.get("end", false): hubs_ok = false
+		for k in c.likes:
+			if d.item(k) == null: ok = false
+		for k in c.stock.keys():
+			if d.item(k) == null: ok = false
+		if c.recruitable and not NpcManager.PERKS.has(c.perk): ok = false
+	check(ok, "every survivor has a profile, valid dialogues, labels, items and perks")
+	check(hubs_ok, "every hub choice leads somewhere (no dead ends)")
+	check(cats.size() >= 5, "survivors cover several categories (%d)" % cats.size())
+	for m in ["s03_ravi_ledger", "s04_bill_battery", "s05_tomas_tools"]:
+		check(d.mission(m) != null and d.character(d.mission(m).giver) != null, "side mission %s has a survivor giver" % m)
+	# ---- conditions
+	sm.reset_all_for_new_game("Tester")
+	check(not Cond.check({"no_such_key": 1}), "unknown condition keys fail closed")
+	inv.add("copper_wire", 3, false)
+	check(Cond.check({"items": {"copper_wire": 3}}) and not Cond.check({"items": {"copper_wire": 3, "fuse_10a": 1}}), "multi-item condition")
+	check(Cond.describe({"items": {"fuse_10a": 1}}).contains("Fuse"), "locked reasons name the missing item")
+	# ---- presence
+	check(NpcManager.area_of("ravi") == "street" and NpcManager.area_of("bill") == "street", "Ravi and Bill are on the street from the start")
+	check(NpcManager.area_of("tomas") == "" and NpcManager.area_of("asha") == "" and NpcManager.area_of("sam") == "", "other survivors arrive later")
+	gs.set_flag("workshop_powered")
+	check(NpcManager.area_of("tomas") == "street", "Tomas arrives once the workshop has power")
+	# ---- first meeting, then the hub
+	var first := talk_through("ravi", ["note on the till"])
+	check(first == "ravi_intro" and NpcManager.is_met("ravi") and gs.has_flag("met_ravi"), "first talk plays the introduction")
+	var noted := false
+	for e in gs.journal:
+		if String(e.get("id", "")) == "people_ravi": noted = true
+	check(noted, "introduction adds a journal note")
+	check(int(gs.trust.get("ravi", 0)) >= 6, "a warm answer raises trust (%d)" % int(gs.trust.get("ravi", 0)))
+	check(NpcManager.dialogue_for("ravi") == "ravi_talk", "later talks open the conversation hub")
+	# ---- branching hub: trade opens the trade screen afterwards
+	NpcManager.take_pending_panel()
+	talk_through("ravi", ["Let's trade"])
+	var pend: Dictionary = NpcManager.take_pending_panel()
+	check(pend.get("panel", "") == "trade" and pend.get("arg", "") == "ravi", "choosing to trade opens Ravi's trade screen")
+	# ---- side mission through dialogue
+	talk_through("ravi", ["Need any help", "Three chips"])
+	check(qm.is_active("s03_ravi_ledger"), "Ravi's job starts from a dialogue choice")
+	inv.add("semiconductor_salvage", 3, false)
+	qm.evaluate()
+	talk_through("ravi", ["chips you wanted"])
+	check(qm.is_completed("s03_ravi_ledger") and inv.total_count("semiconductor_salvage") == 0, "handing in the chips completes the job")
+	check(inv.total_count("rf_connector") >= 2, "the job pays its reward")
+	# ---- a story decision is remembered and closes the question
+	gs.set_flag("heard_carrier")
+	talk_through("ravi", ["message or a weapon", "A message"])
+	check(NpcManager.decisions.get("signal_view", "") == "message" and gs.has_flag("decision_signal_view_message"), "player decision recorded")
+	dm.reset()
+	dm.start("ravi_talk")
+	var guard := 0
+	while dm.is_active() and not dm.current_line().has("choices") and guard < 20:
+		dm.advance()
+		guard += 1
+	check(find_choice("message or a weapon").is_empty(), "an answered question is not asked again")
+	dm.reset()
+	# ---- Bill's battery
+	talk_through("bill", ["heard from her"])
+	check(qm.is_active("s04_bill_battery"), "Bill asks for a battery")
+	inv.add("battery_9v", 1, false)
+	check(NpcManager.dialogue_for("bill") == "bill_battery_done", "carrying a battery changes Bill's conversation")
+	var fa: int = inv.total_count("first_aid")
+	talk_through("bill")
+	check(qm.is_completed("s04_bill_battery") and gs.has_flag("bill_radio_working") and inv.total_count("first_aid") == fa + 1, "Bill's radio works and he gives a first aid kit")
+	# ---- locked choices and recruiting Tomas
+	talk_through("tomas", ["Sorry about your garage"])
+	check(qm.is_active("s05_tomas_tools"), "Tomas asks for tools")
+	dm.reset()
+	dm.start("tomas_talk")
+	guard = 0
+	while dm.is_active() and not dm.current_line().has("choices") and guard < 20:
+		dm.advance()
+		guard += 1
+	var join: Dictionary = find_choice("Come and work")
+	check(not join.is_empty() and join["locked"] and String(join["why"]) != "", "recruit choice shows locked with a reason (%s)" % join.get("why", ""))
+	dm.choose(int(dm.visible_choices().find(join)))
+	check(not NpcManager.is_recruited("tomas"), "a locked choice does nothing")
+	dm.reset()
+	inv.add("mechanical_parts", 3, false)
+	inv.add("copper_wire", 2, false)
+	talk_through("tomas", ["parts and the wire"])
+	check(qm.is_completed("s05_tomas_tools"), "Tomas's tools job completes")
+	check(int(gs.trust.get("tomas", 0)) >= 25 and NpcManager.can_recruit("tomas"), "Tomas trusts you enough to join")
+	talk_through("tomas", ["Come and work"])
+	check(NpcManager.is_recruited("tomas") and NpcManager.area_of("tomas") == "workshop", "Tomas joins and moves to the workshop")
+	# ---- Tomas fixes the street line: real power
+	inv.add("fuse_10a", 1, false)
+	inv.add("copper_wire", 3, false)
+	var rm = A["ResourceManager"]
+	var before: float = NpcManager.street_feed_watts()
+	talk_through("tomas", ["Fix the fallen power line"])
+	check(gs.has_flag("power_line_repaired") and before == 0.0 and NpcManager.street_feed_watts() == 45.0, "the repaired line feeds 45 W into the workshop")
+	rm.battery_wh = 10.0
+	rm.main_breaker = false
+	rm._power_tick(60.0)
+	check(rm.battery_wh > 10.0, "street feed charges the battery with nothing else running")
+	# ---- Asha: recruit conditions and specialist work
+	check(NpcManager.area_of("asha") == "", "Asha isn't here before the LED tester")
+	A["WorkshopManager"].devices_built["led_tester"] = 1
+	check(NpcManager.area_of("asha") == "street", "Asha arrives after the first build")
+	talk_through("asha", ["An engineer"])
+	gs.change_trust("asha", 40)
+	check(not NpcManager.can_recruit("asha"), "Asha needs semiconductor research before joining")
+	A["ResearchManager"].researched.append("semiconductor_tech")
+	check(NpcManager.can_recruit("asha"), "research unlocks recruiting Asha")
+	var xp_before: float = NpcManager.build_xp_mult()
+	talk_through("asha", ["Join me"])
+	check(NpcManager.is_recruited("asha") and xp_before == 1.0 and NpcManager.build_xp_mult() > 1.0, "Asha boosts build experience")
+	inv.add("circuit_board_scrap", 2, false)
+	talk_through("asha", ["Strip some scrap"])
+	check(inv.total_count("circuit_board_scrap") == 0, "Asha salvages scrap boards into parts")
+	# ---- Sam: better reception
+	check(NpcManager.area_of("sam") == "", "Sam arrives after Chapter 1")
+	gs.set_flag("chapter1_complete")
+	talk_through("sam", ["Welcome"])
+	gs.change_trust("sam", 10)
+	var rx: float = A["NetworkManager"].comm_skill_bonus()
+	talk_through("sam", ["Join the station"])
+	check(NpcManager.is_recruited("sam") and A["NetworkManager"].comm_skill_bonus() > rx, "Sam improves receiver sensitivity")
+	# ---- trading
+	var st: Dictionary = NpcManager.trader_state("ravi")
+	check(not st["stock"].is_empty(), "Ravi has stock to trade")
+	var credit := int(st["credit"])
+	inv.add("canned_food", 1, false)
+	check(NpcManager.sell("ravi", "canned_food") and int(NpcManager.trader_state("ravi")["credit"]) > credit, "selling earns credit")
+	var low := NpcManager.buy_price("ravi", "copper_wire")
+	gs.trust["ravi"] = 0
+	var high := NpcManager.buy_price("ravi", "copper_wire")
+	check(high >= low, "trusted traders charge less (%d vs %d)" % [low, high])
+	NpcManager.trader_state("ravi")["credit"] = 0
+	check(not NpcManager.buy("ravi", "copper_wire"), "can't buy without credit")
+	NpcManager.trader_state("ravi")["credit"] = 50
+	var cw: int = inv.count("copper_wire")
+	check(NpcManager.buy("ravi", "copper_wire") and inv.count("copper_wire") == cw + 1, "buying takes credit and gives the item")
+	# ---- gifts, once a day
+	inv.add("energy_bar", 2, false)
+	var t0 := int(gs.trust.get("bill", 0))
+	check(NpcManager.gift("bill", "energy_bar") == 8 and int(gs.trust["bill"]) == t0 + 8, "a liked gift raises trust")
+	check(NpcManager.gift("bill", "energy_bar") == 0, "only one gift per survivor per day")
+	# ---- saves: round trip and older saves
+	check(sm.save_game("3"), "save with survivors")
+	sm.reset_all_for_new_game("Other")
+	check(NpcManager.recruited.is_empty() and NpcManager.met.is_empty(), "new game clears survivors")
+	check(sm.load_game("3"), "load save with survivors")
+	check(NpcManager.is_recruited("tomas") and NpcManager.is_recruited("asha") and NpcManager.is_met("ravi"), "recruits and meetings restored")
+	check(NpcManager.decisions.get("signal_view", "") == "message" and int(NpcManager.trader_state("ravi")["credit"]) >= 0, "decisions and trade restored")
+	var mig: Dictionary = sm._migrate(2, {"game": {}, "quests": {}})
+	check(mig.has("npcs"), "v2 saves gain an empty survivor section")
+	NpcManager.load_save_data({})
+	check(NpcManager.recruited.is_empty() and NpcManager.area_of("ravi") == "street", "an old save loads with nobody recruited")
+	sm.delete_slot("3")
+	# ---- in the world: survivors stand there, talk, trade, People tab
+	var main = load("res://scripts/main.gd").new()
+	get_tree().root.add_child(main)
+	await get_tree().process_frame
+	main.start_new("3", "Tester")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var game = main.current
+	for c in game.ui.root.get_children():
+		if c is ChapterCard:
+			c._finish()
+	await create_timer(0.8).timeout
+	await step_dialogues()
+	check(game.world.npcs.has("ravi") and game.world.npcs.has("bill") and not game.world.npcs.has("tomas"), "street shows Ravi and Bill only at the start")
+	check(game.world.interactables.has("npc_ravi"), "survivors are interactable")
+	gs.set_flag("workshop_powered")
+	await get_tree().process_frame
+	check(game.world.npcs.has("tomas"), "Tomas appears in the street when power comes on")
+	await step_dialogues()
+	await close_ui(game)
+	await interact(game, "npc_ravi")
+	check(dm.is_active() and dm.current.id == "ravi_intro", "walking up to Ravi starts his introduction")
+	await step_dialogues()
+	dm.reset()
+	dm.start("ravi_talk")
+	guard = 0
+	while dm.is_active() and not dm.current_line().has("choices") and guard < 20:
+		dm.advance()
+		guard += 1
+	dm.choose(int(dm.visible_choices().find(find_choice("Let's trade"))))
+	await get_tree().process_frame
+	await step_dialogues()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(game.ui.current_panel != null and game.ui.current_panel.get_meta("panel_name", "") == "trade", "the trade screen opens after the conversation")
+	await close_ui(game)
+	game.ui.open_panel("inventory", {"tab": "people"})
+	await get_tree().process_frame
+	var inv_p = game.ui.current_panel
+	check(inv_p != null and inv_p.tabs.get_child(inv_p.tabs.current_tab).name == "People" and inv_p.people_list.get_child_count() >= 1, "People tab lists survivors you've met")
+	await close_ui(game)
+	NpcManager.recruit("tomas")
+	await get_tree().process_frame
+	check(game.world.npcs.has("tomas") and game.world.npcs["tomas"].position.z > -6.0, "a recruit moves into the workshop")
 	sm.delete_slot("3")
 	sm.delete_slot("auto")
 	main.queue_free()

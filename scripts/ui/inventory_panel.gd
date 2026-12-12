@@ -17,7 +17,8 @@ func _ready() -> void:
 	_build_missions()
 	_build_journal()
 	_build_character()
-	var start_tab := {"inventory": 0, "missions": 1, "journal": 2, "character": 3}
+	_build_people()
+	var start_tab := {"inventory": 0, "missions": 1, "journal": 2, "character": 3, "people": 4}
 	tabs.current_tab = start_tab.get(args.get("tab", "inventory"), 0)
 	EventBus.inventory_changed.connect(_refresh_bag)
 
@@ -218,6 +219,74 @@ func _build_character() -> void:
 	if GameState.trust.has("mara") and GameState.has_flag("dlg_harbor_contact"):
 		v.add_child(UITheme.label("RELATIONSHIPS", 16, UITheme.DIM))
 		v.add_child(UITheme.label("Mara Okafor (Harbor)  ·  Trust %d" % int(GameState.trust["mara"]), 18, UITheme.CYAN))
+
+var people_list: VBoxContainer
+
+## Survivors you've met: who they are, how they feel about you, what it takes
+## to recruit them, and gifts (one per survivor per day).
+func _build_people() -> void:
+	people_list = UITheme.vbox(10)
+	var sc := UITheme.scroll(people_list)
+	sc.name = "People"
+	tabs.add_child(sc)
+	EventBus.npcs_changed.connect(_refresh_people)
+	_refresh_people()
+
+func _refresh_people() -> void:
+	if not is_instance_valid(people_list):
+		return
+	UITheme.clear(people_list)
+	var shown := 0
+	for id in NpcManager.survivors():
+		if not NpcManager.is_met(id):
+			continue
+		shown += 1
+		people_list.add_child(_person_card(id))
+	if shown == 0:
+		people_list.add_child(UITheme.label("You haven't met any survivors yet. Look for people on the street.", 18, UITheme.DIM, true))
+
+func _person_card(id: String) -> Control:
+	var c: CharacterData = Data.character(id)
+	var card := UITheme.card(Color(0.07, 0.1, 0.16), UITheme.BORDER, 12)
+	var v := UITheme.vbox(4)
+	card.add_child(v)
+	var rel := NpcManager.relation(id)
+	var head := UITheme.hbox(10)
+	head.add_child(UITheme.label(c.display_name, 21, c.color))
+	head.add_child(UITheme.label("%s  ·  %s" % [c.category_name(), c.role], 16, UITheme.DIM))
+	head.add_child(UITheme.spacer())
+	head.add_child(UITheme.label("%s (%d)" % [NpcManager.relation_label(rel), rel], 17, UITheme.CYAN))
+	v.add_child(head)
+	v.add_child(UITheme.label(c.personality, 16, UITheme.TEXT, true))
+	v.add_child(UITheme.label(c.background, 15, UITheme.DIM, true))
+	if not c.skills.is_empty():
+		var sk: Array = []
+		for k in c.skills.keys():
+			sk.append("%s %d" % [k, int(c.skills[k])])
+		v.add_child(UITheme.label("Skills: " + ", ".join(sk), 15, UITheme.TEXT, true))
+	if NpcManager.is_recruited(id):
+		v.add_child(UITheme.label("Working at your workshop. " + String(NpcManager.PERKS.get(c.perk, "")), 16, UITheme.GOOD, true))
+	elif c.recruitable:
+		var why := Cond.describe(c.recruit_if)
+		var txt := "Ready to join you. Ask them." if why == "" else "Could join you: needs " + why + "."
+		v.add_child(UITheme.label(txt + "  Specialist: " + String(NpcManager.PERKS.get(c.perk, "")), 15, UITheme.YELLOW, true))
+	if not c.likes.is_empty():
+		var row := UITheme.hbox(8)
+		var liked: Array = []
+		for item_id in c.likes:
+			liked.append(Data.item_name(item_id))
+		var gift_l := UITheme.label("Likes: %s.  %s" % [", ".join(liked), "Give one:" if NpcManager.can_gift(id) else "Gift given today."], 15, UITheme.DIM, true)
+		gift_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(gift_l)
+		if NpcManager.can_gift(id):
+			for item_id in c.likes:
+				if InventoryManager.total_count(item_id) > 0:
+					var iid: String = item_id
+					row.add_child(UITheme.button(Data.item_name(iid), func():
+						NpcManager.gift(id, iid)
+						_refresh_bag(), 0))
+		v.add_child(row)
+	return card
 
 func _total_built() -> int:
 	var n := 0

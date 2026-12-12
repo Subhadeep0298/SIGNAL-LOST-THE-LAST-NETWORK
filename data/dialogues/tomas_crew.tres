@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_jfjvu"]
+
+[resource]
+script = ExtResource("1_jfjvu")
+id = "tomas_crew"
+lines = [{
+"if": {
+"not_flag": "power_line_repaired"
+},
+"speaker": "tomas",
+"text": "Boss."
+}, {
+"if": {
+"flag": "power_line_repaired"
+},
+"speaker": "tomas",
+"text": "The line's holding. Battery's never been happier."
+}, {
+"choices": [{
+"goto": "line",
+"if": {
+"items": {
+"copper_wire": 3,
+"fuse_10a": 1
+},
+"not_flag": "power_line_repaired"
+},
+"show_locked": true,
+"text": "Fix the fallen power line. (1 fuse, 3 copper wire)"
+}, {
+"goto": "chat",
+"reply": "Better than the depot floor.",
+"text": "How are you settling in?"
+}, {
+"end": true,
+"reply": "Always.",
+"text": "Carry on."
+}],
+"label": "hub",
+"speaker": "tomas",
+"text": ""
+}, {
+"label": "line"
+}, {
+"actions": ["take:fuse_10a:1", "take:copper_wire:3", "repair_power_line", "xp:engineering:40"],
+"goto": "line_ok",
+"if": {
+"item": ["fuse_10a", 1]
+},
+"sfx": "spark",
+"speaker": "tomas",
+"text": "Right. Stay off the wet tarmac while I work."
+}, {
+"goto": "hub",
+"speaker": "tomas",
+"text": "I need a fuse too. Ten amps. Find one and come back."
+}, {
+"label": "line_ok"
+}, {
+"goto": "hub",
+"speaker": "tomas",
+"text": "Done. Forty-five watts, day and night, as long as the substation holds."
+}, {
+"label": "chat"
+}, {
+"goto": "hub",
+"if": {
+"recruited": "asha"
+},
+"speaker": "tomas",
+"text": "Asha talks too much and Ravi overcharges. I like it here."
+}, {
+"goto": "hub",
+"speaker": "tomas",
+"text": "It's quiet. I like quiet."
+}]

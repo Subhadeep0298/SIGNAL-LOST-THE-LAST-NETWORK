@@ -17,6 +17,7 @@ var _exhausted := false
 var headlamp: SpotLight3D
 
 func _ready() -> void:
+	add_to_group("player")
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.32

@@ -13,9 +13,9 @@ Edit `tools/build_data.gd`, run the command above, and commit the regenerated `.
 | `data/items` | `ItemData` | 39 (components, materials, consumables, devices, notes) |
 | `data/blueprints` | `BlueprintData` | 3 |
 | `data/techs` | `TechData` | 20, in 5 branches: Electronics, RF Engineering, Energy, Networking, Infrastructure |
-| `data/missions` | `MissionData` | 9 (7 main + 2 side) |
-| `data/dialogues` | `DialogueData` | 9 |
-| `data/characters` | `CharacterData` | 5 |
+| `data/missions` | `MissionData` | 12 (7 main + 5 side) |
+| `data/dialogues` | `DialogueData` | 23 |
+| `data/characters` | `CharacterData` | 10 (5 story voices + 5 survivors) |
 | `data/locations` | `LocationData` | 5 (Harbor, City Hall EAS, Clinic, Railyard, University) |
 
 ## Adding a mission
@@ -37,3 +37,30 @@ Edit `tools/build_data.gd`, run the command above, and commit the regenerated `.
 ## Chapter 1 mission chain
 
 `m01_silence` → `m02_dead_air` → `m03_parts_run` → `m04_receiver` → `m05_voices` → `m06_height` → `m07_first_connection`. The side missions are `s01_supplies` and `s02_recordings`.
+
+## Survivors (v0.4)
+
+A survivor is a `CharacterData` with a `category` (engineer, radio_operator, medic, mechanic, trader, explorer, leader, survivor). Add one with `_npc({...})` in `_survivors()`:
+
+- Profile: `personality`, `background`, `skills` (name to level), `look` (jacket, pants, skin, scarf, hat, hat_color, height, extra).
+- Place: `home` area, `spot`, `facing`, and `appear_if` (a condition; leave it empty to be there from the start).
+- Talking: `talks` is an ordered list of `{if, dialogue}`; the first one whose condition holds is played. `barks` are short lines said when the player walks past.
+- Recruiting: `recruitable`, `recruit_if` (a condition), `perk` (one of `NpcManager.PERKS`) and `work_spot` in the workshop.
+- Trading and gifts: `stock` (item to count, refreshed daily) and `likes` (gifts worth more trust).
+
+### Conditions
+
+Dialogue lines, choices, `appear_if` and `recruit_if` share one condition format (`scripts/systems/cond.gd`). Every key must hold; unknown keys fail closed.
+
+`flag`, `not_flag`, `trust: [who, min]`, `trust_below`, `item: [id, n]`, `items: {id: n}`, `mission_active`, `mission_done`, `mission_not_started`, `recruited`, `not_recruited`, `researched`, `built`, `chapter`, `decided`, `undecided`, `any: [cond, ...]`.
+
+### Dialogue lines
+
+Besides `speaker`, `text`, `choices`, `flag`, `journal` and `sfx`, a line can have:
+
+- `label` (a jump target), `goto` (jump after this line), `end` (finish after this line).
+- `if`: the line is skipped when the condition fails.
+- `actions`: `give:item:n`, `take:item:n`, `trust:who:n`, `flag:x`, `unflag:x`, `xp:skill:n`, `start_mission:id`, `recruit:id`, `decision:key:value`, `open:panel:arg`, plus survivor actions (`salvage`, `repair_power_line`).
+- A line with no text and no choices is a hidden control line (for a label or a jump).
+
+A choice can have `if` (hidden when it fails, or shown greyed out with the reason when `show_locked` is true), `trust` (goes to the line's speaker unless `who` is set), `flag`, `actions`, `reply`, `goto` and `end`. In a hub, every choice must have `goto` or `end`; a test checks this.

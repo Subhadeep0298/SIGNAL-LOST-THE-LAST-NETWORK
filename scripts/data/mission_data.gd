@@ -20,3 +20,5 @@ extends Resource
 ## Interactable ids to highlight with a world marker, per objective id.
 @export var markers: Dictionary = {}
 @export var is_side: bool = false
+## Survivor who offers this mission (empty for story missions).
+@export var giver: String = ""

@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_rbqh5"]
+
+[resource]
+script = ExtResource("1_rbqh5")
+id = "asha_intro"
+lines = [{
+"speaker": "asha",
+"text": "Hi! Sorry. I saw your lights from the roof of the dorms. Nobody else has lights."
+}, {
+"speaker": "player",
+"text": "Who are you?"
+}, {
+"speaker": "asha",
+"text": "Asha. Electrical engineering, final year. Well. It was final year."
+}, {
+"choices": [{
+"reply": "Really? I mean, yes. If you'll have me.",
+"text": "An engineer! I could use help at the bench.",
+"trust": 8
+}, {
+"reply": "Neither is sitting in a dark dorm listening to static.",
+"text": "It isn't safe to walk around at night.",
+"trust": 4
+}],
+"speaker": "asha",
+"text": ""
+}, {
+"speaker": "asha",
+"text": "Can I ask what you're building? That LED tester was neat, but it isn't why you have an antenna on the roof."
+}, {
+"speaker": "player",
+"text": "A receiver. Something is transmitting, and I want to hear it."
+}, {
+"journal": {
+"body": "An engineering student from the university. She'll join me if she trusts me and sees I've researched Semiconductor Technology.",
+"id": "people_asha",
+"kind": "note",
+"title": "Asha Rao, engineer"
+},
+"speaker": "asha",
+"text": "Okay, I'm hooked. Show me your semiconductor work sometime. If you can match transistors properly, I'll help with everything else."
+}]

@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_el2gr"]
+
+[resource]
+script = ExtResource("1_el2gr")
+id = "ravi"
+display_name = "Ravi Menon"
+role = "Trader, owner of the electronics store"
+color = Color(1, 0.78, 0.35, 1)
+bio = "The 'R.' who left the note on the till."
+category = "trader"
+personality = "Shrewd and warm. Talks in prices, remembers every favour."
+background = "Ran the electronics store across the street for twenty years. On day two he drove the shop's generators to Harbor. Every few days he walks back to salvage stock and trade with whoever is still around."
+skills = {
+"Electronics": 2,
+"Scavenging": 3,
+"Trading": 5
+}
+home = "street"
+spot = Vector3(-2.2, 0, -13.7)
+facing = 2.3
+talks = [{
+"dialogue": "ravi_intro",
+"if": {
+"not_flag": "dlg_ravi_intro"
+}
+}, {
+"dialogue": "ravi_talk"
+}]
+barks = [{
+"text": "Warm hands, cold prices. Come and see."
+}, {
+"if": {
+"flag": "tower_online"
+},
+"text": "Your tower woke the whole street. Good for business."
+}, {
+"if": {
+"not_flag": "workshop_powered"
+},
+"text": "No lights in your workshop yet? Batteries, my friend. Batteries."
+}]
+likes = ["canned_food", "fuel_can", "water_bottle"]
+stock = {
+"aluminum_rod": 2,
+"battery_9v": 1,
+"canned_food": 2,
+"capacitor_ceramic": 3,
+"coax_cable": 1,
+"copper_wire": 4,
+"mechanical_parts": 3,
+"relay": 1,
+"resistor_220": 3,
+"semiconductor_salvage": 2,
+"water_bottle": 2
+}
+look = {
+"extra": "satchel",
+"hat": "wide",
+"hat_color": Color(0.3, 0.24, 0.17, 1),
+"height": 0.97,
+"jacket": Color(0.45, 0.3, 0.2, 1),
+"pants": Color(0.25, 0.22, 0.2, 1),
+"scarf": Color(0.8, 0.6, 0.2, 1),
+"skin": Color(0.55, 0.38, 0.27, 1)
+}

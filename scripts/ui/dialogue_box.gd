@@ -64,14 +64,14 @@ func _on_line(line: Dictionary, d: DialogueData) -> void:
 	speaker_label.add_theme_color_override("font_color", col)
 	speaker_label.visible = name != ""
 	radio_tag.text = "[RADIO 98.6 MHz]" if d.over_radio and sp != "player" else ""
-	_full = String(line.get("text", ""))
+	_full = String(line.get("text", "")).replace("{player}", GameState.player_name)
 	_shown = 0.0
 	text_label.text = ""
 	text_label.add_theme_color_override("font_color", UITheme.DIM if sp == "narrator" else UITheme.TEXT)
 	UITheme.clear(choices_box)
 	var choices: Array = line.get("choices", [])
 	if not choices.is_empty() and _full == "":
-		_show_choices(choices)
+		_show_choices()
 	hint_label.visible = choices.is_empty()
 	hint_label.text = "tap to continue" if Settings.show_touch_controls else "E / Space to continue"
 	if d.over_radio and sp != "player":
@@ -79,13 +79,18 @@ func _on_line(line: Dictionary, d: DialogueData) -> void:
 	elif sp == "carrier":
 		AudioManager.play_sfx("signal_lock", -8.0)
 
-func _show_choices(choices: Array) -> void:
+func _show_choices() -> void:
 	UITheme.clear(choices_box)
-	for i in choices.size():
+	var vis := DialogueManager.visible_choices()
+	for i in vis.size():
 		var key := "%d  " % (i + 1) if not Settings.show_touch_controls else "> "
-		var b := UITheme.button(key + String(choices[i]["text"]), func(): DialogueManager.choose(i), 0)
+		var text := String(vis[i]["choice"]["text"])
+		if vis[i]["locked"]:
+			text += "   (needs %s)" % vis[i]["why"]
+		var b := UITheme.button(key + text, func(): DialogueManager.choose(i), 0)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.disabled = vis[i]["locked"]
 		choices_box.add_child(b)
 
 func _process(delta: float) -> void:

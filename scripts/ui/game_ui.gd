@@ -15,6 +15,7 @@ const PANELS := {
 	"research": "res://scripts/ui/research_panel.gd",
 	"storage": "res://scripts/ui/storage_panel.gd",
 	"container": "res://scripts/ui/container_panel.gd",
+	"trade": "res://scripts/ui/trade_panel.gd",
 	"wardrobe": "res://scripts/ui/wardrobe_panel.gd",
 	"settings": "res://scripts/ui/settings_panel.gd",
 	"save_slots": "res://scripts/ui/save_slots_panel.gd",

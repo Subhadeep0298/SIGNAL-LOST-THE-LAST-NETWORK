@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_pmr7b"]
+
+[resource]
+script = ExtResource("1_pmr7b")
+id = "sam_crew"
+lines = [{
+"speaker": "sam",
+"text": "Band's quiet apart from the carrier. Still counting."
+}, {
+"choices": [{
+"goto": "tips",
+"reply": "Always.",
+"text": "Any tips for longer links?"
+}, {
+"end": true,
+"reply": "Roger.",
+"text": "Carry on, Sam."
+}],
+"label": "hub",
+"speaker": "sam",
+"text": ""
+}, {
+"label": "tips"
+}, {
+"speaker": "sam",
+"text": "Height beats power. Doubling your transmit power buys three decibels. Getting above the rooftops can buy twenty."
+}, {
+"goto": "hub",
+"speaker": "sam",
+"text": "And aim. A Yagi pointed ten degrees off loses more than you'd think."
+}]
