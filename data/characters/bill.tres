@@ -31,6 +31,12 @@ talks = [{
 "mission_active": "s04_bill_battery"
 }
 }, {
+"dialogue": "bill_leila",
+"if": {
+"flag": "met_leila",
+"not_flag": "told_bill_leila"
+}
+}, {
 "dialogue": "bill_talk"
 }]
 barks = [{

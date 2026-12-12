@@ -212,6 +212,32 @@ func run() -> void:
 	game.camera.snap()
 	await wait(1.2)
 	await shot("26_workshop_crew")
+	# v0.5 districts and travel
+	for f in ["bill_radio_working", "met_asha", "read_dn_university_telescope", "tower_online", "visited_underground", "chapter1_complete", "workshop_powered"]:
+		A["GameState"].set_flag(f)
+	A["GameState"].energy = 100.0
+	game.ui.open_panel("travel")
+	await wait(0.5)
+	game.ui.current_panel._select("hospital")
+	await wait(0.3)
+	await shot("27_travel_map")
+	game.ui.close_panels()
+	var shot_n := 28
+	for id in ["residential", "electronics_market", "industrial", "hospital", "university", "research_lab", "substation", "comm_tower", "underground", "settlement"]:
+		A["GameState"].energy = 100.0
+		A["GameState"].health = 100.0
+		await game.travel_to(id)
+		A["DialogueManager"].skip_all()
+		A["DialogueManager"].reset()
+		game.player.global_position = DistrictWorld.ORIGIN + Vector3(0, 0.05, 4.0)
+		game.player.model.rotation.y = 0.0
+		game.camera.snap()
+		await wait(1.2)
+		await shot("%d_district_%s" % [shot_n, id])
+		shot_n += 1
+	await game.travel_to("home")
+	await wait(0.5)
+	await shot("38_back_home")
 	A["SaveManager"].delete_slot("3")
 	A["SaveManager"].delete_slot("auto")
 	get_tree().quit()

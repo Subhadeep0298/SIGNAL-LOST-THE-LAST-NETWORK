@@ -37,6 +37,8 @@ func run() -> void:
 	await test_polish()
 	print("== Survivors, dialogue and recruitment (v0.4)")
 	await test_survivors()
+	print("== Districts and travel (v0.5)")
+	await test_districts()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -759,6 +761,208 @@ func test_survivors() -> void:
 	NpcManager.recruit("tomas")
 	await get_tree().process_frame
 	check(game.world.npcs.has("tomas") and game.world.npcs["tomas"].position.z > -6.0, "a recruit moves into the workshop")
+	sm.delete_slot("3")
+	sm.delete_slot("auto")
+	main.queue_free()
+	await get_tree().process_frame
+
+
+func test_districts() -> void:
+	var d = A["Data"]
+	var gs = A["GameState"]
+	var inv = A["InventoryManager"]
+	var qm = A["QuestManager"]
+	var sm = A["SaveManager"]
+	var dm = A["DialogueManager"]
+	# ---- data integrity
+	check(d.districts.size() == 10, "ten districts loaded (%d)" % d.districts.size())
+	var ok := true
+	var items_ok := true
+	var themes := {}
+	var positions := {}
+	for id in d.districts.keys():
+		var x: DistrictData = d.district(id)
+		themes[x.theme] = true
+		positions[str(x.map_pos)] = true
+		if x.display_name == "" or x.description == "" or x.containers.size() < 2 or x.notes.is_empty() or x.cache.is_empty(): ok = false
+		if not Rect2(Vector2.ZERO, CityMap.SIZE).has_point(x.map_pos): ok = false
+		if not x.unlock_if.is_empty() and x.locked_hint == "": ok = false
+		var all_items: Array = []
+		for c in x.containers:
+			all_items.append_array((c["items"] as Dictionary).keys())
+		all_items.append_array((x.cache["items"] as Dictionary).keys())
+		for it in all_items:
+			if d.item(it) == null:
+				items_ok = false
+				print("    missing item ", it, " in ", id)
+	check(ok, "every district has a name, description, containers, notes, a stash and a lock hint")
+	check(items_ok, "every district item exists")
+	check(themes.size() == 10 and positions.size() == 10, "ten distinct themes and map positions")
+	for id in ["leila", "noor", "elena"]:
+		var c: CharacterData = d.character(id)
+		check(c != null and c.is_survivor() and d.district(c.home) != null and c.recruitable, "%s lives in a district and can join" % id)
+	check(d.mission("s06_leila") != null and d.mission("s07_telescope") != null, "district side missions exist")
+	# ---- travel rules from a fresh game
+	sm.reset_all_for_new_game("Traveller")
+	check(Travel.area() == "home" and not Travel.in_district(), "a new game starts at home")
+	check(Travel.unlocked("residential") and Travel.unlocked("electronics_market"), "two districts are open from the start")
+	check(not Travel.unlocked("industrial") and not Travel.unlocked("underground") and not Travel.unlocked("comm_tower"), "the rest are locked")
+	check(Travel.blocker("industrial") == d.district("industrial").locked_hint, "a locked district explains how to open it")
+	var mins := Travel.minutes_to("residential")
+	var en := Travel.energy_to("residential")
+	check(mins >= Travel.MIN_MINUTES and en > 0.0, "a trip costs time and energy (%d min, %d energy)" % [int(mins), int(en)])
+	check(Travel.minutes_to("research_lab") > Travel.minutes_to("electronics_market"), "farther districts take longer")
+	gs.energy = 100.0
+	var t0: float = gs.game_minutes
+	check(Travel.go("residential") and Travel.area() == "residential", "travelling changes where you are")
+	check(gs.game_minutes >= t0 + mins - 0.1 and gs.energy <= 100.0 - en + 0.01, "time passes and energy drops on the way")
+	check(gs.has_flag("visited_residential") and gs.journal.any(func(e): return e["id"] == "place_residential"), "first visit is logged in the journal")
+	check(Travel.blocker("residential") != "", "you can't travel to where you already are")
+	var kitchen := LootTables.contents("d_residential_kitchen")
+	check(int(kitchen.get("canned_food", 0)) == 3 and gs.world["containers"].has("d_residential_kitchen"), "district containers fill on first look and are saved")
+	check(LootTables.container_def("dc_residential")["name"] == "Loose floorboard" and LootTables.is_container("dc_residential"), "the hidden stash is a container")
+	check(not LootTables.is_container("d_nowhere_x"), "unknown container ids are rejected")
+	check(Travel.note_def("dn_residential_fridge")["title"].begins_with("Note"), "district notes can be looked up")
+	gs.energy = 1.0
+	check(Travel.blocker("electronics_market") != "" and not Travel.go("electronics_market"), "too tired to walk: the trip is refused")
+	gs.energy = 100.0
+	# Unlocks follow the story.
+	Travel.newly_unlocked()
+	gs.set_flag("workshop_powered")
+	check(Travel.unlocked("industrial") and Travel.newly_unlocked() == ["industrial"], "powering the workshop opens the industrial estate, once")
+	check(Travel.newly_unlocked().is_empty(), "no repeat unlock notices")
+	inv.add("keycard_bunker", 1, false)
+	check(Travel.unlocked("underground"), "the keycard opens the bunker")
+	gs.set_flag("visited_underground")
+	inv.remove("keycard_bunker", 1)
+	check(Travel.unlocked("underground"), "once inside, the bunker stays open")
+	gs.set_flag("chapter1_complete")
+	check(Travel.unlocked("comm_tower") and Travel.unlocked("settlement") and Travel.unlocked("university"), "finishing Chapter 1 opens the ridge relay, the camp and the university")
+	# Scout perk makes walking cheaper.
+	var e_before := Travel.energy_to("settlement")
+	NpcManager.recruited.append("noor")
+	check(Travel.energy_to("settlement") < e_before, "Noor makes travel cheaper")
+	NpcManager.recruited.erase("noor")
+	# ---- saves: area survives, old saves stay at home
+	check(sm.save_game("3"), "save while away in a district")
+	sm.reset_all_for_new_game("Other")
+	check(Travel.area() == "home", "new game clears the area")
+	check(sm.load_game("3") and Travel.area() == "residential" and int(LootTables.contents("d_residential_kitchen").get("canned_food", 0)) == 3, "loading puts you back in the district with its loot state")
+	gs.world.erase("area")
+	check(Travel.area() == "home", "saves from before districts load at home")
+	sm.delete_slot("3")
+	# ---- survivors and missions in districts
+	sm.reset_all_for_new_game("Traveller")
+	gs.set_flag("bill_radio_working")
+	gs.set_flag("dlg_bill_intro")
+	gs.set_flag("promised_bill")
+	qm.start("s06_leila", false)
+	check(NpcManager.area_of("leila") == "hospital" and NpcManager.present_in("hospital") == ["leila"], "Leila is at the hospital")
+	talk_through("leila", ["Your father"])
+	check(gs.has_flag("met_leila") and int(gs.trust.get("leila", 0)) >= 20, "finding Leila: she learns her father is alive")
+	check(NpcManager.dialogue_for("bill") == "bill_leila", "Bill has news waiting")
+	talk_through("bill")
+	check(gs.has_flag("told_bill_leila") and qm.is_completed("s06_leila"), "telling Bill completes Bill's Daughter")
+	inv.add("medical_supplies", 1, false)
+	talk_through("leila", ["medical supplies"])
+	check(int(gs.trust.get("leila", 0)) >= 30 and NpcManager.can_recruit("leila"), "Leila will join once she trusts you")
+	talk_through("leila", ["Come and work"])
+	check(NpcManager.is_recruited("leila") and NpcManager.has_perk("field_medic"), "Leila joins and brings field medicine")
+	gs.set_flag("met_asha")
+	talk_through("noor")
+	check(qm.is_active("s07_telescope"), "Noor asks you to read the telescope log")
+	gs.set_flag("read_dn_university_telescope")
+	talk_through("noor", ["The log says"])
+	check(qm.is_completed("s07_telescope") and Travel.unlocked("research_lab"), "telling Noor completes The Dish on the Roof and points to the annex")
+	gs.change_trust("noor", 5)
+	talk_through("noor", ["Explore with me"])
+	check(NpcManager.has_perk("scout"), "Noor joins as a scout")
+	gs.set_flag("chapter1_complete")
+	talk_through("elena", ["Mara says"])
+	var t_el := int(gs.trust.get("elena", 0))
+	dm.reset()
+	NpcManager.talk("elena")
+	var guard := 0
+	while dm.is_active() and not dm.current_line().has("choices") and guard < 20:
+		dm.advance()
+		guard += 1
+	check(not find_choice("fix the railway radio").is_empty() and find_choice("fix the railway radio")["locked"], "fixing the camp radio shows what parts it needs")
+	dm.reset()
+	inv.add("relay", 2, false)
+	inv.add("speaker", 1, false)
+	inv.add("copper_wire", 2, false)
+	talk_through("elena", ["fix the railway radio"])
+	check(gs.has_flag("railyard_radio_fixed") and int(gs.trust["elena"]) >= t_el + 25 and inv.count("relay") == 0, "the railway radio is fixed with your parts")
+	talk_through("elena", ["Join me"])
+	check(NpcManager.is_recruited("elena") and NpcManager.has_perk("organizer"), "Elena joins as organiser")
+	# ---- in the world: travel, search, read, come home, reload
+	var main = load("res://scripts/main.gd").new()
+	get_tree().root.add_child(main)
+	await get_tree().process_frame
+	main.start_new("3", "Tester")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var game = main.current
+	for c in game.ui.root.get_children():
+		if c is ChapterCard:
+			c._finish()
+	await create_timer(0.8).timeout
+	await step_dialogues()
+	await close_ui(game)
+	check(game.world.interactables.has("route_board"), "the street has a city route map")
+	await interact(game, "route_board")
+	var tp = game.ui.current_panel
+	check(tp != null and tp.get_meta("panel_name", "") == "travel" and tp.list.get_child_count() == 10, "the route map opens the travel screen with every district")
+	await close_ui(game)
+	gs.energy = 100.0
+	await game.travel_to("residential")
+	check(game.district != null and game.district.data.id == "residential" and Travel.area() == "residential", "travelling builds the district")
+	check(game.player.global_position.z < -900.0 and game.player.is_outside() and not game.world.get_node("Street").visible, "you arrive in the district and home is hidden")
+	check(game.world.interactables.has("d_residential_kitchen") and game.world.interactables.has("district_exit") and game.world.interactables.has("dc_residential"), "district containers, stash and exit are usable")
+	var bag0 := int(inv.count("canned_food"))
+	await take_all(game, "d_residential_kitchen")
+	check(inv.count("canned_food") >= bag0 + 3 and gs.has_flag("searched_d_residential_kitchen"), "searching a district container fills the backpack")
+	await interact(game, "dn_residential_fridge")
+	check(dm.is_active() and gs.has_flag("read_dn_residential_fridge") and gs.journal.any(func(e): return e["id"] == "dn_residential_fridge"), "reading a district note shows it and keeps it in the journal")
+	await step_dialogues()
+	await close_ui(game)
+	await interact(game, "dc_residential")
+	check(gs.has_flag("searched_dc_residential") and game.ui.current_panel != null, "the hidden stash can be found")
+	await close_ui(game)
+	check(Travel.progress("residential")["searched"] == 1 and Travel.progress("residential")["cache"], "district progress is tracked")
+	await interact(game, "district_exit")
+	check(game.ui.current_panel != null and game.ui.current_panel.get_meta("panel_name", "") == "travel", "the exit sign opens the travel map")
+	await close_ui(game)
+	# Save and reload while away.
+	check(sm.save_game("3"), "save in a district")
+	sm.load_game("3")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(game.district != null and game.district.data.id == "residential" and game.player.global_position.z < -900.0, "loading in a district rebuilds it")
+	# The HUD's workshop button walks you home.
+	await game._return_to_workshop()
+	await create_timer(1.6).timeout
+	check(game.district == null and Travel.area() == "home" and game.world.get_node("Street").visible, "returning home drops the district")
+	check(game.player.global_position.distance_to(Game.ROUTE_SPAWN) < 1.5, "you arrive back at the bus stop")
+	check(not game.world.interactables.has("d_residential_kitchen"), "district interactables are cleaned up")
+	# A survivor in a district, and the substation hazard.
+	gs.set_flag("bill_radio_working")
+	gs.energy = 100.0
+	await game.travel_to("hospital")
+	check(game.district.npcs.has("leila") and game.world.interactables.has("npc_leila"), "Leila stands in the hospital car park")
+	gs.set_flag("tower_online")
+	gs.energy = 100.0
+	await game.travel_to("substation")
+	check(game.district.data.id == "substation" and not game.district.npcs.has("leila"), "travel swaps one district for another")
+	gs.health = 100.0
+	game.player.global_position = DistrictWorld.ORIGIN + Vector3(-5, 0.05, -11.6)
+	game.player.controls_enabled = false
+	await create_timer(0.5).timeout
+	check(gs.health < 100.0, "live transformers hurt up close")
+	game.player.controls_enabled = true
+	gs.health = 0.0
+	await create_timer(3.2).timeout
+	check(Travel.area() == "home" and game.district == null and game.player.position.z > -6.0, "passing out in a district wakes you at home")
 	sm.delete_slot("3")
 	sm.delete_slot("auto")
 	main.queue_free()

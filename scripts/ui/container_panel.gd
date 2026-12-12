@@ -7,7 +7,9 @@ var info: Label
 
 func _ready() -> void:
 	cid = args.get("id", "")
-	var def: Dictionary = LootTables.CONTAINERS.get(cid, {"name": "Container"})
+	var def: Dictionary = LootTables.container_def(cid)
+	if def.is_empty():
+		def = {"name": "Container"}
 	setup(def["name"], "Choose what is worth carrying. Backpack space is limited.")
 	info = UITheme.label("", 17, UITheme.DIM)
 	content.add_child(info)

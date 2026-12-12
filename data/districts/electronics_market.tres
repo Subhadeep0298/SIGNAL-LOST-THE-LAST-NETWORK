@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_j3kd7"]
+
+[resource]
+script = ExtResource("1_j3kd7")
+id = "electronics_market"
+display_name = "Lamington Electronics Market"
+theme = "market"
+map_pos = Vector2(590, 1420)
+description = "Two hundred stalls of phones, radios and spare parts under tin roofs. Looted, but not by engineers."
+ground = Color(0.18, 0.18, 0.2, 1)
+accent = Color(0.3, 0.9, 1, 1)
+facade = [Color(0.3, 0.32, 0.38, 1), Color(0.42, 0.36, 0.3, 1)]
+containers = [{
+"items": {
+"capacitor_ceramic": 6,
+"led_red": 4,
+"resistor_10k": 4,
+"resistor_220": 6
+},
+"key": "stall1",
+"name": "Component stall",
+"pos": Vector3(-9, 0, -4)
+}, {
+"items": {
+"capacitor_variable": 1,
+"coax_cable": 2,
+"diode_germanium": 2,
+"inductor_coil": 2
+},
+"key": "stall2",
+"name": "Radio repair stall",
+"pos": Vector3(9, 0, -8)
+}, {
+"items": {
+"microcontroller": 1,
+"mosfet": 2,
+"opamp": 2,
+"voltage_regulator": 2
+},
+"key": "stall3",
+"name": "Chip vendor's lockbox",
+"pos": Vector3(-9, 0, -14),
+"rare": true
+}, {
+"items": {
+"pcb_blank": 3,
+"relay": 2,
+"rf_connector": 3,
+"transformer": 1
+},
+"key": "backroom",
+"name": "Wholesaler's back room",
+"pos": Vector3(6, 0, -21)
+}]
+notes = [{
+"body": "MARKET CLOSED UNTIL POWER RESTORED. Traders: the Harbor will pay in fuel for working radios. Ravi M. says he'll take anything with a chip in it.",
+"key": "ledger",
+"pos": Vector3(0, 0, -11),
+"title": "Stall-holders' notice board"
+}]
+cache = {
+"hint": "Someone hid their best stock before the looters came.",
+"items": {
+"rf_module": 1,
+"semiconductor_salvage": 3
+},
+"name": "Taped-up box under a counter",
+"pos": Vector3(-15.5, 0, -22)
+}

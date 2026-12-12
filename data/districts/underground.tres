@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_iykfd"]
+
+[resource]
+script = ExtResource("1_iykfd")
+id = "underground"
+display_name = "Civil Defence Bunker"
+theme = "bunker"
+map_pos = Vector2(760, 1000)
+description = "A Cold War shelter dug into Kestrel Ridge. Concrete, blast doors and a communications room that was never meant to go dark."
+locked_hint = "The blast door needs a civil defence keycard."
+unlock_if = {
+"any": [{
+"item": ["keycard_bunker", 1]
+}, {
+"flag": "visited_underground"
+}]
+}
+hazard = "dark"
+ground = Color(0.16, 0.16, 0.17, 1)
+accent = Color(1, 0.85, 0.3, 1)
+facade = [Color(0.34, 0.34, 0.33, 1)]
+containers = [{
+"items": {
+"canned_food": 4,
+"first_aid": 1,
+"water_bottle": 4
+},
+"key": "stores",
+"name": "Ration stores",
+"pos": Vector3(-10, 0, -6)
+}, {
+"items": {
+"coax_cable": 2,
+"military_radio_board": 1,
+"rf_module": 1
+},
+"key": "comms",
+"name": "Communications room",
+"pos": Vector3(10, 0, -10),
+"rare": true
+}, {
+"items": {
+"copper_wire": 4,
+"li_battery_pack": 2
+},
+"key": "power",
+"name": "Battery room",
+"pos": Vector3(-10, 0, -19)
+}]
+notes = [{
+"body": "IN THE EVENT OF LANTERN ACTIVATION: maintain silence on all bands. Do not answer 104.3 under any circumstances. The constellation listens for replies. Await authenticated voice contact only.",
+"key": "orders",
+"pos": Vector3(2, 0, -21),
+"title": "Standing orders, Level B"
+}]
+cache = {
+"hint": "The combination is written under the desk. Of course it is.",
+"items": {
+"antibiotics": 2,
+"solar_cell": 2
+},
+"name": "Officer's desk safe",
+"pos": Vector3(16, 0, -22)
+}

@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_spnpx"]
+
+[resource]
+script = ExtResource("1_spnpx")
+id = "elena"
+display_name = "Elena Cruz"
+role = "Leader of the Railyard Camp"
+color = Color(1, 0.7, 0.4, 1)
+category = "leader"
+personality = "Firm, fair and hard to impress. Keeps promises and expects the same."
+background = "Signalling supervisor for the railway for twenty years. When the lights went out she gathered the crews and their families into the yard and kept them fed."
+skills = {
+"Leadership": 5,
+"Logistics": 4,
+"Signalling": 4
+}
+home = "settlement"
+spot = Vector3(-1.8, 0, -9)
+facing = 0.2
+talks = [{
+"dialogue": "elena_intro",
+"if": {
+"not_flag": "dlg_elena_intro"
+}
+}, {
+"dialogue": "elena_crew",
+"if": {
+"recruited": "elena"
+}
+}, {
+"dialogue": "elena_talk"
+}]
+barks = [{
+"if": {
+"not_recruited": "elena"
+},
+"text": "You're the radio engineer. Prove it."
+}, {
+"if": {
+"flag": "railyard_radio_fixed"
+},
+"text": "First time in weeks this camp has heard the outside world."
+}]
+recruitable = true
+recruit_if = {
+"flag": "railyard_radio_fixed",
+"trust": ["elena", 35]
+}
+perk = "organizer"
+work_spot = Vector3(1.8, 0, 4.6)
+likes = ["fuel_can", "canned_food", "medical_supplies"]
+stock = {
+"canned_food": 3,
+"fuel_can": 2,
+"mechanical_parts": 3,
+"relay": 2,
+"switch_toggle": 2,
+"water_bottle": 3
+}
+look = {
+"extra": "vest",
+"hat": "cap",
+"hat_color": Color(0.15, 0.2, 0.35, 1),
+"height": 1.0,
+"jacket": Color(0.85, 0.45, 0.15, 1),
+"pants": Color(0.2, 0.22, 0.25, 1),
+"scarf": Color(0.2, 0.25, 0.35, 1),
+"skin": Color(0.62, 0.45, 0.32, 1)
+}

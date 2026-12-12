@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_iteyf"]
+
+[resource]
+script = ExtResource("1_iteyf")
+id = "li_battery_pack"
+display_name = "Lithium Battery Pack"
+description = "18650 cells in a pack. Future battery bank upgrades need these."
+category = 3
+rarity = 2
+max_stack = 4
+symbol = "battery"
+color = Color(0.3, 0.75, 0.95, 1)
+specs = {
+"Capacity": "120 Wh"
+}

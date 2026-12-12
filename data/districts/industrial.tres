@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_jm5xj"]
+
+[resource]
+script = ExtResource("1_jm5xj")
+id = "industrial"
+display_name = "Cannery Industrial Estate"
+theme = "industrial"
+map_pos = Vector2(1570, 1260)
+description = "Warehouses, loading bays and a fish cannery by the water. Heavy equipment, fuel and scrap metal."
+locked_hint = "Restore power to the workshop first; you need tools that run on it."
+unlock_if = {
+"flag": "workshop_powered"
+}
+ground = Color(0.24, 0.23, 0.22, 1)
+accent = Color(1, 0.55, 0.2, 1)
+facade = [Color(0.4, 0.42, 0.44, 1), Color(0.5, 0.38, 0.3, 1), Color(0.32, 0.36, 0.4, 1)]
+containers = [{
+"items": {
+"aluminum_rod": 4,
+"aluminum_scrap": 3,
+"mechanical_parts": 4
+},
+"key": "bay",
+"name": "Loading bay crates",
+"pos": Vector3(-10, 0, -6)
+}, {
+"items": {
+"copper_wire": 4,
+"fuse_10a": 2,
+"relay": 2
+},
+"key": "office",
+"name": "Site office",
+"pos": Vector3(11, 0, -5)
+}, {
+"items": {
+"fuel_can": 3
+},
+"key": "fuel",
+"name": "Forklift fuel store",
+"pos": Vector3(12, 0, -18)
+}, {
+"items": {
+"mosfet": 2,
+"toolkit": 1,
+"transformer": 1,
+"voltage_regulator": 1
+},
+"key": "workshop",
+"name": "Maintenance workshop",
+"pos": Vector3(-11, 0, -19)
+}]
+notes = [{
+"body": "03:12 all PLCs faulted at once. Not a power cut: the mains stayed up for another forty seconds. Every controller rebooted into a screen none of us had seen. Then the substation went.",
+"key": "shift",
+"pos": Vector3(1, 0, -13),
+"title": "Shift log, night of the blackout"
+}]
+cache = {
+"hint": "The foreman's private stash.",
+"items": {
+"li_battery_pack": 2,
+"solar_cell": 1
+},
+"name": "Locked tool chest",
+"pos": Vector3(16, 0, -23)
+}

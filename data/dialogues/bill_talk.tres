@@ -21,6 +21,7 @@ lines = [{
 "reply": "What do you want to know?",
 "text": "Tell me about the city."
 }, {
+"actions": ["start_mission:s06_leila"],
 "flag": "promised_bill",
 "goto": "hub",
 "if": {

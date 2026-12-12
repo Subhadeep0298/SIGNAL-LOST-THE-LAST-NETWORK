@@ -16,6 +16,10 @@ func _init() -> void:
 	_survivor_dialogues()
 	_missions()
 	_survivor_missions()
+	_district_items()
+	_districts()
+	_district_people()
+	_district_missions()
 	print("Data generated.")
 	quit()
 
@@ -457,6 +461,7 @@ func _survivors() -> void:
 		"talks": [
 			{"if": {"not_flag": "dlg_bill_intro"}, "dialogue": "bill_intro"},
 			{"if": {"mission_active": "s04_bill_battery", "item": ["battery_9v", 1]}, "dialogue": "bill_battery_done"},
+			{"if": {"flag": "met_leila", "not_flag": "told_bill_leila"}, "dialogue": "bill_leila"},
 			{"dialogue": "bill_talk"},
 		],
 		"barks": [
@@ -612,7 +617,7 @@ func _survivor_dialogues() -> void:
 		L("bill", "Listening to the beacon. Same message every four minutes. It's company."),
 		L("bill", "", {"label": "hub", "choices": [
 			{"text": "Tell me about the city.", "goto": "city", "reply": "What do you want to know?"},
-			{"text": "If I can reach the hospital, I'll look for Leila.", "if": {"flag": "bill_radio_working", "not_flag": "promised_bill"}, "trust": 10, "flag": "promised_bill", "reply": "Leila Okoye. Short, loud, always laughing. Tell her the old man is fine.", "goto": "hub"},
+			{"text": "If I can reach the hospital, I'll look for Leila.", "if": {"flag": "bill_radio_working", "not_flag": "promised_bill"}, "trust": 10, "flag": "promised_bill", "actions": ["start_mission:s06_leila"], "reply": "Leila Okoye. Short, loud, always laughing. Tell her the old man is fine.", "goto": "hub"},
 			{"text": "Take care, Bill.", "end": true, "reply": "You too. Mind the puddles."},
 		]}),
 		{"label": "city"},
@@ -771,3 +776,368 @@ func _side_mission(id: String, title: String, desc: String, giver: String, objec
 	m.giver = giver
 	_save(m, "missions", id)
 	return m
+
+
+# ======================================================================
+# Districts (v0.5, Milestone 2)
+# ======================================================================
+
+func _district_items() -> void:
+	_item("keycard_bunker", "Civil Defence Keycard", C.NOTE, R.EPIC, "ic", Color(0.9, 0.75, 0.2), "A worn access card stamped CIVIL DEFENCE · LEVEL B. Opens the bunker under Kestrel Ridge.", {}, 1)
+	_item("antibiotics", "Antibiotics", C.CONSUMABLE, R.RARE, "medkit", Color(0.95, 0.95, 0.95), "A strip of tablets. Restores 30 health and is worth a lot in trade.", {}, 5, {"health": 30})
+	_item("li_battery_pack", "Lithium Battery Pack", C.MATERIAL, R.RARE, "battery", Color(0.3, 0.75, 0.95), "18650 cells in a pack. Future battery bank upgrades need these.", {"Capacity": "120 Wh"}, 4)
+	_item("military_radio_board", "Military Radio Board", C.ACTIVE, R.EPIC, "ic", Color(0.3, 0.45, 0.25), "A frequency-hopping transceiver board with a hardened front end. It survived whatever burned everything else.", {"Band": "30-512 MHz"}, 1)
+	_item("medical_supplies", "Medical Supplies", C.MATERIAL, R.UNCOMMON, "medkit", Color(0.85, 0.4, 0.4), "Bandages, saline and gloves. The hospital and settlements always need them.", {}, 6)
+
+func _district(d: Dictionary) -> void:
+	var x := DistrictData.new()
+	x.id = d["id"]
+	x.display_name = d["name"]
+	x.theme = d["theme"]
+	x.map_pos = d["map"]
+	x.description = d["desc"]
+	x.locked_hint = d.get("locked", "")
+	x.unlock_if = d.get("unlock", {})
+	x.hazard = d.get("hazard", "")
+	x.ground = d.get("ground", Color(0.2, 0.2, 0.22))
+	x.accent = d.get("accent", Color(1.0, 0.7, 0.3))
+	x.facade = d.get("facade", [Color(0.45, 0.42, 0.4), Color(0.38, 0.36, 0.35)])
+	x.containers = d.get("containers", [])
+	x.notes = d.get("notes", [])
+	x.cache = d.get("cache", {})
+	x.missions = d.get("missions", [])
+	_save(x, "districts", x.id)
+
+func _districts() -> void:
+	_district({"id": "residential", "name": "Maple Row", "theme": "residential", "map": Vector2(440, 1700),
+		"desc": "Terraced houses south of the workshop. Doors left open, washing still on the lines.",
+		"ground": Color(0.2, 0.22, 0.2), "accent": Color(1.0, 0.8, 0.5),
+		"facade": [Color(0.62, 0.5, 0.42), Color(0.5, 0.52, 0.56), Color(0.66, 0.6, 0.48)],
+		"containers": [
+			{"key": "kitchen", "name": "Kitchen cupboards", "pos": Vector3(-12.5, 0, -6), "items": {"canned_food": 3, "water_bottle": 2}},
+			{"key": "garage", "name": "Garage shelves", "pos": Vector3(12.5, 0, -10), "items": {"battery_9v": 2, "copper_wire": 3, "toolkit": 1, "fuse_10a": 1}},
+			{"key": "shed", "name": "Garden shed", "pos": Vector3(-11, 0, -18), "items": {"solar_cell": 1, "aluminum_rod": 2, "mechanical_parts": 2}},
+			{"key": "car", "name": "Abandoned hatchback", "pos": Vector3(4.5, 0, -3), "items": {"speaker": 1, "fuel_can": 1, "first_aid": 1}},
+		],
+		"notes": [{"key": "fridge", "pos": Vector3(-6, 0, -20), "title": "Note on a fridge door", "body": "Gone to the university shelter with the kids. The radio said the hospital is full. Please feed the cat if you're reading this. - Flat 4B"}],
+		"cache": {"pos": Vector3(15.5, 0, -21.5), "name": "Loose floorboard", "items": {"li_battery_pack": 1, "energy_bar": 2}, "hint": "Somebody hid their emergency kit under the floor."},
+	})
+	_district({"id": "electronics_market", "name": "Lamington Electronics Market", "theme": "market", "map": Vector2(590, 1420),
+		"desc": "Two hundred stalls of phones, radios and spare parts under tin roofs. Looted, but not by engineers.",
+		"ground": Color(0.18, 0.18, 0.2), "accent": Color(0.3, 0.9, 1.0),
+		"facade": [Color(0.3, 0.32, 0.38), Color(0.42, 0.36, 0.3)],
+		"containers": [
+			{"key": "stall1", "name": "Component stall", "pos": Vector3(-9, 0, -4), "items": {"resistor_220": 6, "resistor_10k": 4, "capacitor_ceramic": 6, "led_red": 4}},
+			{"key": "stall2", "name": "Radio repair stall", "pos": Vector3(9, 0, -8), "items": {"capacitor_variable": 1, "inductor_coil": 2, "diode_germanium": 2, "coax_cable": 2}},
+			{"key": "stall3", "name": "Chip vendor's lockbox", "pos": Vector3(-9, 0, -14), "items": {"opamp": 2, "microcontroller": 1, "voltage_regulator": 2, "mosfet": 2}, "rare": true},
+			{"key": "backroom", "name": "Wholesaler's back room", "pos": Vector3(6, 0, -21), "items": {"pcb_blank": 3, "transformer": 1, "relay": 2, "rf_connector": 3}},
+		],
+		"notes": [{"key": "ledger", "pos": Vector3(0, 0, -11), "title": "Stall-holders' notice board", "body": "MARKET CLOSED UNTIL POWER RESTORED. Traders: the Harbor will pay in fuel for working radios. Ravi M. says he'll take anything with a chip in it."}],
+		"cache": {"pos": Vector3(-15.5, 0, -22), "name": "Taped-up box under a counter", "items": {"rf_module": 1, "semiconductor_salvage": 3}, "hint": "Someone hid their best stock before the looters came."},
+	})
+	_district({"id": "industrial", "name": "Cannery Industrial Estate", "theme": "industrial", "map": Vector2(1570, 1260),
+		"desc": "Warehouses, loading bays and a fish cannery by the water. Heavy equipment, fuel and scrap metal.",
+		"locked": "Restore power to the workshop first; you need tools that run on it.",
+		"unlock": {"flag": "workshop_powered"},
+		"ground": Color(0.24, 0.23, 0.22), "accent": Color(1.0, 0.55, 0.2),
+		"facade": [Color(0.4, 0.42, 0.44), Color(0.5, 0.38, 0.3), Color(0.32, 0.36, 0.4)],
+		"containers": [
+			{"key": "bay", "name": "Loading bay crates", "pos": Vector3(-10, 0, -6), "items": {"mechanical_parts": 4, "aluminum_rod": 4, "aluminum_scrap": 3}},
+			{"key": "office", "name": "Site office", "pos": Vector3(11, 0, -5), "items": {"fuse_10a": 2, "relay": 2, "copper_wire": 4}},
+			{"key": "fuel", "name": "Forklift fuel store", "pos": Vector3(12, 0, -18), "items": {"fuel_can": 3}},
+			{"key": "workshop", "name": "Maintenance workshop", "pos": Vector3(-11, 0, -19), "items": {"transformer": 1, "toolkit": 1, "mosfet": 2, "voltage_regulator": 1}},
+		],
+		"notes": [{"key": "shift", "pos": Vector3(1, 0, -13), "title": "Shift log, night of the blackout", "body": "03:12 all PLCs faulted at once. Not a power cut: the mains stayed up for another forty seconds. Every controller rebooted into a screen none of us had seen. Then the substation went."}],
+		"cache": {"pos": Vector3(16, 0, -23), "name": "Locked tool chest", "items": {"li_battery_pack": 2, "solar_cell": 1}, "hint": "The foreman's private stash."},
+	})
+	_district({"id": "hospital", "name": "St. Agnes Hospital", "theme": "hospital", "map": Vector2(1365, 930),
+		"desc": "The city's emergency shelter. Tents in the car park, a generator that died on day five, and a few staff still working.",
+		"locked": "Find out whether the hospital is still a shelter (Bill's radio might know).",
+		"unlock": {"flag": "bill_radio_working"},
+		"ground": Color(0.22, 0.24, 0.26), "accent": Color(1.0, 0.3, 0.3),
+		"facade": [Color(0.72, 0.72, 0.7), Color(0.62, 0.66, 0.68)],
+		"containers": [
+			{"key": "pharmacy", "name": "Pharmacy cabinet", "pos": Vector3(-10, 0, -9), "items": {"antibiotics": 2, "first_aid": 1, "medical_supplies": 2}, "rare": true},
+			{"key": "ambulance", "name": "Ambulance", "pos": Vector3(10.5, 0, -2), "items": {"medical_supplies": 2, "battery_9v": 2, "coax_cable": 1, "rf_connector": 2}},
+			{"key": "generator", "name": "Dead backup generator", "pos": Vector3(12, 0, -19), "items": {"copper_wire": 5, "relay": 2, "fuse_10a": 1}},
+		],
+		"notes": [{"key": "triage", "pos": Vector3(-3, 0, -14), "title": "Triage board", "body": "Day 9. 63 patients, 4 staff. Generator dead since day 5. Insulin and oxygen are the priorities. Dr. L. Okoye on nights. If anyone can get word to the Harbor: we need fuel."}],
+		"cache": {"pos": Vector3(-15.5, 0, -22), "name": "Staff locker", "items": {"antibiotics": 1, "energy_bar": 2, "water_bottle": 2}, "hint": "A nurse's locker with a spare key taped behind it."},
+		"missions": ["s06_leila"],
+	})
+	_district({"id": "university", "name": "Kestrel University", "theme": "university", "map": Vector2(920, 500),
+		"desc": "Lecture halls on the hill, a library full of students camping out, and a radio telescope on the physics roof.",
+		"locked": "Someone from the university might tell you how to get in safely.",
+		"unlock": {"any": [{"flag": "met_asha"}, {"flag": "chapter1_complete"}]},
+		"ground": Color(0.2, 0.23, 0.2), "accent": Color(0.6, 0.85, 1.0),
+		"facade": [Color(0.6, 0.5, 0.4), Color(0.55, 0.48, 0.42)],
+		"containers": [
+			{"key": "lab", "name": "Teaching lab drawers", "pos": Vector3(-10, 0, -7), "items": {"opamp": 2, "transistor_npn": 3, "pcb_blank": 2, "led_red": 4}},
+			{"key": "store", "name": "Physics stores", "pos": Vector3(10, 0, -7), "items": {"inductor_coil": 2, "capacitor_variable": 1, "coax_cable": 2, "rf_connector": 2}},
+			{"key": "library", "name": "Library help desk", "pos": Vector3(-8, 0, -19), "items": {"canned_food": 2, "water_bottle": 2, "energy_bar": 1}},
+		],
+		"notes": [{"key": "telescope", "pos": Vector3(6, 0, -20), "title": "Telescope observation log", "body": "Night of the blackout, 03:11:57. Dish pointed at zenith for a hydrogen-line survey. Carrier appeared at 104.3 MHz with full strength straight overhead, then on every sidelobe at once. Whatever sent it was ABOVE us. Not one source. Many. Moving."}],
+		"cache": {"pos": Vector3(16, 0, -22), "name": "Professor's filing cabinet", "items": {"microcontroller": 1, "rf_module": 1}, "hint": "Grant paperwork and a few very expensive parts."},
+		"missions": ["s07_telescope"],
+	})
+	_district({"id": "research_lab", "name": "Meridian Research Annex", "theme": "lab", "map": Vector2(1080, 360),
+		"desc": "A fenced government lab behind the university. Its own antenna farm, and doors that were locked from the inside.",
+		"locked": "The telescope log mentions the annex behind the university.",
+		"unlock": {"flag": "read_dn_university_telescope"},
+		"ground": Color(0.24, 0.26, 0.28), "accent": Color(0.4, 1.0, 0.7),
+		"facade": [Color(0.8, 0.82, 0.84), Color(0.7, 0.74, 0.78)],
+		"containers": [
+			{"key": "clean", "name": "Clean room trolley", "pos": Vector3(-10, 0, -8), "items": {"microcontroller": 2, "opamp": 2, "voltage_regulator": 2}, "rare": true},
+			{"key": "rf", "name": "RF test bench", "pos": Vector3(10, 0, -8), "items": {"rf_module": 1, "coax_cable": 3, "rf_connector": 4, "military_radio_board": 1}, "rare": true},
+			{"key": "security", "name": "Security office", "pos": Vector3(-11, 0, -19), "items": {"battery_9v": 3, "first_aid": 1}},
+		],
+		"notes": [{"key": "memo", "pos": Vector3(3, 0, -16), "title": "Internal memo: PROJECT LANTERN", "body": "Constellation handshake scheduled 03:12 local. All regional nodes will accept the signed firmware push. Do not discuss outside Level B. Backup coordination from the civil defence bunker under Kestrel Ridge."}],
+		"cache": {"pos": Vector3(16, 0, -22), "name": "Coat in the airlock", "items": {"keycard_bunker": 1, "li_battery_pack": 1}, "hint": "Someone left in a hurry and forgot their coat."},
+	})
+	_district({"id": "substation", "name": "Eastside Substation", "theme": "substation", "map": Vector2(1235, 1045),
+		"desc": "The transformers that fed this side of the city. Scorched bushings, humming that comes and goes, and a lot of copper.",
+		"locked": "You need a working tower to monitor the grid before going near live gear.",
+		"unlock": {"flag": "tower_online"}, "hazard": "electric",
+		"ground": Color(0.2, 0.2, 0.18), "accent": Color(0.5, 0.75, 1.0),
+		"facade": [Color(0.42, 0.42, 0.4), Color(0.36, 0.38, 0.36)],
+		"containers": [
+			{"key": "control", "name": "Control room", "pos": Vector3(-10, 0, -5), "items": {"relay": 3, "fuse_10a": 2, "voltage_regulator": 1}},
+			{"key": "spares", "name": "Spares container", "pos": Vector3(11, 0, -6), "items": {"copper_wire": 8, "transformer": 1, "mechanical_parts": 3}},
+			{"key": "yard", "name": "Cable drum yard", "pos": Vector3(-12, 0, -20), "items": {"copper_wire": 6, "aluminum_rod": 3}},
+		],
+		"notes": [{"key": "fault", "pos": Vector3(2, 0, -9), "title": "Protection relay printout", "body": "03:12:02 REMOTE TRIP via SCADA. Authorised by key 7312. 03:12:40 TRANSFORMER T2 FLASHOVER. Engineer's note: nobody here sent that trip. It came in over the comms link."}],
+		"cache": {"pos": Vector3(16, 0, -22), "name": "Engineer's van", "items": {"li_battery_pack": 1, "toolkit": 1, "solar_cell": 1}, "hint": "The on-call engineer's van, still locked."},
+	})
+	_district({"id": "comm_tower", "name": "Kestrel Ridge Relay", "theme": "tower", "map": Vector2(1030, 800),
+		"desc": "A 60 m broadcast mast on the ridge between you and the harbour. If it ever worked again, half the city would hear you.",
+		"locked": "Reach the Harbor first; Mara says the ridge relay is the key to the rest of the city.",
+		"unlock": {"flag": "chapter1_complete"}, "hazard": "wind",
+		"ground": Color(0.22, 0.26, 0.2), "accent": Color(1.0, 0.25, 0.2),
+		"facade": [Color(0.5, 0.5, 0.48)],
+		"containers": [
+			{"key": "shed", "name": "Equipment shed", "pos": Vector3(-9, 0, -6), "items": {"coax_cable": 3, "rf_connector": 4, "relay": 1}},
+			{"key": "rack", "name": "Transmitter rack", "pos": Vector3(8, 0, -12), "items": {"rf_module": 1, "mosfet": 2, "transformer": 1}, "rare": true},
+			{"key": "genset", "name": "Generator housing", "pos": Vector3(-10, 0, -18), "items": {"fuel_can": 2, "mechanical_parts": 2}},
+		],
+		"notes": [{"key": "logbook", "pos": Vector3(3, 0, -5), "title": "Relay site logbook", "body": "Day 2: power out, mast fine. Day 4: lightning took the feeder. Day 6: heard the 104.3 carrier on the mast's own monitor even with the antennas disconnected. Leaving for the Harbor."}],
+		"cache": {"pos": Vector3(16, 0, -22), "name": "Climber's bag", "items": {"aluminum_rod": 4, "first_aid": 1, "military_radio_board": 1}, "hint": "Hanging from the first platform of the mast."},
+	})
+	_district({"id": "underground", "name": "Civil Defence Bunker", "theme": "bunker", "map": Vector2(760, 1000),
+		"desc": "A Cold War shelter dug into Kestrel Ridge. Concrete, blast doors and a communications room that was never meant to go dark.",
+		"locked": "The blast door needs a civil defence keycard.",
+		"unlock": {"any": [{"item": ["keycard_bunker", 1]}, {"flag": "visited_underground"}]}, "hazard": "dark",
+		"ground": Color(0.16, 0.16, 0.17), "accent": Color(1.0, 0.85, 0.3),
+		"facade": [Color(0.34, 0.34, 0.33)],
+		"containers": [
+			{"key": "stores", "name": "Ration stores", "pos": Vector3(-10, 0, -6), "items": {"canned_food": 4, "water_bottle": 4, "first_aid": 1}},
+			{"key": "comms", "name": "Communications room", "pos": Vector3(10, 0, -10), "items": {"military_radio_board": 1, "rf_module": 1, "coax_cable": 2}, "rare": true},
+			{"key": "power", "name": "Battery room", "pos": Vector3(-10, 0, -19), "items": {"li_battery_pack": 2, "copper_wire": 4}},
+		],
+		"notes": [{"key": "orders", "pos": Vector3(2, 0, -21), "title": "Standing orders, Level B", "body": "IN THE EVENT OF LANTERN ACTIVATION: maintain silence on all bands. Do not answer 104.3 under any circumstances. The constellation listens for replies. Await authenticated voice contact only."}],
+		"cache": {"pos": Vector3(16, 0, -22), "name": "Officer's desk safe", "items": {"antibiotics": 2, "solar_cell": 2}, "hint": "The combination is written under the desk. Of course it is."},
+	})
+	_district({"id": "settlement", "name": "Railyard Camp", "theme": "settlement", "map": Vector2(1310, 1640),
+		"desc": "Rail workers and their families living in carriages around a diesel generator. Organised, armed with spanners, and cautious of strangers.",
+		"locked": "Reach the Harbor first; Mara knows how to make contact with the rail workers.",
+		"unlock": {"flag": "chapter1_complete"},
+		"ground": Color(0.25, 0.22, 0.18), "accent": Color(1.0, 0.65, 0.3),
+		"facade": [Color(0.55, 0.3, 0.2), Color(0.3, 0.38, 0.45), Color(0.45, 0.45, 0.3)],
+		"containers": [
+			{"key": "depot", "name": "Depot workbench", "pos": Vector3(-11, 0, -8), "items": {"mechanical_parts": 3, "toolkit": 1, "copper_wire": 3}},
+			{"key": "wagon", "name": "Goods wagon", "pos": Vector3(11, 0, -10), "items": {"canned_food": 2, "fuel_can": 1, "aluminum_scrap": 4}},
+		],
+		"notes": [{"key": "rota", "pos": Vector3(0, 0, -6), "title": "Camp rota", "body": "Generator: 2 hours morning, 2 hours evening. Water run Tuesdays. Radio watch: NOBODY, since Arjun left. If anyone can fix the old railway radio, Elena will owe them."}],
+		"cache": {"pos": Vector3(-16, 0, -22), "name": "Signal box drawer", "items": {"relay": 2, "switch_toggle": 3, "copper_wire": 4, "speaker": 1}, "hint": "The old signal box still has its spare relays."},
+	})
+
+func _district_people() -> void:
+	_npc({
+		"id": "leila", "name": "Dr. Leila Okoye", "role": "Night doctor at St. Agnes", "home": "hospital",
+		"color": Color(1.0, 0.55, 0.55), "category": "medic",
+		"personality": "Loud, warm and exhausted. Laughs at the worst moments, works through all of them.",
+		"background": "Bill's daughter. A junior doctor who has run the hospital's night shift since the blackout, with four staff and no power.",
+		"skills": {"Medicine": 5, "Triage": 5, "Logistics": 3},
+		"spot": Vector3(-2.5, 0, -6.5), "facing": 0.4,
+		"talks": [
+			{"if": {"not_flag": "dlg_leila_intro"}, "dialogue": "leila_intro"},
+			{"if": {"recruited": "leila"}, "dialogue": "leila_crew"},
+			{"dialogue": "leila_talk"},
+		],
+		"barks": [
+			{"if": {"not_recruited": "leila"}, "text": "Sixty-three patients and one torch. Mind the cables."},
+			{"if": {"flag": "told_bill_leila"}, "text": "Dad's really all right? Bless that stubborn man."},
+		],
+		"recruitable": true,
+		"recruit_if": {"trust": ["leila", 30], "flag": "told_bill_leila"},
+		"perk": "field_medic",
+		"work_spot": Vector3(4.2, 0, 3.2),
+		"likes": ["medical_supplies", "antibiotics", "first_aid", "energy_bar"],
+		"look": {"jacket": Color(0.85, 0.88, 0.9), "pants": Color(0.25, 0.4, 0.55), "skin": Color(0.38, 0.25, 0.18),
+			"scarf": Color(0.3, 0.6, 0.65), "hat": "none", "height": 0.93, "extra": "coat"},
+	})
+	_npc({
+		"id": "noor", "name": "Noor Haddad", "role": "Urban explorer and climber", "home": "university",
+		"color": Color(0.75, 0.95, 0.45), "category": "explorer",
+		"personality": "Quick, curious and fearless about heights. Bored by anything with a fence around it.",
+		"background": "Geography postgraduate who mapped the city's rooftops for fun. She knows every shortcut, every service tunnel and every unlocked fire door.",
+		"skills": {"Climbing": 5, "Navigation": 5, "Scavenging": 4},
+		"spot": Vector3(2.2, 0, -4.5), "facing": 2.8,
+		"talks": [
+			{"if": {"not_flag": "dlg_noor_intro"}, "dialogue": "noor_intro"},
+			{"if": {"recruited": "noor"}, "dialogue": "noor_crew"},
+			{"dialogue": "noor_talk"},
+		],
+		"barks": [
+			{"text": "There's a way onto the physics roof if you don't mind ladders."},
+			{"if": {"recruited": "noor"}, "text": "I marked a few hiding places on your map."},
+		],
+		"recruitable": true,
+		"recruit_if": {"trust": ["noor", 25], "mission_done": "s07_telescope"},
+		"perk": "scout",
+		"work_spot": Vector3(-3.4, 0, 2.6),
+		"likes": ["energy_bar", "aluminum_rod", "first_aid"],
+		"look": {"jacket": Color(0.55, 0.65, 0.2), "pants": Color(0.25, 0.25, 0.28), "skin": Color(0.68, 0.5, 0.38),
+			"scarf": Color(0.15, 0.15, 0.15), "hat": "beanie", "hat_color": Color(0.2, 0.2, 0.22), "height": 0.98, "extra": "satchel"},
+	})
+	_npc({
+		"id": "elena", "name": "Elena Cruz", "role": "Leader of the Railyard Camp", "home": "settlement",
+		"color": Color(1.0, 0.7, 0.4), "category": "leader",
+		"personality": "Firm, fair and hard to impress. Keeps promises and expects the same.",
+		"background": "Signalling supervisor for the railway for twenty years. When the lights went out she gathered the crews and their families into the yard and kept them fed.",
+		"skills": {"Leadership": 5, "Signalling": 4, "Logistics": 4},
+		"spot": Vector3(-1.8, 0, -9.0), "facing": 0.2,
+		"talks": [
+			{"if": {"not_flag": "dlg_elena_intro"}, "dialogue": "elena_intro"},
+			{"if": {"recruited": "elena"}, "dialogue": "elena_crew"},
+			{"dialogue": "elena_talk"},
+		],
+		"barks": [
+			{"if": {"not_recruited": "elena"}, "text": "You're the radio engineer. Prove it."},
+			{"if": {"flag": "railyard_radio_fixed"}, "text": "First time in weeks this camp has heard the outside world."},
+		],
+		"recruitable": true,
+		"recruit_if": {"trust": ["elena", 35], "flag": "railyard_radio_fixed"},
+		"perk": "organizer",
+		"work_spot": Vector3(1.8, 0, 4.6),
+		"likes": ["fuel_can", "canned_food", "medical_supplies"],
+		"stock": {"fuel_can": 2, "canned_food": 3, "water_bottle": 3, "mechanical_parts": 3, "relay": 2, "switch_toggle": 2},
+		"look": {"jacket": Color(0.85, 0.45, 0.15), "pants": Color(0.2, 0.22, 0.25), "skin": Color(0.62, 0.45, 0.32),
+			"scarf": Color(0.2, 0.25, 0.35), "hat": "cap", "hat_color": Color(0.15, 0.2, 0.35), "height": 1.0, "extra": "vest"},
+	})
+
+	_dlg("leila_intro", [
+		L("leila", "Careful, the floor's wet. Are you hurt? No? Then you're the first visitor this week who isn't."),
+		L("player", "Are you Leila? Leila Okoye?"),
+		L("leila", "...Who's asking?"),
+		L("leila", "", {"choices": [
+			{"text": "Your father, Bill. He's alive, waiting at the bus stop on my street.", "if": {"flag": "promised_bill"}, "trust": 20, "flag": "met_leila", "reply": "Dad's alive? That stubborn, wonderful man. Of course he's waiting for the bus."},
+			{"text": "Bill Okoye's daughter? He talks about you every day.", "if": {"not_flag": "promised_bill"}, "trust": 15, "flag": "met_leila", "reply": "Dad! Is he all right? He never could sit anywhere but that bus stop."},
+		]}),
+		L("leila", "Tell him I'm fine. Tell him I'm busy and he should eat properly."),
+		L("leila", "And if you're the engineer with the radio: we need fuel for the generator, and medicines from anywhere you can find them.", {"journal": {"id": "people_leila", "title": "Dr. Leila Okoye", "body": "Bill's daughter, running the night shift at St. Agnes Hospital. They need fuel and medicine. Bill should hear she's alive.", "kind": "note"}}),
+	])
+	_dlg("leila_talk", [
+		L("leila", "Hello again. Make it quick, I've got rounds."),
+		L("leila", "", {"label": "hub", "choices": [
+			{"text": "Here are some medical supplies.", "if": {"item": ["medical_supplies", 1]}, "actions": ["take:medical_supplies:1", "trust:leila:6"], "reply": "Bandages. Gloves. You have no idea how much this helps.", "goto": "hub"},
+			{"text": "Come and work from my workshop. I've got power and a radio.", "if": {"trust": ["leila", 30], "flag": "told_bill_leila"}, "show_locked": true, "goto": "join"},
+			{"text": "How bad is it here?", "goto": "how", "reply": "Bad, but holding."},
+			{"text": "Take care, Leila.", "end": true, "reply": "You too. Wash your hands."},
+		]}),
+		{"label": "how"},
+		L("leila", "The generator died on day five. We're cooling insulin in the basement and moving people by torchlight. Fuel, medicine, and a radio to call for help. That's the list.", {"goto": "hub"}),
+		{"label": "join"},
+		L("leila", "The staff can manage nights without me if I'm getting them supplies over the radio. And Dad would like it. All right."),
+		L("leila", "I'll set up a treatment corner by your cot. Rest there and I'll patch you up properly.", {"actions": ["recruit:leila"], "end": true}),
+	])
+	_dlg("leila_crew", [
+		L("leila", "Sit down, let me look at that cut. Then tell me what you need."),
+		L("leila", "", {"label": "hub", "choices": [
+			{"text": "Any news from the hospital?", "goto": "news", "reply": "Some."},
+			{"text": "Thanks, doctor.", "end": true, "reply": "Rest properly tonight. That's an order."},
+		]}),
+		{"label": "news"},
+		L("leila", "The day staff call in every evening now. Two patients went home. It feels like a city again, a little.", {"goto": "hub"}),
+	])
+	_dlg("bill_leila", [
+		L("player", "Bill. I found Leila. She's at St. Agnes, running the night shift."),
+		L("bill", "She's... she's alive?", {"actions": ["flag:told_bill_leila", "trust:bill:20", "trust:leila:10"]}),
+		L("player", "She says she's fine, she's busy, and you should eat properly."),
+		L("bill", "Ha! That's my girl. That's exactly her."),
+		L("bill", "I don't have much. Take this. It was for a bus that isn't coming.", {"actions": ["give:energy_bar:2", "give:water_bottle:2"]}),
+	])
+	_dlg("noor_intro", [
+		L("noor", "Hey! Up here. No, here. On the railing."),
+		L("player", "Are you safe up there?"),
+		L("noor", "Safer than down there. I'm Noor. I map rooftops. Well, I did, when maps were a thing people needed."),
+		L("noor", "", {"choices": [
+			{"text": "I could use someone who knows the city.", "trust": 8, "reply": "Everyone could. Lucky for you, I'm bored."},
+			{"text": "What's on the physics roof?", "trust": 5, "reply": "A radio telescope. And a logbook nobody has read since the blackout."},
+		]}),
+		L("noor", "The telescope's observation log is still up there. Read it and tell me what it says. I can climb, but I can't read radio astronomy.", {"actions": ["start_mission:s07_telescope"]}),
+	])
+	_dlg("noor_talk", [
+		L("noor", "Found anything interesting?"),
+		L("noor", "", {"label": "hub", "choices": [
+			{"text": "The log says the carrier came from above. Many sources, moving.", "if": {"flag": "read_dn_university_telescope", "not_flag": "noor_told_log"}, "flag": "noor_told_log", "trust": 15, "goto": "log"},
+			{"text": "Explore with me. You'd find things I walk straight past.", "if": {"trust": ["noor", 25], "mission_done": "s07_telescope"}, "show_locked": true, "goto": "join"},
+			{"text": "Any shortcuts I should know?", "goto": "tips", "reply": "Always."},
+			{"text": "See you, Noor.", "end": true, "reply": "Look up sometimes!"},
+		]}),
+		{"label": "log"},
+		L("noor", "Moving sources overhead. Satellites, then. A lot of them. That's... huge. And kind of terrifying."),
+		L("noor", "There's a government annex behind the campus with its own antenna farm. Fences, cameras, the lot. I've always wanted a reason to get in.", {"goto": "hub"}),
+		{"label": "tips"},
+		L("noor", "Every district has one hiding place the looters missed. Look for things people hide in a hurry: floorboards, lockers, desk drawers.", {"goto": "hub"}),
+		{"label": "join"},
+		L("noor", "Thought you'd never ask. I'll mark the hiding places I spot on your map.", {"actions": ["recruit:noor"], "end": true}),
+	])
+	_dlg("noor_crew", [
+		L("noor", "Where are we going next?"),
+		L("noor", "", {"label": "hub", "choices": [
+			{"text": "Just checking in.", "end": true, "reply": "I'll keep the map up to date."},
+		]}),
+	])
+	_dlg("elena_intro", [
+		L("elena", "That's far enough. Who are you and what do you want with my camp?"),
+		L("player", "I run the radio station in the workshop district. I've been talking to the Harbor."),
+		L("elena", "You're the one Mara mentioned. Hm. You don't look like much."),
+		L("elena", "", {"choices": [
+			{"text": "I'm here to help, not to take anything.", "trust": 8, "reply": "Everyone says that. We'll see."},
+			{"text": "Mara says you need a radio. I build radios.", "trust": 10, "reply": "Then you might be useful."},
+		]}),
+		L("elena", "Our signal box has an old railway radio. Dead since the blackout. Fix it so we can talk to the Harbor, and we'll talk about trust.", {"journal": {"id": "people_elena", "title": "Elena Cruz, Railyard Camp", "body": "Leader of the rail workers' camp. Their old railway radio in the signal box is dead. Fixing it would win her trust.", "kind": "note"}}),
+	])
+	_dlg("elena_talk", [
+		L("elena", "Engineer."),
+		L("elena", "", {"label": "hub", "choices": [
+			{"text": "Let me fix the railway radio. (2 relays, 1 speaker, 2 copper wire)", "if": {"not_flag": "railyard_radio_fixed", "items": {"relay": 2, "speaker": 1, "copper_wire": 2}}, "show_locked": true, "goto": "radio"},
+			{"text": "Can we trade?", "actions": ["open:trade:elena"], "end": true, "reply": "Fuel and food for parts. Fair weights."},
+			{"text": "Join me. Help me organise the survivors across the city.", "if": {"trust": ["elena", 35], "flag": "railyard_radio_fixed"}, "show_locked": true, "goto": "join"},
+			{"text": "Goodbye, Elena.", "end": true, "reply": "Mind the rails."},
+		]}),
+		{"label": "radio"},
+		L("elena", "Go on, then. I'll watch.", {"actions": ["take:relay:2", "take:speaker:1", "take:copper_wire:2", "flag:railyard_radio_fixed", "trust:elena:25", "xp:communication:40"], "sfx": "radio_static"}),
+		L("radio", "...Harbor-1 to anyone, Harbor-1 to anyone..."),
+		L("elena", "Well. You are what Mara said you were. Thank you.", {"goto": "hub"}),
+		{"label": "join"},
+		L("elena", "This camp can run itself for a while. If you can link the settlements, I'll make sure people actually work together. Count me in."),
+		L("elena", "", {"actions": ["recruit:elena"], "end": true}),
+	])
+	_dlg("elena_crew", [
+		L("elena", "Report."),
+		L("elena", "", {"label": "hub", "choices": [
+			{"text": "Can we trade?", "actions": ["open:trade:elena"], "end": true, "reply": "Same terms as always."},
+			{"text": "All quiet.", "end": true, "reply": "Quiet is good."},
+		]}),
+	])
+
+func _district_missions() -> void:
+	_side_mission("s06_leila", "Bill's Daughter", "Bill's daughter Leila is a nurse at St. Agnes Hospital. Find her, then tell Bill.", "bill", [
+		O("find", "Find Leila at St. Agnes Hospital (travel map)", "flag", "met_leila", ["npc_leila"]),
+		O("tell", "Tell Bill at the bus stop", "flag", "told_bill_leila", ["npc_bill"]),
+	], {"xp": {"exploration": 40}, "items": {"first_aid": 1}})
+	_side_mission("s07_telescope", "The Dish on the Roof", "Noor wants to know what the university telescope recorded on the night of the blackout.", "noor", [
+		O("log", "Read the telescope observation log (Kestrel University)", "flag", "read_dn_university_telescope", ["dn_university_telescope"]),
+		O("tell", "Tell Noor what it says", "flag", "noor_told_log", ["npc_noor"]),
+	], {"xp": {"exploration": 40, "communication": 20}})

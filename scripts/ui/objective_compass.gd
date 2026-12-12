@@ -6,6 +6,7 @@ extends Control
 
 const EDGE := 56.0
 const ARROW_COL := Color(1.0, 0.68, 0.25)
+const MAX_RANGE := 200.0
 
 var player: Node3D
 var _target: Interactable
@@ -56,6 +57,10 @@ func _nearest_marked() -> Interactable:
 		if it == null or not it.is_marked():
 			continue
 		var d := it.global_position.distance_squared_to(player.global_position)
+		# Markers in another area (home while you're out in a district) are
+		# hundreds of metres away and only confuse: point at local ones only.
+		if d > MAX_RANGE * MAX_RANGE:
+			continue
 		if d < best_d:
 			best_d = d
 			best = it

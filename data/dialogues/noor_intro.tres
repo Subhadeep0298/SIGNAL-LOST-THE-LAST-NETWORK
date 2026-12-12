@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_jbv2r"]
+
+[resource]
+script = ExtResource("1_jbv2r")
+id = "noor_intro"
+lines = [{
+"speaker": "noor",
+"text": "Hey! Up here. No, here. On the railing."
+}, {
+"speaker": "player",
+"text": "Are you safe up there?"
+}, {
+"speaker": "noor",
+"text": "Safer than down there. I'm Noor. I map rooftops. Well, I did, when maps were a thing people needed."
+}, {
+"choices": [{
+"reply": "Everyone could. Lucky for you, I'm bored.",
+"text": "I could use someone who knows the city.",
+"trust": 8
+}, {
+"reply": "A radio telescope. And a logbook nobody has read since the blackout.",
+"text": "What's on the physics roof?",
+"trust": 5
+}],
+"speaker": "noor",
+"text": ""
+}, {
+"actions": ["start_mission:s07_telescope"],
+"speaker": "noor",
+"text": "The telescope's observation log is still up there. Read it and tell me what it says. I can climb, but I can't read radio astronomy."
+}]

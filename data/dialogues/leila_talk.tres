@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_mmj72"]
+
+[resource]
+script = ExtResource("1_mmj72")
+id = "leila_talk"
+lines = [{
+"speaker": "leila",
+"text": "Hello again. Make it quick, I've got rounds."
+}, {
+"choices": [{
+"actions": ["take:medical_supplies:1", "trust:leila:6"],
+"goto": "hub",
+"if": {
+"item": ["medical_supplies", 1]
+},
+"reply": "Bandages. Gloves. You have no idea how much this helps.",
+"text": "Here are some medical supplies."
+}, {
+"goto": "join",
+"if": {
+"flag": "told_bill_leila",
+"trust": ["leila", 30]
+},
+"show_locked": true,
+"text": "Come and work from my workshop. I've got power and a radio."
+}, {
+"goto": "how",
+"reply": "Bad, but holding.",
+"text": "How bad is it here?"
+}, {
+"end": true,
+"reply": "You too. Wash your hands.",
+"text": "Take care, Leila."
+}],
+"label": "hub",
+"speaker": "leila",
+"text": ""
+}, {
+"label": "how"
+}, {
+"goto": "hub",
+"speaker": "leila",
+"text": "The generator died on day five. We're cooling insulin in the basement and moving people by torchlight. Fuel, medicine, and a radio to call for help. That's the list."
+}, {
+"label": "join"
+}, {
+"speaker": "leila",
+"text": "The staff can manage nights without me if I'm getting them supplies over the radio. And Dad would like it. All right."
+}, {
+"actions": ["recruit:leila"],
+"end": true,
+"speaker": "leila",
+"text": "I'll set up a treatment corner by your cot. Rest there and I'll patch you up properly."
+}]

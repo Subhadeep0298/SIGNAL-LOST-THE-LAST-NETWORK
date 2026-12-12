@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_4ejw6"]
+
+[resource]
+script = ExtResource("1_4ejw6")
+id = "leila_intro"
+lines = [{
+"speaker": "leila",
+"text": "Careful, the floor's wet. Are you hurt? No? Then you're the first visitor this week who isn't."
+}, {
+"speaker": "player",
+"text": "Are you Leila? Leila Okoye?"
+}, {
+"speaker": "leila",
+"text": "...Who's asking?"
+}, {
+"choices": [{
+"flag": "met_leila",
+"if": {
+"flag": "promised_bill"
+},
+"reply": "Dad's alive? That stubborn, wonderful man. Of course he's waiting for the bus.",
+"text": "Your father, Bill. He's alive, waiting at the bus stop on my street.",
+"trust": 20
+}, {
+"flag": "met_leila",
+"if": {
+"not_flag": "promised_bill"
+},
+"reply": "Dad! Is he all right? He never could sit anywhere but that bus stop.",
+"text": "Bill Okoye's daughter? He talks about you every day.",
+"trust": 15
+}],
+"speaker": "leila",
+"text": ""
+}, {
+"speaker": "leila",
+"text": "Tell him I'm fine. Tell him I'm busy and he should eat properly."
+}, {
+"journal": {
+"body": "Bill's daughter, running the night shift at St. Agnes Hospital. They need fuel and medicine. Bill should hear she's alive.",
+"id": "people_leila",
+"kind": "note",
+"title": "Dr. Leila Okoye"
+},
+"speaker": "leila",
+"text": "And if you're the engineer with the radio: we need fuel for the generator, and medicines from anywhere you can find them."
+}]

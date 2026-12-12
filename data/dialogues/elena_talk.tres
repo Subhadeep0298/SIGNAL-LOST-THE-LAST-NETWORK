@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_gumea"]
+
+[resource]
+script = ExtResource("1_gumea")
+id = "elena_talk"
+lines = [{
+"speaker": "elena",
+"text": "Engineer."
+}, {
+"choices": [{
+"goto": "radio",
+"if": {
+"items": {
+"copper_wire": 2,
+"relay": 2,
+"speaker": 1
+},
+"not_flag": "railyard_radio_fixed"
+},
+"show_locked": true,
+"text": "Let me fix the railway radio. (2 relays, 1 speaker, 2 copper wire)"
+}, {
+"actions": ["open:trade:elena"],
+"end": true,
+"reply": "Fuel and food for parts. Fair weights.",
+"text": "Can we trade?"
+}, {
+"goto": "join",
+"if": {
+"flag": "railyard_radio_fixed",
+"trust": ["elena", 35]
+},
+"show_locked": true,
+"text": "Join me. Help me organise the survivors across the city."
+}, {
+"end": true,
+"reply": "Mind the rails.",
+"text": "Goodbye, Elena."
+}],
+"label": "hub",
+"speaker": "elena",
+"text": ""
+}, {
+"label": "radio"
+}, {
+"actions": ["take:relay:2", "take:speaker:1", "take:copper_wire:2", "flag:railyard_radio_fixed", "trust:elena:25", "xp:communication:40"],
+"sfx": "radio_static",
+"speaker": "elena",
+"text": "Go on, then. I'll watch."
+}, {
+"speaker": "radio",
+"text": "...Harbor-1 to anyone, Harbor-1 to anyone..."
+}, {
+"goto": "hub",
+"speaker": "elena",
+"text": "Well. You are what Mara said you were. Thank you."
+}, {
+"label": "join"
+}, {
+"speaker": "elena",
+"text": "This camp can run itself for a while. If you can link the settlements, I'll make sure people actually work together. Count me in."
+}, {
+"actions": ["recruit:elena"],
+"end": true,
+"speaker": "elena",
+"text": ""
+}]

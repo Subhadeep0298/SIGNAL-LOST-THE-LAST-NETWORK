@@ -27,8 +27,14 @@ func start(id: String) -> void:
 	if d == null:
 		push_warning("Unknown dialogue %s" % id)
 		return
+	start_data(d)
+
+## Starts a dialogue built at runtime (notes read in the world). If another
+## conversation is running, it is dropped rather than queued.
+func start_data(d: DialogueData) -> void:
+	var id := String(d.id)
 	if current != null:
-		if current.id != id and not _queue.has(id):
+		if current.id != id and not _queue.has(id) and Data.dialogue(id) != null:
 			_queue.append(id)
 		return
 	current = d

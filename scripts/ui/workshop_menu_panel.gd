@@ -12,9 +12,14 @@ func _ready() -> void:
 	content.add_child(v)
 	if outside:
 		v.add_child(UITheme.label("You're out on the street. Stations can only be used inside.", 19, UITheme.DIM, true))
-		v.add_child(UITheme.button("Return to the workshop", func():
+		var row := UITheme.hbox(10)
+		v.add_child(row)
+		row.add_child(UITheme.button("Return to the workshop", func():
 			return_requested.emit()
 			close_panel(), 0, true))
+		row.add_child(UITheme.button("City travel map", func():
+			close_panel()
+			station_requested.emit("travel", {}), 0))
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 10)

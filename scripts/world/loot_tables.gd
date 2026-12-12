@@ -40,8 +40,37 @@ static func init_world_state() -> void:
 	for id in START_STORAGE.keys():
 		InventoryManager.add_to_storage(id, START_STORAGE[id])
 
+## The definition of any container: the fixed street ones, district
+## containers ("d_<district>_<key>") and district caches ("dc_<district>").
+static func container_def(id: String) -> Dictionary:
+	if CONTAINERS.has(id):
+		return CONTAINERS[id]
+	if id == "car":
+		return {"name": "Wrecked car", "items": {}}
+	for did in Data.districts.keys():
+		var d: DistrictData = Data.district(did)
+		if id == "dc_" + did and not d.cache.is_empty():
+			return {"name": d.cache["name"], "items": d.cache["items"], "district": did}
+		for c in d.containers:
+			if d.container_id(c["key"]) == id:
+				var out: Dictionary = c.duplicate()
+				out["district"] = did
+				return out
+	return {}
+
+static func is_container(id: String) -> bool:
+	return not container_def(id).is_empty()
+
+## Live contents. District containers are filled the first time they're
+## opened, so saves from before districts existed need no migration.
 static func contents(id: String) -> Dictionary:
-	var all: Dictionary = GameState.world.get("containers", {})
+	if not GameState.world.has("containers"):
+		GameState.world["containers"] = {}
+	var all: Dictionary = GameState.world["containers"]
 	if not all.has(id):
-		return {}
+		var def := container_def(id)
+		if def.has("district"):
+			all[id] = (def["items"] as Dictionary).duplicate()
+		else:
+			return {}
 	return all[id]

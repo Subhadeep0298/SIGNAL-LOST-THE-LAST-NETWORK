@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_11ibh"]
+
+[resource]
+script = ExtResource("1_11ibh")
+id = "hospital"
+display_name = "St. Agnes Hospital"
+theme = "hospital"
+map_pos = Vector2(1365, 930)
+description = "The city's emergency shelter. Tents in the car park, a generator that died on day five, and a few staff still working."
+locked_hint = "Find out whether the hospital is still a shelter (Bill's radio might know)."
+unlock_if = {
+"flag": "bill_radio_working"
+}
+ground = Color(0.22, 0.24, 0.26, 1)
+accent = Color(1, 0.3, 0.3, 1)
+facade = [Color(0.72, 0.72, 0.7, 1), Color(0.62, 0.66, 0.68, 1)]
+containers = [{
+"items": {
+"antibiotics": 2,
+"first_aid": 1,
+"medical_supplies": 2
+},
+"key": "pharmacy",
+"name": "Pharmacy cabinet",
+"pos": Vector3(-10, 0, -9),
+"rare": true
+}, {
+"items": {
+"battery_9v": 2,
+"coax_cable": 1,
+"medical_supplies": 2,
+"rf_connector": 2
+},
+"key": "ambulance",
+"name": "Ambulance",
+"pos": Vector3(10.5, 0, -2)
+}, {
+"items": {
+"copper_wire": 5,
+"fuse_10a": 1,
+"relay": 2
+},
+"key": "generator",
+"name": "Dead backup generator",
+"pos": Vector3(12, 0, -19)
+}]
+notes = [{
+"body": "Day 9. 63 patients, 4 staff. Generator dead since day 5. Insulin and oxygen are the priorities. Dr. L. Okoye on nights. If anyone can get word to the Harbor: we need fuel.",
+"key": "triage",
+"pos": Vector3(-3, 0, -14),
+"title": "Triage board"
+}]
+cache = {
+"hint": "A nurse's locker with a spare key taped behind it.",
+"items": {
+"antibiotics": 1,
+"energy_bar": 2,
+"water_bottle": 2
+},
+"name": "Staff locker",
+"pos": Vector3(-15.5, 0, -22)
+}
+missions = ["s06_leila"]

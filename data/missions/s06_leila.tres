@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_3nl0a"]
+
+[resource]
+script = ExtResource("1_3nl0a")
+id = "s06_leila"
+title = "Bill's Daughter"
+description = "Bill's daughter Leila is a nurse at St. Agnes Hospital. Find her, then tell Bill."
+objectives = [{
+"count": 1,
+"id": "find",
+"markers": ["npc_leila"],
+"target": "met_leila",
+"text": "Find Leila at St. Agnes Hospital (travel map)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "tell",
+"markers": ["npc_bill"],
+"target": "told_bill_leila",
+"text": "Tell Bill at the bus stop",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"first_aid": 1
+},
+"xp": {
+"exploration": 40
+}
+}
+is_side = true
+giver = "bill"

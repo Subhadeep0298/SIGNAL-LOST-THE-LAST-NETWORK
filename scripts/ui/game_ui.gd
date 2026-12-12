@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal pause_action(name: String)
 signal return_to_workshop
+signal travel_requested(id: String)
 
 const PANELS := {
 	"inventory": "res://scripts/ui/inventory_panel.gd",
@@ -16,6 +17,7 @@ const PANELS := {
 	"storage": "res://scripts/ui/storage_panel.gd",
 	"container": "res://scripts/ui/container_panel.gd",
 	"trade": "res://scripts/ui/trade_panel.gd",
+	"travel": "res://scripts/ui/travel_panel.gd",
 	"wardrobe": "res://scripts/ui/wardrobe_panel.gd",
 	"settings": "res://scripts/ui/settings_panel.gd",
 	"save_slots": "res://scripts/ui/save_slots_panel.gd",
@@ -110,6 +112,8 @@ func open_panel(name: String, args: Dictionary = {}) -> void:
 	if p.has_signal("station_requested"):
 		p.station_requested.connect(func(n, a): open_panel(n, a))
 		p.return_requested.connect(func(): return_to_workshop.emit())
+	if p.has_signal("travel_requested"):
+		p.travel_requested.connect(func(id): travel_requested.emit(id))
 	if p.has_signal("slot_chosen"):
 		p.slot_chosen.connect(func(slot, _n): pause_action.emit("load:" + slot))
 	if hud.player:

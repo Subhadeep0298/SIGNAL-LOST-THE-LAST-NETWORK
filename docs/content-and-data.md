@@ -10,12 +10,13 @@ Edit `tools/build_data.gd`, run the command above, and commit the regenerated `.
 
 | Folder | Resource class | Count |
 |---|---|---|
-| `data/items` | `ItemData` | 39 (components, materials, consumables, devices, notes) |
+| `data/items` | `ItemData` | 44 (components, materials, consumables, devices, notes) |
 | `data/blueprints` | `BlueprintData` | 3 |
 | `data/techs` | `TechData` | 20, in 5 branches: Electronics, RF Engineering, Energy, Networking, Infrastructure |
-| `data/missions` | `MissionData` | 12 (7 main + 5 side) |
-| `data/dialogues` | `DialogueData` | 23 |
-| `data/characters` | `CharacterData` | 10 (5 story voices + 5 survivors) |
+| `data/missions` | `MissionData` | 14 (7 main + 7 side) |
+| `data/dialogues` | `DialogueData` | 33 |
+| `data/characters` | `CharacterData` | 13 (5 story voices + 8 survivors) |
+| `data/districts` | `DistrictData` | 10 |
 | `data/locations` | `LocationData` | 5 (Harbor, City Hall EAS, Clinic, Railyard, University) |
 
 ## Adding a mission
@@ -64,3 +65,17 @@ Besides `speaker`, `text`, `choices`, `flag`, `journal` and `sfx`, a line can ha
 - A line with no text and no choices is a hidden control line (for a label or a jump).
 
 A choice can have `if` (hidden when it fails, or shown greyed out with the reason when `show_locked` is true), `trust` (goes to the line's speaker unless `who` is set), `flag`, `actions`, `reply`, `goto` and `end`. In a hub, every choice must have `goto` or `end`; a test checks this.
+
+## Districts (v0.5)
+
+A district is a `DistrictData` made with `_district({...})` in `_districts()`:
+
+- `id`, `display_name`, `theme` (picks the builder in `scripts/world/district_world.gd`), `map_pos` on the 2000 by 2000 city map, `description` and `locked_hint`.
+- `unlock_if`: a condition; empty means open from the start. Visiting sets `visited_<id>`.
+- `hazard`: `electric`, `wind` or `dark` (or empty). `ground`, `accent` and `facade` colours.
+- `containers`: `{key, name, pos, items, note, rare}`. Contents are filled the first time you open one and kept in the save.
+- `notes`: `{key, pos, title, body}`. Reading one sets `read_dn_<district>_<key>` and adds a journal entry.
+- `cache`: the hidden stash `{pos, name, items, hint}`; the scout perk marks it.
+- `missions`: side jobs found here.
+
+Travel rules live in `scripts/systems/travel.gd`: 40 m a game minute (at least 15 minutes), energy 4 plus 1 per 120 m. A survivor's `home` can be a district id.

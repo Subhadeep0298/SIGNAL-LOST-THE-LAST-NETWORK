@@ -945,6 +945,7 @@ func _build_street_props(out: Node3D, metal_m: Material, dark_m: Material, concr
 	box(out, Vector3(3.0, 0.08, 1.2), Vector3(-16, 2.5, -9.5), dark_m)
 	box(out, Vector3(0.05, 1.6, 1.0), Vector3(-17.4, 1.3, -9.5), mat("poster", Color(0.85, 0.8, 0.7), 0.9))
 	label3d(out, "STAY TUNED\nEMERGENCY\n91.5 FM", Vector3(-17.35, 1.4, -9.5), Color(0.6, 0.1, 0.1), 22, PI / 2, false)
+	_build_route_board(out, metal_m)
 
 func _build_rain() -> void:
 	rain = CPUParticles3D.new()
@@ -968,6 +969,20 @@ func _build_rain() -> void:
 	q.material = m
 	rain.mesh = q
 	add_child(rain)
+
+## The old transit map by the bus stop: the way out to the rest of the city.
+func _build_route_board(out: Node3D, metal_m: Material) -> void:
+	var p := Vector3(-19.6, 0, -13.2)
+	for dz in [-0.9, 0.9]:
+		cyl(out, 0.06, 2.4, p + Vector3(0, 1.2, dz), metal_m, true)
+	box(out, Vector3(0.08, 1.3, 2.0), p + Vector3(0, 1.7, 0), mat("routemap", Color(0.12, 0.16, 0.2), 0.6))
+	var face := box(out, Vector3(0.02, 1.1, 1.8), p + Vector3(0.05, 1.7, 0), emissive(Color(0.25, 0.55, 0.75), 0.6, true))
+	face.add_to_group("no_merge")
+	label3d(out, "CITY ROUTES", p + Vector3(0.08, 2.5, 0), Color(1.0, 0.75, 0.35), 26, PI / 2)
+	for i in 4:
+		box(out, Vector3(0.02, 0.04, 1.4 - i * 0.2), p + Vector3(0.07, 1.35 + i * 0.22, (i % 2) * 0.15 - 0.1), emissive([Color(1.0, 0.4, 0.3), Color(0.4, 1.0, 0.5), Color(1.0, 0.85, 0.3), Color(0.5, 0.8, 1.0)][i], 1.8))
+	omni(out, p + Vector3(1.2, 2.6, 0), Color(0.5, 0.8, 1.0), 0.9, 4.0)
+	add_interactable("route_board", "Read the city route map", p + Vector3(0.9, 0, 0), 2.0)
 
 # ---------------------------------------------------------------- dynamics
 
@@ -1041,7 +1056,10 @@ func refresh_npcs() -> void:
 func refresh_markers() -> void:
 	var targets := QuestManager.marker_targets()
 	for id in interactables.keys():
-		interactables[id].set_marker(targets.has(id))
+		if is_instance_valid(interactables[id]):
+			interactables[id].set_marker(targets.has(id))
+	for d in get_tree().get_nodes_in_group("district"):
+		d._refresh_cache_marker()
 
 func _on_weather(state: String) -> void:
 	var p: Dictionary = ResourceManager.WEATHER[state]

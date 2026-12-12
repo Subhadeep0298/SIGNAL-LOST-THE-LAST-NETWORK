@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_gtwum"]
+
+[resource]
+script = ExtResource("1_gtwum")
+id = "research_lab"
+display_name = "Meridian Research Annex"
+theme = "lab"
+map_pos = Vector2(1080, 360)
+description = "A fenced government lab behind the university. Its own antenna farm, and doors that were locked from the inside."
+locked_hint = "The telescope log mentions the annex behind the university."
+unlock_if = {
+"flag": "read_dn_university_telescope"
+}
+ground = Color(0.24, 0.26, 0.28, 1)
+accent = Color(0.4, 1, 0.7, 1)
+facade = [Color(0.8, 0.82, 0.84, 1), Color(0.7, 0.74, 0.78, 1)]
+containers = [{
+"items": {
+"microcontroller": 2,
+"opamp": 2,
+"voltage_regulator": 2
+},
+"key": "clean",
+"name": "Clean room trolley",
+"pos": Vector3(-10, 0, -8),
+"rare": true
+}, {
+"items": {
+"coax_cable": 3,
+"military_radio_board": 1,
+"rf_connector": 4,
+"rf_module": 1
+},
+"key": "rf",
+"name": "RF test bench",
+"pos": Vector3(10, 0, -8),
+"rare": true
+}, {
+"items": {
+"battery_9v": 3,
+"first_aid": 1
+},
+"key": "security",
+"name": "Security office",
+"pos": Vector3(-11, 0, -19)
+}]
+notes = [{
+"body": "Constellation handshake scheduled 03:12 local. All regional nodes will accept the signed firmware push. Do not discuss outside Level B. Backup coordination from the civil defence bunker under Kestrel Ridge.",
+"key": "memo",
+"pos": Vector3(3, 0, -16),
+"title": "Internal memo: PROJECT LANTERN"
+}]
+cache = {
+"hint": "Someone left in a hurry and forgot their coat.",
+"items": {
+"keycard_bunker": 1,
+"li_battery_pack": 1
+},
+"name": "Coat in the airlock",
+"pos": Vector3(16, 0, -22)
+}

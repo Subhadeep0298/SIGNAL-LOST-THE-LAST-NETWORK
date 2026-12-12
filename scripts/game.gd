@@ -8,6 +8,8 @@ signal reload_requested(slot: String)
 
 const WORKSHOP_SPAWN := Vector3(0.0, 0.05, -2.5)
 const COT_SPAWN := Vector3(5.0, 0.05, 3.2)
+## Back from a trip you arrive by the city route map at the bus stop.
+const ROUTE_SPAWN := Vector3(-17.6, 0.05, -12.6)
 
 var world: World
 var player: Player
@@ -17,6 +19,8 @@ var post_fx: PostFX
 var new_game := false
 var _was_outside := false
 var _passing_out := false
+var district: DistrictWorld
+var _travelling := false
 
 func _ready() -> void:
 	world = World.new()
@@ -38,18 +42,25 @@ func _ready() -> void:
 	ui.hud.interact_pressed.connect(_interact)
 	ui.pause_action.connect(_on_pause_action)
 	ui.return_to_workshop.connect(_return_to_workshop)
+	ui.travel_requested.connect(travel_to)
 	_setup_prompts()
 	EventBus.objective_changed.connect(world.refresh_markers)
 	EventBus.dialogue_finished.connect(_on_dialogue_finished)
 	EventBus.mission_completed.connect(func(_m): world.refresh_markers())
 	EventBus.power_outage.connect(func(): camera.shake(0.6))
 	EventBus.weather_changed.connect(func(_s): _update_audio())
+	EventBus.game_loaded.connect(_apply_area)
+	EventBus.flag_set.connect(func(_f): _check_unlocks.call_deferred())
+	EventBus.inventory_changed.connect(func(): _check_unlocks.call_deferred())
 	EventBus.power_changed.connect(func(): _update_audio())
 	GameState.in_game = true
 	ResourceManager.active = true
+	if Travel.in_district():
+		_apply_area()
 	world.refresh_markers()
 	_was_outside = player.is_outside()
 	_update_audio(true)
+	_check_unlocks.call_deferred()
 	if new_game:
 		_start_new_game()
 	else:
@@ -118,7 +129,7 @@ func _update_audio(force := false) -> void:
 	var wx: Dictionary = ResourceManager.weather_params()
 	var rain_v: float = wx["rain"] * 0.9
 	var wind_v: float = 0.25 + wx["rain"] * 0.5
-	var outside := player.is_outside()
+	var outside := player.is_outside() and not (district != null and district.data.hazard == "dark")
 	# Indoors the weather is quieter and low-pass filtered, as if heard through walls.
 	AudioManager.set_ambient_muffled(not outside)
 	if outside:
@@ -187,10 +198,14 @@ func _interact() -> void:
 			_car()
 		"tower":
 			_tower()
+		"route_board", "district_exit":
+			ui.open_panel("travel")
 		_:
 			if t.id.begins_with("npc_"):
 				NpcManager.talk(t.id.substr(4))
-			elif LootTables.CONTAINERS.has(t.id):
+			elif t.id.begins_with("dn_"):
+				_read_district_note(t.id)
+			elif LootTables.is_container(t.id):
 				_open_container(t.id)
 
 func _read_note(note_id: String) -> void:
@@ -203,13 +218,120 @@ func _read_note(note_id: String) -> void:
 
 func _open_container(id: String) -> void:
 	AudioManager.play_sfx("container_open", -4.0, 0.1)
-	var def: Dictionary = LootTables.CONTAINERS[id]
+	var def: Dictionary = LootTables.container_def(id)
 	if def.has("note"):
 		_read_note(def["note"])
 	if not GameState.has_flag("searched_" + id):
 		GameState.set_flag("searched_" + id)
 		GameState.add_xp("exploration", 8)
+		if id.begins_with("dc_"):
+			GameState.add_xp("exploration", 20)
+			var d: DistrictData = Data.district(id.substr(3))
+			EventBus.toast.emit("Hidden stash! %s" % String(d.cache.get("hint", "")), "item")
+			AudioManager.play_sfx("pickup")
 	ui.open_panel("container", {"id": id})
+
+## A note lying around in a district: read it as a short scene, keep it in
+## the journal. Reading can complete objectives ("read_<id>" flags).
+func _read_district_note(id: String) -> void:
+	var n := Travel.note_def(id)
+	if n.is_empty():
+		return
+	AudioManager.play_sfx("ui_click", -4.0)
+	var first := not GameState.has_flag("read_" + id)
+	GameState.add_journal(id, String(n["title"]), String(n["body"]), "note")
+	var dd := DialogueData.new()
+	dd.id = "note_" + id
+	dd.lines = [{"speaker": "narrator", "text": String(n["title"]).to_upper()}, {"speaker": "narrator", "text": String(n["body"])}]
+	DialogueManager.start_data(dd)
+	if first:
+		GameState.set_flag("read_" + id)
+		GameState.add_xp("exploration", 10)
+
+# ------------------------------------------------------------ travel
+
+## Walk to a district (or home): time passes, the scene swaps behind a fade.
+func travel_to(id: String) -> void:
+	if _travelling:
+		return
+	var why := Travel.blocker(id)
+	if why != "":
+		EventBus.toast.emit(why, "warning")
+		return
+	_travelling = true
+	player.controls_enabled = false
+	await ui.fade_to(1.0, 0.5).finished
+	var mins := Travel.minutes_to(id)
+	Travel.go(id)
+	_apply_area()
+	await get_tree().create_timer(0.25).timeout
+	await ui.fade_to(0.0, 0.6).finished
+	player.controls_enabled = true
+	_travelling = false
+	if id == Travel.HOME:
+		EventBus.toast.emit("You walk home (%d min). %s." % [int(mins), GameState.clock_string()], "info")
+	else:
+		var d: DistrictData = Data.district(id)
+		EventBus.toast.emit("%s · %d min on foot. %s" % [d.display_name, int(mins), _arrival_hint(d)], "mission")
+	SaveManager.save_game("auto")
+
+func _arrival_hint(d: DistrictData) -> String:
+	match d.hazard:
+		"electric":
+			return "Stay clear of the live transformers."
+		"wind":
+			return "The wind up here wears you out."
+		"dark":
+			return "No daylight down here."
+	if NpcManager.has_perk("scout") and not GameState.has_flag("searched_" + Travel.cache_id(d.id)):
+		return "Noor marked a hiding place."
+	return "Search everything; the exit sign leads back to the map."
+
+## Build or drop the district scene so the world matches the saved area.
+func _apply_area() -> void:
+	var a := Travel.area()
+	if a != Travel.HOME and Data.district(a) == null:
+		GameState.world["area"] = Travel.HOME
+		a = Travel.HOME
+	if district and (a == Travel.HOME or district.data.id != a):
+		remove_child(district)
+		district.queue_free()
+		district = null
+	var home := a == Travel.HOME
+	for n in ["Workshop", "Street"]:
+		world.get_node(n).visible = home
+	for n in world.npcs.values():
+		n.visible = home
+	if home:
+		if player.position.z < -500.0:
+			player.position = ROUTE_SPAWN
+		world.rain.position = Vector3(0, 14, -25)
+		world.rain.visible = true
+	else:
+		if district == null:
+			district = DistrictWorld.new()
+			district.setup(Data.district(a), world)
+			add_child(district)
+		player.position = DistrictWorld.ORIGIN + DistrictWorld.SPAWN
+		world.rain.position = DistrictWorld.ORIGIN + Vector3(0, 14, -6)
+		world.rain.visible = district.data.hazard != "dark"
+	player.velocity = Vector3.ZERO
+	camera.snap()
+	world.refresh_markers()
+	_update_audio(true)
+
+## Tell the player once when new places open up on the travel map.
+func _check_unlocks() -> void:
+	if not GameState.in_game:
+		return
+	var fresh := Travel.newly_unlocked()
+	if fresh.is_empty():
+		return
+	var names: Array = []
+	for id in fresh:
+		names.append(Data.district(id).display_name)
+	GameState.add_journal("travel_map", "The city route map", "The old transit map by the bus stop shows the whole city. From there, or from the Workshop menu while outside, you can walk to any district you know a way into. Walking takes time and energy.", "note")
+	EventBus.toast.emit(("New place on the travel map: " if names.size() == 1 else "New places on the travel map: ") + ", ".join(names), "mission")
 
 func _car() -> void:
 	if GameState.has_flag("car_salvaged"):
@@ -280,6 +402,9 @@ func _rest() -> void:
 	SaveManager.save_game()
 
 func _return_to_workshop() -> void:
+	if Travel.in_district():
+		travel_to(Travel.HOME)
+		return
 	player.controls_enabled = false
 	await ui.fade_to(1.0, 0.4).finished
 	player.position = WORKSHOP_SPAWN
@@ -292,6 +417,9 @@ func _pass_out() -> void:
 	_passing_out = true
 	player.controls_enabled = false
 	await ui.fade_to(1.0, 1.2).finished
+	if Travel.in_district():
+		GameState.world["area"] = Travel.HOME
+		_apply_area()
 	player.position = COT_SPAWN
 	camera.snap()
 	GameState.health = 35.0

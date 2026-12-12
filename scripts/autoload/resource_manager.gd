@@ -137,7 +137,7 @@ func _process(delta: float) -> void:
 	var starving := GameState.food <= 0.0 or GameState.water <= 0.0
 	if starving:
 		GameState.health = maxf(GameState.health - 0.12 * delta, 0.0)
-	elif GameState.health < 100.0:
+	elif GameState.health > 0.0 and GameState.health < 100.0:
 		GameState.health = minf(GameState.health + 0.08 * delta, 100.0)
 
 	_weather_timer -= delta

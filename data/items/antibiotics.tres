@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_lvwm7"]
+
+[resource]
+script = ExtResource("1_lvwm7")
+id = "antibiotics"
+display_name = "Antibiotics"
+description = "A strip of tablets. Restores 30 health and is worth a lot in trade."
+category = 4
+rarity = 2
+max_stack = 5
+symbol = "medkit"
+color = Color(0.95, 0.95, 0.95, 1)
+effects = {
+"health": 30
+}

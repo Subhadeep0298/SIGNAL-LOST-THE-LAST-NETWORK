@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0: Districts (2026-12-12)
+
+The second milestone of the expansion. Chapter 1 and the street play exactly as before; the city opens up around them.
+
+- A city travel map, opened from the route board by the bus stop, from the Workshop menu, or from the exit sign in any district. It shows every district, where you are, the route, the walk time and the energy it costs. Walking takes game time (40 m a minute) and energy; with Noor in your crew it costs 40% less energy.
+- Ten districts, each built only while you're there (one at a time, so the phone only draws one): Maple Row (homes), Lamington Electronics Market, Cannery Industrial Estate, St. Agnes Hospital, Kestrel University, Meridian Research Annex, Eastside Substation, Kestrel Ridge Relay, the Civil Defence Bunker and Railyard Camp.
+- Each district has its own look and lighting, several containers to search (some rare), notes that tell what happened there, and a hidden stash.
+- Districts unlock as the story moves: powering the workshop, Bill's radio, meeting Asha, the tower, a telescope log, a bunker keycard and finishing Chapter 1. New places are announced and added to the journal.
+- Hazards: live transformers at the substation hurt you, the wind at the relay wears you out, and the bunker has no daylight.
+- Three new survivors: Leila the medic at the hospital (Bill's daughter, recruit her for the field medic perk), Noor the explorer at the university (the scout perk shows hidden stashes and makes walking cheaper) and Elena the camp leader at the railyard (fix the camp's radio, trade with her, recruit her as organiser). Two new side jobs, "Bill's Daughter" and "The Dish on the Roof".
+- Five new items, including antibiotics and the bunker keycard.
+- Fixes: health no longer creeps back from zero, so passing out works properly; the objective arrow no longer points at the street from a district.
+- Saves still version 3. Where you are is saved; older saves start at the workshop.
+- 64 new checks (230 in total).
+
 ## 0.4.0: Survivors (2026-12-12)
 
 The first milestone of the big expansion. Chapter 1 plays exactly as before; everything here is added around it.

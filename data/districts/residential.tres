@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_knjxm"]
+
+[resource]
+script = ExtResource("1_knjxm")
+id = "residential"
+display_name = "Maple Row"
+map_pos = Vector2(440, 1700)
+description = "Terraced houses south of the workshop. Doors left open, washing still on the lines."
+ground = Color(0.2, 0.22, 0.2, 1)
+accent = Color(1, 0.8, 0.5, 1)
+facade = [Color(0.62, 0.5, 0.42, 1), Color(0.5, 0.52, 0.56, 1), Color(0.66, 0.6, 0.48, 1)]
+containers = [{
+"items": {
+"canned_food": 3,
+"water_bottle": 2
+},
+"key": "kitchen",
+"name": "Kitchen cupboards",
+"pos": Vector3(-12.5, 0, -6)
+}, {
+"items": {
+"battery_9v": 2,
+"copper_wire": 3,
+"fuse_10a": 1,
+"toolkit": 1
+},
+"key": "garage",
+"name": "Garage shelves",
+"pos": Vector3(12.5, 0, -10)
+}, {
+"items": {
+"aluminum_rod": 2,
+"mechanical_parts": 2,
+"solar_cell": 1
+},
+"key": "shed",
+"name": "Garden shed",
+"pos": Vector3(-11, 0, -18)
+}, {
+"items": {
+"first_aid": 1,
+"fuel_can": 1,
+"speaker": 1
+},
+"key": "car",
+"name": "Abandoned hatchback",
+"pos": Vector3(4.5, 0, -3)
+}]
+notes = [{
+"body": "Gone to the university shelter with the kids. The radio said the hospital is full. Please feed the cat if you're reading this. - Flat 4B",
+"key": "fridge",
+"pos": Vector3(-6, 0, -20),
+"title": "Note on a fridge door"
+}]
+cache = {
+"hint": "Somebody hid their emergency kit under the floor.",
+"items": {
+"energy_bar": 2,
+"li_battery_pack": 1
+},
+"name": "Loose floorboard",
+"pos": Vector3(15.5, 0, -21.5)
+}

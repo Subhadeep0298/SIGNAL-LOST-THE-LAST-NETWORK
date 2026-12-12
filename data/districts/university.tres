@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_6m8bm"]
+
+[resource]
+script = ExtResource("1_6m8bm")
+id = "university"
+display_name = "Kestrel University"
+theme = "university"
+map_pos = Vector2(920, 500)
+description = "Lecture halls on the hill, a library full of students camping out, and a radio telescope on the physics roof."
+locked_hint = "Someone from the university might tell you how to get in safely."
+unlock_if = {
+"any": [{
+"flag": "met_asha"
+}, {
+"flag": "chapter1_complete"
+}]
+}
+ground = Color(0.2, 0.23, 0.2, 1)
+accent = Color(0.6, 0.85, 1, 1)
+facade = [Color(0.6, 0.5, 0.4, 1), Color(0.55, 0.48, 0.42, 1)]
+containers = [{
+"items": {
+"led_red": 4,
+"opamp": 2,
+"pcb_blank": 2,
+"transistor_npn": 3
+},
+"key": "lab",
+"name": "Teaching lab drawers",
+"pos": Vector3(-10, 0, -7)
+}, {
+"items": {
+"capacitor_variable": 1,
+"coax_cable": 2,
+"inductor_coil": 2,
+"rf_connector": 2
+},
+"key": "store",
+"name": "Physics stores",
+"pos": Vector3(10, 0, -7)
+}, {
+"items": {
+"canned_food": 2,
+"energy_bar": 1,
+"water_bottle": 2
+},
+"key": "library",
+"name": "Library help desk",
+"pos": Vector3(-8, 0, -19)
+}]
+notes = [{
+"body": "Night of the blackout, 03:11:57. Dish pointed at zenith for a hydrogen-line survey. Carrier appeared at 104.3 MHz with full strength straight overhead, then on every sidelobe at once. Whatever sent it was ABOVE us. Not one source. Many. Moving.",
+"key": "telescope",
+"pos": Vector3(6, 0, -20),
+"title": "Telescope observation log"
+}]
+cache = {
+"hint": "Grant paperwork and a few very expensive parts.",
+"items": {
+"microcontroller": 1,
+"rf_module": 1
+},
+"name": "Professor's filing cabinet",
+"pos": Vector3(16, 0, -22)
+}
+missions = ["s07_telescope"]
