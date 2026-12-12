@@ -108,6 +108,10 @@ func _select(id: String) -> void:
 		cost_l.text = ""
 	else:
 		cost_l.text = "Walk: %d min · energy %d (you have %d)" % [int(Travel.minutes_to(id)), int(Travel.energy_to(id)), int(GameState.energy)]
+		if Travel.fog_mult() > 1.0:
+			cost_l.text += "\nFog: slower going, you keep to streets you can see."
+		if Travel.night_mult() > 1.0:
+			cost_l.text += "\nDark streets: walking costs more energy at night."
 	go_btn.text = "Return home" if id == Travel.HOME else "Travel here"
 	go_btn.disabled = why != ""
 	go_btn.tooltip_text = why

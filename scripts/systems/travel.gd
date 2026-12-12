@@ -37,7 +37,20 @@ static func distance_to(id: String) -> float:
 static func minutes_to(id: String) -> float:
 	if id == area():
 		return 0.0
-	return snappedf(maxf(MIN_MINUTES, distance_to(id) / METRES_PER_MINUTE), 10.0)
+	var m := snappedf(maxf(MIN_MINUTES, distance_to(id) / METRES_PER_MINUTE), 10.0)
+	if fog_mult() > 1.0:
+		m += maxf(10.0, snappedf(m * (fog_mult() - 1.0), 10.0))
+	return m
+
+## Fog slows you down: you keep to streets you can see.
+static func fog_mult() -> float:
+	return ResourceManager.FOG_TRAVEL_MULT if ResourceManager.fog() >= 0.5 else 1.0
+
+## Walking in the dark is harder, until the street lights work again.
+static func night_mult() -> float:
+	if ResourceManager.is_night() and not GameState.has_flag("restored_streetlights"):
+		return ResourceManager.NIGHT_TRAVEL_ENERGY_MULT
+	return 1.0
 
 static func energy_to(id: String) -> float:
 	if id == area():
@@ -45,6 +58,7 @@ static func energy_to(id: String) -> float:
 	var e := 4.0 + distance_to(id) / 120.0
 	if NpcManager.has_perk("scout"):
 		e *= 0.6
+	e *= night_mult()
 	return roundf(e)
 
 ## Why the trip can't be made now, or "" when it can.

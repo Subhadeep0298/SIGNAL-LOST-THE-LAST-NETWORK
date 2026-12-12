@@ -35,6 +35,13 @@ func _ready() -> void:
 		nb.custom_minimum_size.y = 64
 		nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		extra.add_child(nb)
+	if GameState.has_flag("power_line_repaired") or Restoration.done_count() > 0:
+		var rb := UITheme.button("City restoration", func():
+			close_panel()
+			station_requested.emit("restore", {}), 0, true)
+		rb.custom_minimum_size.y = 64
+		rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		extra.add_child(rb)
 	if extra.get_child_count() > 0:
 		v.add_child(extra)
 	var grid := GridContainer.new()

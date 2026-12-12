@@ -27,6 +27,7 @@ const PANELS := {
 	"contracts": "res://scripts/ui/contract_panel.gd",
 	"scanner": "res://scripts/ui/scanner_panel.gd",
 	"netops": "res://scripts/ui/net_panel.gd",
+	"restore": "res://scripts/ui/restoration_panel.gd",
 }
 
 var root: Control

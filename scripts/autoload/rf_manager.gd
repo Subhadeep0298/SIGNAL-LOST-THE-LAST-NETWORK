@@ -48,7 +48,7 @@ func reset_new_game() -> void:
 	_rec = {"id": "", "t": 0.0, "sum": 0.0, "n": 0}
 
 func _on_flag(f: String) -> void:
-	if f.begins_with("rf_found_") or f == "heard_harbor" or f == "railyard_radio_fixed":
+	if f.begins_with("rf_found_") or f.begins_with("restored_") or f == "heard_harbor" or f == "railyard_radio_fixed":
 		_sources_changed()
 
 func _sources_changed() -> void:

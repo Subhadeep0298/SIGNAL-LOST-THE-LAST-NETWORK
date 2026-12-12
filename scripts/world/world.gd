@@ -35,6 +35,20 @@ var _wet_keys := ["asphalt", "sidewalk", "concrete", "marking", "dumpster", "bar
 var _cones_ws: Array = []            # light shafts under workshop lamps (need power)
 var _flicker_cones: Array = []       # [material, light, base alpha]
 var _wet := 0.0
+# Day and night (0.9)
+var _sky_m: ProceduralSkyMaterial
+var _cycle_t := 0.0
+var _sky_pushed: Array = []          # sky colours last sent to the GPU
+## Underground (lab annex, dark districts): always the night palette.
+var underground := false
+## What the sky light and ambient are now; lightning flashes return here.
+var cycle_light := 0.32
+var cycle_ambient := 0.5
+var sky_pushes := 0                  # how often the sky re-baked (tests watch the cost)
+var _street_lamps: Array = []        # [FlickerLight, head material, index]
+var _on_air: Node3D
+const DEAD_LAMPS := [2, 4]           # out until the street lights are restored
+const FLICKER_LAMP := 1
 
 func _ready() -> void:
 	_build_environment()
@@ -63,6 +77,7 @@ func _ready() -> void:
 	_refresh_flags()
 	_on_weather(ResourceManager.weather)
 	refresh_npcs()
+	update_cycle(true)
 
 # ---------------------------------------------------------------- helpers
 
@@ -221,6 +236,7 @@ func _build_environment() -> void:
 	# A dark night sky, rarely seen from the camera, gives metal and wet
 	# streets something to reflect.
 	var sky_m := ProceduralSkyMaterial.new()
+	_sky_m = sky_m
 	sky_m.sky_top_color = Color(0.02, 0.03, 0.07)
 	sky_m.sky_horizon_color = Color(0.16, 0.2, 0.3)
 	sky_m.ground_horizon_color = Color(0.12, 0.13, 0.18)
@@ -270,7 +286,7 @@ func apply_quality() -> void:
 	moon.shadow_enabled = q >= 1
 	moon.directional_shadow_max_distance = 40.0
 	env.glow_enabled = q >= 1
-	env.fog_density = [0.008, 0.012, 0.014][q]
+	_apply_fog()
 	if rain:
 		rain.amount = [350, 900, 1600][q]
 	get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][q]
@@ -680,6 +696,15 @@ func _build_outside() -> void:
 	# Workshop exterior sign over the door
 	box(out, Vector3(4.0, 0.7, 0.1), Vector3(0, 3.5, -6.28), mat("signboard", Color(0.12, 0.13, 0.16), 0.6))
 	label3d(out, "VOLT & WIRE REPAIRS", Vector3(0, 3.5, -6.35), Color(1.0, 0.7, 0.3), 34, PI)
+	# ON AIR sign, lit once the community station runs.
+	_on_air = Node3D.new()
+	_on_air.name = "OnAirSign"
+	out.add_child(_on_air)
+	var oa := box(_on_air, Vector3(1.1, 0.42, 0.08), Vector3(2.75, 2.75, -6.3), emissive(Color(1.0, 0.12, 0.08), 2.6, true))
+	oa.add_to_group("no_merge")
+	label3d(_on_air, "ON AIR", Vector3(2.75, 2.75, -6.36), Color(1.0, 0.95, 0.9), 30, PI)
+	omni(_on_air, Vector3(2.75, 2.6, -6.9), Color(1.0, 0.2, 0.12), 0.9, 4.0)
+	_on_air.visible = false
 	# Workshop roof edge + solar panels visible from the street
 	box(out, Vector3(16.4, 0.3, 0.6), Vector3(0, 4.1, -6.0), concrete)
 	for i in 4:
@@ -877,12 +902,19 @@ func _build_street_props(out: Node3D, metal_m: Material, dark_m: Material, concr
 		var p: Vector3 = lamp_spots[i]
 		cyl(out, 0.08, 6.0, p + Vector3(0, 3, 0), dark_m, true)
 		box(out, Vector3(1.2, 0.08, 0.1), p + Vector3(0.5, 6.0, 0), dark_m)
-		box(out, Vector3(0.5, 0.12, 0.3), p + Vector3(1.0, 5.95, 0), emissive(Color(1.0, 0.6, 0.25), 3.5))
+		var head_m := emissive(Color(1.0, 0.6, 0.25), 3.5, true)
+		var head := box(out, Vector3(0.5, 0.12, 0.3), p + Vector3(1.0, 5.95, 0), head_m)
+		head.add_to_group("no_merge")
 		var l := omni(out, p + Vector3(1.0, 5.4, 0), Color(1.0, 0.58, 0.25), 3.4, 13.0, FlickerLight)
-		l.flicker_chance = 0.25 if i == 1 else 0.01
+		l.flicker_chance = 0.25 if i == FLICKER_LAMP else 0.01
+		_street_lamps.append([l, head_m, i])
 		var cone := light_cone(out, p + Vector3(1.0, 5.9, 0), 5.9, 1.9, Color(1.0, 0.6, 0.28), 0.055, true)
 		cone.add_to_group("light_cone_street")
 		_flicker_cones.append([cone.material_override, l, 0.055])
+	# The lamps' control box on the first pole (restoration project).
+	var cb := lamp_spots[0] as Vector3
+	box(out, Vector3(0.34, 0.5, 0.22), cb + Vector3(0, 1.15, 0.12), mat("lampbox", Color(0.32, 0.36, 0.3), 0.7, 0.3))
+	add_interactable("restore_streetlights", "Street light control box", cb + Vector3(0, 0, 1.1), 1.4)
 	# Dumpster with scrap
 	var d := Vector3(-18, 0, -28)
 	box(out, Vector3(2.0, 1.3, 1.2), d + Vector3(0, 0.65, 0), mat("dumpster", Color(0.15, 0.35, 0.2), 0.7, 0.3), true)
@@ -1033,6 +1065,9 @@ func _refresh_power() -> void:
 	_refresh_flags()
 
 func _refresh_flags() -> void:
+	if _on_air:
+		_on_air.visible = GameState.has_flag("restored_broadcast")
+	_refresh_lamps()
 	if _tower_status_mat:
 		var online := NetworkManager.tower_online()
 		var repaired := NetworkManager.tower_repaired()
@@ -1089,7 +1124,11 @@ func _on_weather(state: String) -> void:
 	if rain:
 		rain.emitting = p["rain"] > 0.0
 		rain.speed_scale = 0.8 + p["rain"] * 0.4
-	env.fog_density = [0.008, 0.012, 0.014][Settings.graphics_quality] * (1.0 + p["rain"] * 0.6)
+	_apply_fog()
+	# Wind drives the rain sideways.
+	if rain:
+		rain.direction = Vector3(float(p.get("wind", 0.0)) * 0.5, -1.0, 0.0).normalized()
+	update_cycle(true)
 	# Streets turn glossy in the rain and dry slowly back to matte.
 	var goal := clampf(0.55 + float(p["rain"]) * 0.45, 0.0, 1.0) if float(p["rain"]) > 0.0 else 0.0
 	var tw := create_tween()
@@ -1103,6 +1142,10 @@ func _set_wet(v: float) -> void:
 	# Rain and wind levels are set by the game controller (muffled indoors).
 
 func _process(delta: float) -> void:
+	_cycle_t -= delta
+	if _cycle_t <= 0.0:
+		_cycle_t = 0.5
+		update_cycle()
 	if follow and _splash:
 		var outside: bool = follow.global_position.z < -6.0
 		_splash.global_position = follow.global_position + Vector3(0, 0.03, -2.0)
@@ -1141,6 +1184,156 @@ func _flash() -> void:
 	var tw := create_tween()
 	moon.light_energy = 3.5
 	env.ambient_light_energy = 1.6
-	tw.tween_property(moon, "light_energy", 0.32, 0.35)
-	tw.parallel().tween_property(env, "ambient_light_energy", 0.5, 0.5)
+	tw.tween_property(moon, "light_energy", cycle_light, 0.35)
+	tw.parallel().tween_property(env, "ambient_light_energy", cycle_ambient, 0.5)
 	get_tree().create_timer(randf_range(0.6, 1.8)).timeout.connect(func(): AudioManager.play_sfx("thunder", -2.0, 0.1))
+
+# ---------------------------------------------------------------- day and night
+
+## Palettes for the sky light, ambient, sky and fog. NIGHT is the original
+## look exactly, so night and the lab annex stay as they always were.
+const PALETTES := {
+	"night": {"top": Color(0.02, 0.03, 0.07), "horizon": Color(0.16, 0.2, 0.3), "ground": Color(0.12, 0.13, 0.18), "sky_e": 0.8,
+		"amb": Color(0.32, 0.38, 0.52), "amb_e": 0.5, "fog": Color(0.16, 0.22, 0.32), "light": Color(0.55, 0.65, 0.9), "light_e": 0.32, "exp": 1.25},
+	"dawn": {"top": Color(0.16, 0.18, 0.3), "horizon": Color(0.85, 0.5, 0.32), "ground": Color(0.3, 0.24, 0.22), "sky_e": 0.9,
+		"amb": Color(0.55, 0.47, 0.45), "amb_e": 0.6, "fog": Color(0.5, 0.38, 0.33), "light": Color(1.0, 0.62, 0.4), "light_e": 0.6, "exp": 1.15},
+	"day": {"top": Color(0.33, 0.38, 0.46), "horizon": Color(0.62, 0.65, 0.68), "ground": Color(0.36, 0.37, 0.38), "sky_e": 1.0,
+		"amb": Color(0.6, 0.63, 0.68), "amb_e": 0.85, "fog": Color(0.52, 0.55, 0.6), "light": Color(1.0, 0.95, 0.86), "light_e": 1.1, "exp": 1.0},
+	"dusk": {"top": Color(0.14, 0.13, 0.26), "horizon": Color(0.9, 0.42, 0.28), "ground": Color(0.28, 0.2, 0.2), "sky_e": 0.9,
+		"amb": Color(0.52, 0.42, 0.45), "amb_e": 0.58, "fog": Color(0.48, 0.32, 0.3), "light": Color(1.0, 0.5, 0.32), "light_e": 0.55, "exp": 1.15},
+}
+## [hour, palette, sky light pitch, yaw]. The sun rises in the east (yaw
+## -100), stands highest at midday and sets in the west; at night the light
+## is the moon in its old place.
+const KEYS := [
+	[0.0, "night", -55.0, -30.0], [5.0, "night", -55.0, -30.0], [6.0, "dawn", -8.0, -100.0],
+	[7.5, "day", -35.0, -60.0], [12.75, "day", -62.0, 0.0], [18.0, "day", -35.0, 60.0],
+	[19.25, "dusk", -8.0, 100.0], [20.5, "night", -55.0, -30.0], [24.0, "night", -55.0, -30.0],
+]
+
+## Name of the part of the day: night, sunrise, day or sunset.
+static func phase_at(hour: float) -> String:
+	if hour < 5.0 or hour >= 20.5:
+		return "night"
+	if hour < 7.5:
+		return "sunrise"
+	if hour < 18.0:
+		return "day"
+	return "sunset"
+
+## The blended look for an hour of the day, before weather.
+static func sky_look(hour: float) -> Dictionary:
+	hour = fposmod(hour, 24.0)
+	var i := 0
+	while i < KEYS.size() - 2 and hour >= float(KEYS[i + 1][0]):
+		i += 1
+	var a: Array = KEYS[i]
+	var b: Array = KEYS[i + 1]
+	var t := clampf((hour - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0)
+	t = t * t * (3.0 - 2.0 * t)
+	var pa: Dictionary = PALETTES[a[1]]
+	var pb: Dictionary = PALETTES[b[1]]
+	var out := {}
+	for k in pa.keys():
+		if pa[k] is Color:
+			out[k] = (pa[k] as Color).lerp(pb[k], t)
+		else:
+			out[k] = lerpf(float(pa[k]), float(pb[k]), t)
+	out["pitch"] = lerpf(float(a[2]), float(b[2]), t)
+	out["yaw"] = lerpf(float(a[3]), float(b[3]), t)
+	return out
+
+## How bright the day is at an hour: 0 at night, 1 in full daylight.
+static func day_amount(hour: float) -> float:
+	var n: Dictionary = PALETTES["night"]
+	var d: Dictionary = PALETTES["day"]
+	var l: Dictionary = sky_look(hour)
+	return clampf((float(l["light_e"]) - float(n["light_e"])) / (float(d["light_e"]) - float(n["light_e"])), 0.0, 1.0)
+
+func _fog_base() -> float:
+	return [0.008, 0.012, 0.014][Settings.graphics_quality]
+
+func _apply_fog() -> void:
+	if env == null:
+		return
+	var p: Dictionary = ResourceManager.weather_params()
+	env.fog_density = _fog_base() * (1.0 + float(p["rain"]) * 0.6 + float(p.get("fog", 0.0)) * 2.0)
+
+## Moves the light, sky, ambient and fog to the clock and weather. Runs
+## twice a second; the sky (which re-bakes its reflections) only changes
+## when the colours have moved noticeably.
+func update_cycle(force := false) -> void:
+	if env == null or moon == null:
+		return
+	var h := 0.0 if underground else ResourceManager.hour()
+	var l := sky_look(h)
+	var p: Dictionary = ResourceManager.weather_params()
+	var rain_v := float(p["rain"])
+	var fog_v := float(p.get("fog", 0.0))
+	var dayness := 0.0 if underground else day_amount(h)
+	# Cloud and rain take the edge off daylight; fog flattens it.
+	var dim := lerpf(1.0, 1.0 - rain_v * 0.45 - fog_v * 0.25, dayness)
+	cycle_light = float(l["light_e"]) * dim
+	cycle_ambient = float(l["amb_e"]) * lerpf(1.0, 1.0 - rain_v * 0.2 + fog_v * 0.1, dayness)
+	moon.light_color = l["light"]
+	moon.light_energy = cycle_light
+	moon.rotation_degrees = Vector3(float(l["pitch"]), float(l["yaw"]), 0)
+	env.ambient_light_color = l["amb"]
+	env.ambient_light_energy = cycle_ambient
+	env.tonemap_exposure = float(l["exp"])
+	var grey := Color(0.3, 0.32, 0.35)
+	var fog_c: Color = (l["fog"] as Color).lerp(grey, (rain_v * 0.3 + fog_v * 0.2) * dayness)
+	env.fog_light_color = fog_c
+	var top: Color = (l["top"] as Color).lerp(grey * 0.8, rain_v * 0.5 * dayness)
+	var hor: Color = (l["horizon"] as Color).lerp(fog_c, maxf(rain_v * 0.4, fog_v * 0.7) * dayness)
+	var ground: Color = l["ground"]
+	var push := [top, hor, ground, float(l["sky_e"])]
+	if force or _sky_changed(push):
+		_sky_pushed = push
+		sky_pushes += 1
+		_sky_m.sky_top_color = top
+		_sky_m.sky_horizon_color = hor
+		_sky_m.ground_horizon_color = ground
+		_sky_m.sky_energy_multiplier = float(l["sky_e"])
+	_refresh_lamps()
+
+func _sky_changed(push: Array) -> bool:
+	if _sky_pushed.size() != push.size():
+		return true
+	for i in 3:
+		var a: Color = _sky_pushed[i]
+		var b: Color = push[i]
+		if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.03:
+			return true
+	return absf(float(_sky_pushed[3]) - float(push[3])) > 0.03
+
+func set_underground(v: bool) -> void:
+	if underground != v:
+		underground = v
+		update_cycle(true)
+
+## Street lamps: before restoration two are dead and one flickers; after,
+## all seven burn steadily and a light sensor turns them off by day.
+func _refresh_lamps() -> void:
+	var restored := GameState.has_flag("restored_streetlights")
+	var daytime := false
+	if restored and not underground:
+		var h := ResourceManager.hour()
+		daytime = h >= 7.0 and h < 18.5
+	for e in _street_lamps:
+		var l = e[0]
+		var m: StandardMaterial3D = e[1]
+		var i: int = e[2]
+		var on := not daytime and (restored or not DEAD_LAMPS.has(i))
+		l.enabled_state = on
+		l.flicker_chance = 0.0 if restored else (0.25 if i == FLICKER_LAMP else 0.01)
+		m.emission_energy_multiplier = 3.5 if on else 0.0
+		m.albedo_color = Color(0.7, 0.42, 0.18) if on else Color(0.18, 0.16, 0.14)
+
+## Restoration state for tests and the HUD.
+func lamps_lit() -> int:
+	var n := 0
+	for e in _street_lamps:
+		if e[0].enabled_state:
+			n += 1
+	return n

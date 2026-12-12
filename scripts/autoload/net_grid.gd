@@ -474,7 +474,14 @@ func can_build(id: String) -> Dictionary:
 		return {"ok": false, "reason": "Go to %s to build it." % _place_name(id)}
 	if not InventoryManager.has_all(build_cost(id)):
 		return {"ok": false, "reason": "Missing parts."}
+	if needs_mast(id) and ResourceManager.mast_work_blocker() != "":
+		return {"ok": false, "reason": ResourceManager.mast_work_blocker()}
 	return {"ok": true}
+
+## Relays and repeaters sit up masts: no climbing in a gale.
+func needs_mast(id: String) -> bool:
+	var k := NetSites.kind_of(id)
+	return k == "relay" or k == "repeater"
 
 func _place_name(id: String) -> String:
 	var d := String(NetSites.site(id).get("district", ""))
@@ -580,6 +587,8 @@ func repair(id: String) -> Dictionary:
 		return {"ok": false, "reason": "Go to %s to repair it." % _place_name(id)}
 	if not fault_known(id):
 		inspect(id)
+	if fault(id) == "antenna" and ResourceManager.mast_work_blocker() != "":
+		return {"ok": false, "reason": ResourceManager.mast_work_blocker()}
 	if not InventoryManager.has_all(repair_cost(id)):
 		return {"ok": false, "reason": "Missing parts."}
 	InventoryManager.consume_all(repair_cost(id))
@@ -600,6 +609,8 @@ func upgrade(id: String, what: String) -> Dictionary:
 		return {"ok": false, "reason": "This node doesn't take that."}
 	if not _here(id):
 		return {"ok": false, "reason": "Go to %s to fit it." % _place_name(id)}
+	if what == "solar" and needs_mast(id) and ResourceManager.mast_work_blocker() != "":
+		return {"ok": false, "reason": ResourceManager.mast_work_blocker()}
 	var key := "solar_up" if what == "solar" else "batt_up"
 	if int(nodes[id].get(key, 0)) >= NetSites.MAX_UPGRADES:
 		return {"ok": false, "reason": "No room for more."}
@@ -689,10 +700,11 @@ func connected_before(id: String) -> bool:
 
 func _pick_fault(id: String, hour: int, weather: String) -> String:
 	var options: Array = ["fuse", "battery", "board"] if power_source(id) == "solar" else ["fuse", "board"]
-	if weather != "clear":
+	var wx: Dictionary = ResourceManager.WEATHER.get(weather, {})
+	if float(wx.get("rain", 0.0)) > 0.0 or float(wx.get("fog", 0.0)) >= 0.5:
 		options.append("water")
 		options.append("water")
-	if float(NetSites.site(id).get("exposure", 1.0)) > 1.0 or weather == "storm":
+	if float(NetSites.site(id).get("exposure", 1.0)) > 1.0 or float(wx.get("wind", 0.0)) >= ResourceManager.MAST_WIND_LIMIT:
 		options.append("antenna")
 	return options[int(NetSites.roll(id, hour, 7) * options.size()) % options.size()]
 

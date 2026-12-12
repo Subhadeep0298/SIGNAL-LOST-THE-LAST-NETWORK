@@ -49,6 +49,9 @@ func run() -> void:
 	if OS.get_environment("SHOTS") == "net":
 		await _net(game)
 		return
+	if OS.get_environment("SHOTS") == "env":
+		await _env(game)
+		return
 	game.ui.open_panel("power")
 	await wait(0.5)
 	await shot("06_power_panel")
@@ -492,3 +495,58 @@ func _net(game) -> void:
 	_clear_toasts(game)
 	await wait(0.2)
 	await shot("56_harbor_docks")
+
+func _hour(h: float) -> void:
+	var gs = A["GameState"]
+	var day_start: float = floor((gs.game_minutes + 360.0) / 1440.0) * 1440.0 - 360.0
+	gs.game_minutes = day_start + 1440.0 + h * 60.0
+
+func _street_shot(game, name: String, h: float, weather: String) -> void:
+	A["ResourceManager"].set_weather(weather)
+	_hour(h)
+	game.world.update_cycle(true)
+	await wait(1.6)
+	_clear_toasts(game)
+	await wait(0.2)
+	await shot(name)
+
+func _env(game) -> void:
+	var gs = A["GameState"]
+	A["DialogueManager"].skip_all()
+	A["DialogueManager"].reset()
+	for f in ["power_line_repaired", "tower_online", "tower_repaired", "net_connected_maple", "chapter1_complete"]:
+		gs.set_flag(f)
+	game.ui.close_panels()
+	game.player.position = Vector3(-2.0, 0.05, -15.0)
+	game.player.model.rotation.y = PI
+	game.camera.snap()
+	await _street_shot(game, "57_street_sunrise", 6.3, "clear")
+	await _street_shot(game, "58_street_midday", 12.5, "clear")
+	await _street_shot(game, "59_street_sunset", 19.0, "clear")
+	game.player.position = Vector3(-4.0, 0.05, -13.0)
+	game.camera.snap()
+	await _street_shot(game, "60_street_night_before", 22.5, "clear")
+	gs.set_flag("restored_streetlights")
+	gs.set_flag("restored_broadcast")
+	await _street_shot(game, "61_street_night_restored", 22.5, "clear")
+	game.player.position = Vector3(-2.0, 0.05, -15.0)
+	game.camera.snap()
+	await _street_shot(game, "62_street_fog", 10.0, "fog")
+	await _street_shot(game, "63_street_storm_day", 14.0, "storm")
+	gs.set_flag("restored_substation")
+	gs.set_flag("restored_shelter")
+	A["ResourceManager"].set_weather("clear")
+	for area in ["substation", "residential"]:
+		gs.world["area"] = area
+		game._apply_area()
+		var site: Vector3 = Restoration.project("substation" if area == "substation" else "shelter")["site"]
+		game.player.global_position = DistrictWorld.ORIGIN + site + Vector3(-1.5, 0.05, 4.0)
+		game.player.model.rotation.y = PI
+		game.camera.snap()
+		await _street_shot(game, "64_substation_restored_night" if area == "substation" else "65_shelter_reopened_dusk", 21.5 if area == "substation" else 19.6, "clear")
+	gs.world["area"] = "home"
+	game._apply_area()
+	game.ui.open_panel("restore", {})
+	await wait(1.2)
+	_clear_toasts(game)
+	await shot("66_restoration_screen")

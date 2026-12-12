@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.0: Day and night, weather and world restoration (2026-12-13)
+
+The sixth milestone of the expansion. Night looks exactly as before and the old weather keeps its effect on solar, signal loss and noise.
+
+- A day and night cycle on the game clock: sunrise, overcast daylight with a moving sun and shadows, sunset and night, blended smoothly. The lab annex and the Underground stay dark.
+- Two new kinds of weather: fog (thick air, less solar, slower walking between districts) and gale (no mast work). Storms also stop mast work. Rain and fog let water into network nodes, wind damages antennas.
+- Walking at night costs 25% more energy until your street lights work.
+- City restoration: street lights on your street, a community radio station on FM 97.9, the Eastside substation feeder and the Maple Row shelter. Each is done on site with parts and changes the world: lamps, an ON AIR sign, floodlights, a lit shelter, a stronger street feed, a quieter VHF band and a daily pantry.
+- A City restoration screen in the Workshop menu that also explains today's conditions.
+- Built for phones: the sky only re-bakes when its colours move, no new particles or shadowed lights.
+- Saves still version 3, with no new keys. Older saves load with nothing restored.
+- 67 new checks (501 in total).
+
 ## 0.8.0: Communication network (2026-12-12)
 
 The fifth milestone of the expansion. Chapter 1's tower, antenna, Harbor link and carrier work exactly as before; the network is a second radio system that starts once the tower is repaired.

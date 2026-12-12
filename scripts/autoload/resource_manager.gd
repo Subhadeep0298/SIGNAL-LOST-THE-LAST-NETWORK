@@ -4,12 +4,23 @@ extends Node
 const BASE_BATTERY_WH := 1200.0
 const BASE_SOLAR_W := 240.0
 const LOADS := {"lights": 30.0, "bench": 55.0, "comms": 40.0, "tower": 15.0}
+## fog and wind (0..1) arrived in 0.9: fog thickens the air and slows
+## walking between districts, strong wind keeps you off the masts.
 const WEATHER := {
-	"clear": {"solar": 1.0, "rain": 0.0, "loss_db": 0.0, "noise_db": 0.0, "label": "Overcast"},
-	"rain": {"solar": 0.5, "rain": 0.6, "loss_db": 1.5, "noise_db": 1.0, "label": "Rain"},
-	"storm": {"solar": 0.2, "rain": 1.0, "loss_db": 4.0, "noise_db": 3.0, "label": "Storm"},
+	"clear": {"solar": 1.0, "rain": 0.0, "loss_db": 0.0, "noise_db": 0.0, "fog": 0.0, "wind": 0.2, "label": "Overcast"},
+	"rain": {"solar": 0.5, "rain": 0.6, "loss_db": 1.5, "noise_db": 1.0, "fog": 0.2, "wind": 0.4, "label": "Rain"},
+	"storm": {"solar": 0.2, "rain": 1.0, "loss_db": 4.0, "noise_db": 3.0, "fog": 0.3, "wind": 1.0, "label": "Storm"},
+	"fog": {"solar": 0.6, "rain": 0.0, "loss_db": 0.5, "noise_db": 0.0, "fog": 1.0, "wind": 0.0, "label": "Fog"},
+	"wind": {"solar": 0.9, "rain": 0.0, "loss_db": 0.3, "noise_db": 0.5, "fog": 0.0, "wind": 1.0, "label": "Gale"},
 }
-const WEATHER_NEXT := {"clear": ["rain"], "rain": ["clear", "storm"], "storm": ["rain"]}
+const WEATHER_NEXT := {"clear": ["rain", "fog", "wind"], "rain": ["clear", "storm", "fog"], "storm": ["rain", "wind"],
+	"fog": ["clear", "rain"], "wind": ["clear", "rain", "storm"]}
+## Wind at or above this keeps you off ladders and masts.
+const MAST_WIND_LIMIT := 0.8
+## Walking takes longer in fog (you keep to streets you can see).
+const FOG_TRAVEL_MULT := 1.3
+## Walking in the dark costs more energy, until your street lights work again.
+const NIGHT_TRAVEL_ENERGY_MULT := 1.25
 
 # Power state
 var battery_wh: float = 300.0
@@ -57,6 +68,27 @@ func daylight() -> float:
 	if h < 6.0 or h > 19.5:
 		return 0.0
 	return clampf(sin((h - 6.0) / 13.5 * PI) * 1.2, 0.0, 1.0)
+
+## The clock hour, 0..24.
+func hour() -> float:
+	return fmod(GameState.game_minutes + 360.0, 1440.0) / 60.0
+
+## Full dark: from 20:30 to 05:00.
+func is_night() -> bool:
+	var h := hour()
+	return h >= 20.5 or h < 5.0
+
+func wind() -> float:
+	return float(WEATHER[weather].get("wind", 0.0))
+
+func fog() -> float:
+	return float(WEATHER[weather].get("fog", 0.0))
+
+## Why mast work (antennas, panels up a mast) can't be done now, or "".
+func mast_work_blocker() -> String:
+	if wind() >= MAST_WIND_LIMIT:
+		return "Too windy to climb the mast. Wait for the wind to drop."
+	return ""
 
 func solar_watts() -> float:
 	if not solar_connected:

@@ -129,7 +129,7 @@ func _update_audio(force := false) -> void:
 	var music_ok := force or not DialogueManager.is_active()
 	var wx: Dictionary = ResourceManager.weather_params()
 	var rain_v: float = wx["rain"] * 0.9
-	var wind_v: float = 0.25 + wx["rain"] * 0.5
+	var wind_v: float = 0.25 + maxf(float(wx["rain"]) * 0.5, float(wx.get("wind", 0.0)) * 0.6)
 	var outside := player.is_outside() and not (district != null and district.data.hazard == "dark")
 	# Indoors the weather is quieter and low-pass filtered, as if heard through walls.
 	AudioManager.set_ambient_muffled(not outside)
@@ -234,6 +234,11 @@ func _interact() -> void:
 				var nid: String = t.id.substr(9)
 				NetGrid.inspect(nid)
 				ui.open_panel("netops", {"node": nid})
+			elif t.id.begins_with("restore_"):
+				var rid: String = t.id.substr(8)
+				if rid == "shelter" and Restoration.claim_pantry():
+					return
+				ui.open_panel("restore", {"project": rid})
 			elif LootTables.is_container(t.id):
 				_open_container(t.id)
 
@@ -371,6 +376,7 @@ func _apply_area() -> void:
 		player.position = DistrictWorld.ORIGIN + DistrictWorld.SPAWN
 		world.rain.position = DistrictWorld.ORIGIN + Vector3(0, 14, -6)
 		world.rain.visible = district.data.hazard != "dark"
+	world.set_underground(labs or (district != null and district.data.hazard == "dark"))
 	player.velocity = Vector3.ZERO
 	camera.snap()
 	world.refresh_markers()

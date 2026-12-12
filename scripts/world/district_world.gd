@@ -56,6 +56,7 @@ func _ready() -> void:
 	refresh_npcs()
 	refresh_hunt_sites()
 	refresh_net_site()
+	refresh_restoration()
 	NetGrid.changed.connect(refresh_net_site)
 	EventBus.npcs_changed.connect(refresh_npcs)
 	EventBus.flag_set.connect(_on_flag)
@@ -67,6 +68,7 @@ func _exit_tree() -> void:
 
 func _on_flag(f: String) -> void:
 	refresh_npcs()
+	refresh_restoration()
 	_refresh_cache_marker()
 	if f.begins_with("rf_located_") or f.begins_with("rf_found_"):
 		refresh_hunt_sites()
@@ -176,6 +178,94 @@ func refresh_net_site() -> void:
 		var f := NetGrid.fault(id)
 		return ("Check the fault: " if f != "" else "Network node: ") + nm.to_lower()
 	it.set_marker(not NetGrid.is_built(id) or NetGrid.fault(id) != "")
+
+## Restoration projects with a control point here: the place before and
+## after you put it back into service.
+var _rest_root: Node3D
+var _rest_sig := ""
+func refresh_restoration() -> void:
+	if not is_inside_tree() or data == null:
+		return
+	var ids := Restoration.in_district(data.id)
+	if ids.is_empty():
+		return
+	var sig := ""
+	for id in ids:
+		sig += "%s:%s:%s|" % [id, Restoration.is_done(id), Restoration.available(id)]
+	if sig == _rest_sig and _rest_root != null:
+		return
+	_rest_sig = sig
+	if _rest_root:
+		_rest_root.queue_free()
+		_rest_root = null
+	for id in ids:
+		var key: String = "restore_" + String(id)
+		var old_it: Node = interactables.get(key)
+		if old_it:
+			kit.interactables.erase(key)
+			interactables.erase(key)
+			old_it.queue_free()
+	_rest_root = Node3D.new()
+	_rest_root.name = "Restoration"
+	add_child(_rest_root)
+	for id in ids:
+		var rid: String = id
+		var p: Dictionary = Restoration.project(rid)
+		var pos: Vector3 = p["site"]
+		var done := Restoration.is_done(rid)
+		match rid:
+			"substation": _restore_substation(pos, done)
+			"shelter": _restore_shelter(pos, done)
+		var it := add_interactable("restore_" + rid, "", pos + Vector3(0, 0, 1.2), 1.8)
+		var nm := String(p["name"])
+		var site_name := String(p.get("site_name", nm))
+		it.prompt_provider = func() -> String:
+			if rid == "shelter" and Restoration.pantry_ready():
+				return "Shelter pantry: collect today's share"
+			if Restoration.is_done(rid):
+				return site_name + " (working)"
+			return "Restore: " + nm.to_lower()
+		it.set_marker((not done and Restoration.available(rid)) or (rid == "shelter" and Restoration.pantry_ready()))
+
+func _restore_substation(pos: Vector3, done: bool) -> void:
+	var grey := _surf("metal", "feeder", Color(0.42, 0.46, 0.44), 0.55, 0.5)
+	kit.box(_rest_root, Vector3(1.2, 1.7, 0.7), pos + Vector3(0, 0.85, -0.2), grey, true)
+	kit.box(_rest_root, Vector3(0.5, 0.08, 0.04), pos + Vector3(0, 1.45, 0.17), _m("feeder_plate", Color(0.9, 0.75, 0.2), 0.5))
+	var lamp := Color(0.3, 1.0, 0.45) if done else Color(1.0, 0.2, 0.12)
+	kit.box(_rest_root, Vector3(0.1, 0.1, 0.05), pos + Vector3(0.35, 1.25, 0.17), kit.emissive(lamp, 3.0, true))
+	# Yard floodlights on poles by the transformers, lit once the bay runs.
+	var pole := _surf("metal", "flood_pole", Color(0.3, 0.32, 0.33), 0.6, 0.5)
+	for fp in [Vector3(-9, 0, -11), Vector3(9, 0, -11), Vector3(0, 0, -25)]:
+		kit.cyl(_rest_root, 0.07, 7.0, fp + Vector3(0, 3.5, 0), pole)
+		var head_col := Color(0.95, 0.95, 0.85) if done else Color(0.15, 0.15, 0.15)
+		kit.box(_rest_root, Vector3(0.7, 0.3, 0.35), fp + Vector3(0, 7.0, 0.2), kit.emissive(head_col, 3.0 if done else 0.0, true))
+		if done:
+			kit.omni(_rest_root, fp + Vector3(0, 6.5, 1.0), Color(0.95, 0.95, 0.85), 2.6, 16.0)
+
+func _restore_shelter(pos: Vector3, done: bool) -> void:
+	# The church hall's front: a wall with a door, two windows and a sign.
+	var brick := _surf("concrete", "hall_wall", Color(0.45, 0.32, 0.28))
+	var base := pos + Vector3(1.8, 0, -1.4)
+	kit.box(_rest_root, Vector3(4.2, 3.4, 0.4), base + Vector3(0, 1.7, 0), brick, true)
+	kit.box(_rest_root, Vector3(4.6, 0.3, 0.8), base + Vector3(0, 3.5, 0.1), _surf("concrete", "hall_eave", Color(0.3, 0.28, 0.27)))
+	kit.box(_rest_root, Vector3(1.1, 2.1, 0.06), base + Vector3(-0.9, 1.05, 0.22), _m("hall_door", Color(0.25, 0.17, 0.1), 0.7))
+	var win_col := Color(1.0, 0.75, 0.4) if done else Color(0.06, 0.07, 0.09)
+	for wx in [0.4, 1.4]:
+		kit.box(_rest_root, Vector3(0.75, 0.9, 0.06), base + Vector3(wx, 1.8, 0.22), kit.emissive(win_col, 2.2 if done else 0.0, true))
+	var sign_text := "SHELTER  OPEN" if done else "SHELTER"
+	kit.label3d(_rest_root, sign_text, base + Vector3(0, 2.9, 0.23), Color(1.0, 0.85, 0.45) if done else Color(0.45, 0.42, 0.38), 34, 0.0, done)
+	if done:
+		kit.omni(_rest_root, base + Vector3(0, 2.6, 1.4), Color(1.0, 0.72, 0.4), 1.8, 7.0)
+		# Pantry crates by the door.
+		var crate := _surf("wood", "pantry_crate", Color(0.45, 0.34, 0.2))
+		kit.box(_rest_root, Vector3(0.6, 0.45, 0.45), pos + Vector3(-0.9, 0.22, -0.6), crate, true)
+		kit.box(_rest_root, Vector3(0.5, 0.4, 0.4), pos + Vector3(-0.9, 0.65, -0.6), crate)
+	else:
+		# Boards across the door until it reopens.
+		var board := _surf("wood", "hall_board", Color(0.4, 0.3, 0.2))
+		for k in 2:
+			var b := kit.box(_rest_root, Vector3(1.3, 0.14, 0.05), base + Vector3(-0.9, 0.8 + k * 0.7, 0.27), board)
+			b.rotation.z = 0.25 if k == 0 else -0.2
 
 # ------------------------------------------------------------ helpers
 

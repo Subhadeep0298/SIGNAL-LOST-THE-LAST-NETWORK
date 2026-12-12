@@ -30,6 +30,12 @@ func run() -> void:
 		print("\nRESULT: %d passed, %d failed" % [passed, failed])
 		finished.emit(1 if failed > 0 else 0)
 		return
+	if OS.get_environment("ONLY") == "env":
+		print("== Day and night, weather and world restoration (v0.9)")
+		await test_env()
+		print("\nRESULT: %d passed, %d failed" % [passed, failed])
+		finished.emit(1 if failed > 0 else 0)
+		return
 	if OS.get_environment("ONLY") == "rf":
 		print("== Advanced radio investigation (v0.7)")
 		await test_rf()
@@ -58,6 +64,8 @@ func run() -> void:
 	await test_rf()
 	print("== Communication network (v0.8)")
 	await test_net()
+	print("== Day and night, weather and world restoration (v0.9)")
+	await test_env()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -1977,6 +1985,319 @@ func test_net() -> void:
 	await game.travel_to("harbor")
 	await create_timer(0.3).timeout
 	check(game.district != null and game.district.data.id == "harbor" and game.world.interactables.has("d_harbor_harbormaster"), "the Harbor docks can be visited")
+	await close_ui(game)
+	sm.delete_slot("3")
+	sm.delete_slot("auto")
+	main.queue_free()
+	await get_tree().process_frame
+
+# ---------------------------------------------------------------- v0.9
+
+## Sets the clock to an hour of the current day.
+func _set_hour(gs, h: float) -> void:
+	var day_start: float = floor((gs.game_minutes + 360.0) / 1440.0) * 1440.0 - 360.0
+	gs.game_minutes = day_start + h * 60.0
+
+func test_env() -> void:
+	var d = A["Data"]
+	var gs = A["GameState"]
+	var inv = A["InventoryManager"]
+	var sm = A["SaveManager"]
+	var rm = A["ResourceManager"]
+	sm.reset_all_for_new_game("Env")
+	# ---- weather data
+	var ok := true
+	for w in rm.WEATHER.keys():
+		for k in ["solar", "rain", "loss_db", "noise_db", "fog", "wind", "label"]:
+			if not rm.WEATHER[w].has(k):
+				ok = false
+		if not rm.WEATHER_NEXT.has(w) or not NetSites.WEATHER_DECAY.has(w):
+			ok = false
+		for nx in rm.WEATHER_NEXT.get(w, []):
+			if not rm.WEATHER.has(nx):
+				ok = false
+	check(ok and rm.WEATHER.size() == 5 and rm.WEATHER.has("fog") and rm.WEATHER.has("wind"), "five kinds of weather (clear, rain, storm, fog, wind), each fully described")
+	var reach := {"rain": true}
+	for i in 6:
+		for w in reach.keys():
+			for nx in rm.WEATHER_NEXT[w]:
+				reach[nx] = true
+	check(reach.size() == rm.WEATHER.size(), "every kind of weather can actually come round")
+	var keep := [rm.WEATHER["clear"]["solar"], rm.WEATHER["rain"]["loss_db"], rm.WEATHER["storm"]["noise_db"], rm.WEATHER["rain"]["rain"]]
+	check(keep == [1.0, 1.5, 3.0, 0.6], "the original weather keeps its old effect on solar, signal loss and noise")
+	# ---- weather effects
+	rm.set_weather("clear")
+	var m_clear: float = Travel.minutes_to("residential")
+	var e_clear: float = Travel.energy_to("residential")
+	rm.set_weather("fog")
+	check(Travel.minutes_to("residential") > m_clear and Travel.energy_to("residential") == e_clear, "fog makes walking slower but not more tiring (%d to %d min)" % [int(m_clear), int(Travel.minutes_to("residential"))])
+	check(rm.solar_watts() <= 240.0 * 0.6 + 1.0 and rm.mast_work_blocker() == "", "fog cuts solar but you can still climb masts")
+	rm.set_weather("wind")
+	check(rm.mast_work_blocker() != "" and Travel.minutes_to("residential") == m_clear, "a gale keeps you off the masts but doesn't slow walking")
+	rm.set_weather("storm")
+	check(rm.mast_work_blocker() != "", "so does a storm")
+	rm.set_weather("rain")
+	check(rm.mast_work_blocker() == "", "rain alone doesn't stop mast work")
+	# Wind and network masts.
+	NetGrid.hub_installed = true
+	gs.world["area"] = String(NetSites.site("market")["district"])
+	for it in NetGrid.build_cost("market").keys():
+		inv.add(String(it), int(NetGrid.build_cost("market")[it]) + 1, false)
+	rm.set_weather("wind")
+	var cb: Dictionary = NetGrid.can_build("market")
+	check(not cb["ok"] and String(cb["reason"]).contains("windy"), "you can't put up a repeater mast in a gale")
+	rm.set_weather("clear")
+	check(NetGrid.can_build("market")["ok"] and NetGrid.build("market")["ok"], "once the wind drops it goes up")
+	rm.set_weather("wind")
+	inv.add("solar_cell", 1, false)
+	check(not NetGrid.upgrade("market", "solar")["ok"], "nor fit a panel up the mast in a gale")
+	NetGrid.nodes["market"]["fault"] = "antenna"
+	NetGrid.nodes["market"]["fault_known"] = true
+	for it in NetGrid.repair_cost("market").keys():
+		inv.add(String(it), 2, false)
+	check(not NetGrid.repair("market")["ok"], "nor fix a broken antenna up there")
+	rm.set_weather("clear")
+	check(NetGrid.repair("market")["ok"], "the antenna gets fixed in calm weather")
+	var water_fog := false
+	var water_clear := false
+	var ant_wind := false
+	for hr in 120:
+		if NetGrid._pick_fault("market", hr, "fog") == "water":
+			water_fog = true
+		if NetGrid._pick_fault("market", hr, "clear") == "water":
+			water_clear = true
+		if NetGrid._pick_fault("market", hr, "wind") == "antenna":
+			ant_wind = true
+	check(water_fog and not water_clear and ant_wind, "damp fog lets water into boxes, wind damages antennas")
+	NetGrid.reset_new_game()
+	gs.world["area"] = "home"
+	# ---- day and night
+	check(World.phase_at(2.0) == "night" and World.phase_at(6.3) == "sunrise" and World.phase_at(12.0) == "day" and World.phase_at(19.0) == "sunset" and World.phase_at(23.0) == "night", "the day has night, sunrise, daytime and sunset")
+	var night: Dictionary = World.sky_look(1.0)
+	check(absf(float(night["light_e"]) - 0.32) < 0.001 and absf(float(night["amb_e"]) - 0.5) < 0.001 and (night["fog"] as Color).is_equal_approx(Color(0.16, 0.22, 0.32)), "night looks exactly as the game always did")
+	var noon: Dictionary = World.sky_look(12.5)
+	check(float(noon["light_e"]) > 1.0 and float(noon["pitch"]) < -55.0 and World.day_amount(12.0) == 1.0 and World.day_amount(0.0) == 0.0, "midday is bright with the sun high")
+	check(float(World.sky_look(6.0)["yaw"]) < -60.0 and float(World.sky_look(19.25)["yaw"]) > 60.0, "the sun rises in the east and sets in the west")
+	var max_jump := 0.0
+	var prev: Dictionary = World.sky_look(0.0)
+	for i in range(1, 241):
+		var cur: Dictionary = World.sky_look(i * 0.1)
+		max_jump = maxf(max_jump, absf(float(cur["light_e"]) - float(prev["light_e"])))
+		prev = cur
+	check(max_jump < 0.12, "light changes smoothly through the day (largest step %.3f)" % max_jump)
+	_set_hour(gs, 22.0)
+	check(rm.is_night(), "22:00 counts as night")
+	var e_night: float = Travel.energy_to("residential")
+	_set_hour(gs, 12.0)
+	check(not rm.is_night() and e_night > Travel.energy_to("residential"), "walking in the dark costs more energy (%d against %d)" % [int(e_night), int(Travel.energy_to("residential"))])
+	# ---- restoration data
+	ok = Restoration.ORDER.size() == Restoration.PROJECTS.size()
+	for id in Restoration.ORDER:
+		var p: Dictionary = Restoration.project(id)
+		var area := String(p.get("area", ""))
+		if area != "home" and d.district(area) == null:
+			ok = false
+		for it in p["cost"].keys():
+			if d.item(String(it)) == null:
+				ok = false
+		if area != "home":
+			var site: Vector3 = p["site"]
+			if absf(site.x) > DistrictWorld.HALF_W - 3.0 or site.z < DistrictWorld.NORTH + 2.0 or site.z > DistrictWorld.SOUTH - 2.0:
+				ok = false
+		for k in ["name", "about", "benefit", "done_text", "requires_text"]:
+			if String(p.get(k, "")) == "":
+				ok = false
+	check(ok, "every restoration project has a real place, real parts and plain descriptions")
+	# ---- street lights
+	check(Restoration.blocker("streetlights") == Restoration.project("streetlights")["requires_text"], "the street lights wait for the power line")
+	gs.set_flag("power_line_repaired")
+	inv.bag.clear()
+	inv.storage.clear()
+	check(Restoration.blocker("streetlights") == "Missing parts.", "then for parts")
+	for it in Restoration.project("streetlights")["cost"].keys():
+		inv.add(String(it), int(Restoration.project("streetlights")["cost"][it]), false)
+	check(Restoration.restore("streetlights")["ok"] and gs.has_flag("restored_streetlights") and inv.total_count("relay") == 0, "you restore them with the parts")
+	check(not Restoration.restore("streetlights")["ok"], "a project can't be done twice")
+	_set_hour(gs, 22.0)
+	check(Travel.energy_to("residential") == e_clear, "with the lamps working, night walks cost no extra")
+	_set_hour(gs, 12.0)
+	# ---- substation
+	check(NpcManager.street_feed_watts() == 45.0 and RfManager.is_on("substation_corona"), "before the substation: 45 W street feed and arcing insulators")
+	for it in Restoration.project("substation")["cost"].keys():
+		inv.add(String(it), int(Restoration.project("substation")["cost"][it]), false)
+	check(Restoration.blocker("substation").contains("Eastside"), "the substation job has to be done at the substation")
+	gs.world["area"] = "substation"
+	check(Restoration.restore("substation")["ok"], "restore the feeder on site")
+	check(NpcManager.street_feed_watts() == 90.0 and not RfManager.is_on("substation_corona"), "the street feed doubles and the hiss stops")
+	gs.world["area"] = "home"
+	# ---- community radio
+	for it in Restoration.project("broadcast")["cost"].keys():
+		inv.add(String(it), int(Restoration.project("broadcast")["cost"][it]), false)
+	check(not Restoration.available("broadcast") and not RfManager.is_on("community_fm"), "no station before the tower is on the air")
+	gs.set_flag("tower_online")
+	check(Restoration.restore("broadcast")["ok"] and RfManager.is_on("community_fm") and not RfManager.entry("community_fm").is_empty(), "your own station goes on the air")
+	var fm_ok := true
+	for e in RfManager.on_air():
+		if e["band"] == "fm" and e["id"] != "community_fm" and absf(float(e["freq"]) - 97.9) < 0.5:
+			fm_ok = false
+	check(fm_ok and RfManager.transcript("community_fm") != "", "it has its own clear frequency and something to say")
+	# ---- shelter
+	for it in Restoration.project("shelter")["cost"].keys():
+		inv.add(String(it), int(Restoration.project("shelter")["cost"][it]), false)
+	gs.world["area"] = "residential"
+	check(not Restoration.available("shelter") and Restoration.blocker("shelter").contains("network"), "the shelter waits for Maple Row to be on your network")
+	gs.set_flag("net_connected_maple")
+	check(Restoration.restore("shelter")["ok"] and Restoration.pantry_ready(), "the shelter reopens with a pantry")
+	var bars: int = inv.total_count("energy_bar")
+	var water: int = inv.total_count("water_bottle")
+	check(Restoration.claim_pantry() and inv.total_count("energy_bar") == bars + 1 and inv.total_count("water_bottle") == water + 1, "the pantry shares food and water")
+	check(not Restoration.claim_pantry(), "once a day")
+	gs.game_minutes += 1440.0
+	check(Restoration.pantry_ready() and Restoration.claim_pantry(), "and again the next day")
+	gs.world["area"] = "home"
+	check(Restoration.done_count() == 4 and gs.has_flag("city_restoration_complete"), "all four done marks the city as restored")
+	# ---- saves
+	rm.set_weather("fog")
+	check(sm.save_game("3"), "save with restorations and fog")
+	sm.reset_all_for_new_game("Other")
+	check(Restoration.done_count() == 0 and NpcManager.street_feed_watts() == 0.0, "a new game has nothing restored")
+	check(sm.load_game("3") and Restoration.done_count() == 4 and rm.weather == "fog" and NpcManager.street_feed_watts() == 90.0, "restorations and fog survive a reload")
+	rm.load_save_data({"weather": "blizzard"})
+	check(rm.weather == "rain", "unknown weather in a save falls back to rain")
+	# An older save: no restoration flags at all.
+	sm.reset_all_for_new_game("Old")
+	gs.set_flag("power_line_repaired")
+	check(NpcManager.street_feed_watts() == 45.0 and Restoration.done_count() == 0 and not RfManager.is_on("community_fm"), "a save from before restoration plays exactly as before")
+	# ---- in the world
+	sm.load_game("3")
+	rm.set_weather("clear")
+	_set_hour(gs, 22.0)
+	gs.flags.erase("restored_streetlights")
+	gs.flags.erase("restored_broadcast")
+	check(sm.save_game("3"), "save a night-time street before the lamps")
+	var main = load("res://scripts/main.gd").new()
+	get_tree().root.add_child(main)
+	await get_tree().process_frame
+	main.load_slot("3")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var game = main.current
+	for c in game.ui.root.get_children():
+		if c is ChapterCard:
+			c._finish()
+	await create_timer(0.6).timeout
+	await step_dialogues()
+	await close_ui(game)
+	var w = game.world
+	rm.set_weather("clear")
+	w.update_cycle(true)
+	check(w.lamps_lit() == 5, "before restoration two street lamps are dead (%d lit)" % w.lamps_lit())
+	check(absf(w.moon.light_energy - 0.32) < 0.01 and absf(w.env.ambient_light_energy - 0.5) < 0.01, "the street at night is lit as it always was")
+	check(not w.get_node("Street/OnAirSign").visible, "no ON AIR sign yet")
+	check(w.interactables.has("restore_streetlights"), "the lamps' control box is on the first pole")
+	await interact(game, "restore_streetlights")
+	var rp = game.ui.current_panel
+	check(rp != null and rp.get_meta("panel_name", "") == "restore", "the control box opens the restoration screen")
+	var small := 0
+	for b in rp.find_children("*", "Button", true, false):
+		if (b as Button).visible and (b as Button).size.y < 44.0:
+			small += 1
+	check(small == 0, "every button on the restoration screen is big enough to tap (%d too small)" % small)
+	await close_ui(game)
+	gs.set_flag("restored_streetlights")
+	gs.set_flag("restored_broadcast")
+	await get_tree().process_frame
+	check(w.lamps_lit() == 7 and w.get_node("Street/OnAirSign").visible, "restored: all seven lamps burn and the ON AIR sign is lit")
+	_set_hour(gs, 12.0)
+	w.update_cycle(true)
+	check(w.lamps_lit() == 0 and w.moon.light_energy > 0.9 and w.env.ambient_light_energy > 0.7, "at midday the sun is up and the lamps switch themselves off")
+	var pushes0: int = w.sky_pushes
+	for i in 20:
+		gs.game_minutes += 5.0
+		w.update_cycle()
+	check(w.sky_pushes == pushes0, "the sky isn't re-baked while nothing changes (cheap on phones)")
+	_set_hour(gs, 6.2)
+	pushes0 = w.sky_pushes
+	for i in 20:
+		gs.game_minutes += 3.0
+		w.update_cycle()
+	check(w.sky_pushes > pushes0 and w.sky_pushes - pushes0 <= 20, "at sunrise it re-bakes only as the colours move (%d times)" % (w.sky_pushes - pushes0))
+	_set_hour(gs, 12.0)
+	rm.set_weather("clear")
+	var fog_clear: float = w.env.fog_density
+	var sun_clear: float = w.moon.light_energy
+	rm.set_weather("fog")
+	check(w.env.fog_density > fog_clear * 2.0, "fog thickens the air")
+	rm.set_weather("storm")
+	check(w.moon.light_energy < sun_clear * 0.7 and w.rain.emitting, "a storm darkens the day and brings rain")
+	rm.set_weather("clear")
+	gs.world["in_labs"] = true
+	game._apply_area()
+	await get_tree().process_frame
+	check(w.underground and absf(w.moon.light_energy - 0.32) < 0.01, "underground it stays as dark as ever, even at noon")
+	gs.world["in_labs"] = false
+	game._apply_area()
+	await get_tree().process_frame
+	check(not w.underground and w.moon.light_energy > 0.9, "back outside it's daytime again")
+	# Districts.
+	var crowd_fail: Array = []
+	var phys_fail: Array = []
+	for rid in ["substation", "shelter"]:
+		var area := String(Restoration.project(rid)["area"])
+		gs.world["area"] = area
+		game._apply_area()
+		await create_timer(0.25).timeout
+		var key: String = "restore_" + rid
+		if game.district == null or not game.world.interactables.has(key):
+			crowd_fail.append(rid + "(missing)")
+			continue
+		var it = game.world.interactables[key]
+		for other in game.district.interactables.keys():
+			if other != key and game.district.interactables[other].position.distance_to(it.position) < 2.5:
+				crowd_fail.append("%s~%s" % [rid, other])
+		var site: Vector3 = Restoration.project(rid)["site"]
+		var probes: Array = [Vector3(0, 1.6, 0)]
+		if rid == "shelter":
+			probes += [Vector3(1.8, 1.6, -1.4), Vector3(3.2, 1.6, -1.4)]
+		for probe in probes:
+			var q := PhysicsShapeQueryParameters3D.new()
+			var sph := SphereShape3D.new()
+			sph.radius = 1.0
+			q.shape = sph
+			q.transform = Transform3D(Basis(), DistrictWorld.ORIGIN + site + probe)
+			for hres in game.get_world_3d().direct_space_state.intersect_shape(q, 8):
+				var col = hres["collider"]
+				var mine := false
+				var pn: Node = col
+				while pn != null:
+					if pn.name == "Restoration":
+						mine = true
+						break
+					pn = pn.get_parent()
+				if not mine and not (col is CharacterBody3D):
+					phys_fail.append("%s:%s" % [rid, String(col.name)])
+		var lights: int = game.district.get_node("Restoration").find_children("*", "OmniLight3D", true, false).size()
+		check(lights > 0, "the restored %s is lit up in the world" % rid)
+	check(crowd_fail.is_empty(), "restoration sites don't crowd other things %s" % str(crowd_fail))
+	check(phys_fail.is_empty(), "restoration buildings don't overlap scenery %s" % str(phys_fail))
+	# The shelter door: the pantry first, then the screen.
+	gs.world["shelter_pantry_day"] = 0
+	var bars2: int = inv.total_count("energy_bar")
+	await interact(game, "restore_shelter")
+	check(inv.total_count("energy_bar") == bars2 + 1 and game.ui.current_panel == null, "at the shelter door you collect the day's share")
+	await interact(game, "restore_shelter")
+	check(game.ui.current_panel != null and game.ui.current_panel.get_meta("panel_name", "") == "restore", "after that the door shows the restoration screen")
+	await close_ui(game)
+	gs.world["area"] = "home"
+	game._apply_area()
+	await get_tree().process_frame
+	game.ui.open_panel("workshop_menu")
+	await get_tree().process_frame
+	var has_btn := false
+	for b in game.ui.current_panel.find_children("*", "Button", true, false):
+		if (b as Button).text.contains("City restoration"):
+			has_btn = true
+	check(has_btn, "the workshop menu has a City restoration button")
 	await close_ui(game)
 	sm.delete_slot("3")
 	sm.delete_slot("auto")

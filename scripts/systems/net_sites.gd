@@ -45,7 +45,7 @@ const UPGRADE_COST := {"solar": {"solar_cell": 1}, "battery": {"li_battery_pack"
 const SERVICE_COST := {"mechanical_parts": 1, "copper_wire": 1}
 ## Condition lost per game hour before weather, exposure and perks.
 const DECAY_PER_HOUR := 0.3
-const WEATHER_DECAY := {"clear": 1.0, "rain": 1.5, "storm": 3.0}
+const WEATHER_DECAY := {"clear": 1.0, "rain": 1.5, "storm": 3.0, "fog": 1.2, "wind": 1.3}
 ## Below this condition a node can develop a fault.
 const FAULT_BELOW := 40.0
 ## Battery level (fraction) a node waits for before restarting after a flat battery.
