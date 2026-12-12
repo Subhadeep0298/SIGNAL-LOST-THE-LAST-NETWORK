@@ -6,6 +6,7 @@ extends Node3D
 
 const FlickerLight = preload("res://scripts/world/flicker_light.gd")
 const BlinkLight = preload("res://scripts/world/blink_light.gd")
+const LAB_HATCH := Vector3(0.6, 0, 3.3)
 
 var env: Environment
 var moon: DirectionalLight3D
@@ -464,6 +465,7 @@ func _build_workshop() -> void:
 	_build_power_station(ws, metal_m, dark_m)
 	_build_research(ws, wood_m, dark_m)
 	_build_living(ws, wood_m, metal_m, dark_m)
+	_build_lab_access(ws, metal_m, dark_m)
 
 func _build_bench(ws: Node3D, wood_m: Material, metal_m: Material, dark_m: Material) -> void:
 	# Electronics bench along the west wall
@@ -584,6 +586,27 @@ func _build_research(ws: Node3D, wood_m: Material, dark_m: Material) -> void:
 	label3d(ws, "ALL BANDS\nSAME TIME", base + Vector3(0.45, 2.1, -0.71), Color(0.12, 0.12, 0.15), 22, 0, false)
 	box(ws, Vector3(0.5, 0.35, 0.01), base + Vector3(0.5, 2.5, -0.72), mat("blueprint", Color(0.15, 0.3, 0.6), 0.9))
 	add_interactable("research_station", "Research station", base + Vector3(0, 0, 1.2), 1.9)
+
+## Floor hatch down to the lab annex, and the contract board on the north wall.
+func _build_lab_access(ws: Node3D, metal_m: Material, dark_m: Material) -> void:
+	var h := LAB_HATCH
+	box(ws, Vector3(1.3, 0.04, 1.3), h + Vector3(0, 0.02, 0), mat("hatch_frame", Color(0.32, 0.34, 0.36), 0.5, 0.6))
+	box(ws, Vector3(1.1, 0.05, 1.1), h + Vector3(0, 0.035, 0), mat("hatch_plate", Color(0.2, 0.22, 0.24), 0.45, 0.7))
+	for i in 5:
+		box(ws, Vector3(1.0, 0.012, 0.04), h + Vector3(0, 0.065, -0.4 + i * 0.2), metal_m)
+	cyl(ws, 0.05, 0.08, h + Vector3(0.4, 0.09, 0), dark_m).rotation_degrees.z = 90
+	label3d(ws, "LAB ANNEX", h + Vector3(0, 0.08, 0.75), Color(0.45, 0.9, 1.0), 20).rotation_degrees.x = -90
+	add_interactable("labs_hatch", "Lab annex hatch", h + Vector3(0, 0, -0.2), 1.5)
+	var b := Vector3(0.0, 0, -5.82)
+	box(ws, Vector3(1.8, 1.2, 0.06), b + Vector3(0, 1.9, 0), mat("cboard", Color(0.18, 0.2, 0.22), 0.7))
+	box(ws, Vector3(1.9, 0.08, 0.1), b + Vector3(0, 2.54, 0.02), metal_m)
+	var paper := mat("cpaper", Color(0.88, 0.86, 0.78), 0.9)
+	var pins := [Vector3(-0.55, 2.1, 0), Vector3(0.0, 2.0, 0), Vector3(0.55, 2.15, 0), Vector3(-0.3, 1.6, 0), Vector3(0.4, 1.55, 0)]
+	for i in pins.size():
+		box(ws, Vector3(0.38, 0.45, 0.01), b + pins[i] + Vector3(0, 0, 0.04), paper, false, 0.0)
+		box(ws, Vector3(0.04, 0.04, 0.02), b + pins[i] + Vector3(0, 0.2, 0.05), emissive(Color(1.0, 0.4, 0.2), 1.5))
+	label3d(ws, "CONTRACTS", b + Vector3(0, 2.7, 0.06), Color(1.0, 0.75, 0.35), 24)
+	add_interactable("contract_board", "Contract board", b + Vector3(0, 0, 1.2), 1.7)
 
 func _build_living(ws: Node3D, wood_m: Material, metal_m: Material, dark_m: Material) -> void:
 	# Cot

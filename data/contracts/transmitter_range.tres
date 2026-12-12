@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_a8tqh"]
+
+[resource]
+script = ExtResource("1_a8tqh")
+id = "transmitter_range"
+title = "Reach further"
+client = "sam"
+kind = "radio"
+description = "Sam wants proof the tower can push further: tune it up and get the RF bench running."
+levels = [{
+"objectives": [{
+"equipment": "network_analyzer",
+"type": "equip"
+}],
+"rewards": {
+"items": {
+"coax_cable": 2
+},
+"trust": 5,
+"xp": {
+"communication": 25
+}
+}
+}, {
+"challenge": {
+"bonus": {
+"items": {
+"capacitor_variable": 1
+}
+},
+"label": "Bias it right first time",
+"type": "first_try"
+},
+"objectives": [{
+"project": "rf_amp_bias",
+"type": "lab"
+}, {
+"equipment": "rf_amp_bench",
+"type": "equip"
+}],
+"rewards": {
+"items": {
+"rf_module": 1
+},
+"trust": 8,
+"xp": {
+"communication": 40
+}
+}
+}, {
+"challenge": {
+"bonus": {
+"items": {
+"rf_connector": 2
+}
+},
+"label": "Don't overheat anything",
+"type": "no_burn"
+},
+"objectives": [{
+"project": "emergency_tx",
+"type": "lab"
+}, {
+"item": "tx_module",
+"n": 1,
+"type": "deliver"
+}],
+"rewards": {
+"items": {
+"military_radio_board": 1
+},
+"trust": 12,
+"xp": {
+"communication": 60
+}
+}
+}]
+offer_if = {
+"researched": "radio_receivers"
+}

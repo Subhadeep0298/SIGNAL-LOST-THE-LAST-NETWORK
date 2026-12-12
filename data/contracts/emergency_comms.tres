@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_cpjbn"]
+
+[resource]
+script = ExtResource("1_cpjbn")
+id = "emergency_comms"
+title = "Emergency beacon"
+client = "leila"
+kind = "radio"
+description = "If the hospital loses power at night, nobody would know. Dr. Okoye wants a keyed emergency transmitter stage."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"medical_supplies": 2
+}
+},
+"days": 3,
+"label": "Deliver within 3 days",
+"type": "deadline"
+},
+"objectives": [{
+"project": "emergency_tx",
+"type": "lab"
+}, {
+"item": "tx_module",
+"n": 1,
+"type": "deliver"
+}],
+"rewards": {
+"items": {
+"antibiotics": 2,
+"first_aid": 2
+},
+"trust": 12,
+"xp": {
+"communication": 60
+}
+}
+}]
+offer_if = {
+"recruited": "leila"
+}

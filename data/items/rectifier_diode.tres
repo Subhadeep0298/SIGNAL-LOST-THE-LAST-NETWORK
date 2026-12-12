@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_3g0js"]
+
+[resource]
+script = ExtResource("1_3g0js")
+id = "rectifier_diode"
+display_name = "Rectifier Diode 1N4007"
+description = "Rugged silicon diode for power circuits: blocks reverse current, clamps coil spikes."
+symbol = "diode"
+color = Color(0.35, 0.35, 0.4, 1)
+specs = {
+"If": "1 A",
+"Vr": "1000 V"
+}

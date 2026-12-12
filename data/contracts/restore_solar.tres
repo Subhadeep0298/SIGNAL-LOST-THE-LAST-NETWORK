@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_ec33x"]
+
+[resource]
+script = ExtResource("1_ec33x")
+id = "restore_solar"
+title = "Low-voltage cut-off"
+client = "asha"
+kind = "power"
+description = "Asha's lab batteries were run flat and ruined. She wants a controller that will never let that happen again."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"zener_diode": 2
+}
+},
+"label": "Pick the right zener first time",
+"type": "first_try"
+},
+"objectives": [{
+"project": "solar_controller",
+"type": "lab"
+}],
+"rewards": {
+"items": {
+"mosfet": 1,
+"solar_cell": 1
+},
+"trust": 6,
+"xp": {
+"engineering": 30
+}
+}
+}, {
+"challenge": {
+"bonus": {
+"items": {
+"microcontroller": 1
+}
+},
+"days": 2,
+"label": "Deliver within 2 days",
+"type": "deadline"
+},
+"objectives": [{
+"project": "solar_controller",
+"type": "lab"
+}, {
+"item": "solar_controller_module",
+"n": 1,
+"type": "deliver"
+}],
+"rewards": {
+"items": {
+"li_ion_cell": 2,
+"solar_cell": 2
+},
+"trust": 10,
+"xp": {
+"engineering": 45
+}
+}
+}]

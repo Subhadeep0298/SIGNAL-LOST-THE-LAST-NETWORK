@@ -21,7 +21,7 @@ func _managers() -> Dictionary:
 	return {
 		"game": GameState, "inventory": InventoryManager, "resources": ResourceManager,
 		"research": ResearchManager, "workshop": WorkshopManager, "network": NetworkManager,
-		"quests": QuestManager, "npcs": NpcManager,
+		"quests": QuestManager, "npcs": NpcManager, "contracts": ContractManager,
 	}
 
 func slot_path(slot: String) -> String:
@@ -140,6 +140,7 @@ func load_game(slot: String) -> bool:
 	# Clear quests/dialogue first so intermediate signals can't complete stale missions.
 	QuestManager.reset_new_game()
 	NpcManager.reset_new_game()
+	ContractManager.reset_new_game()
 	DialogueManager.reset()
 	var m := _managers()
 	for key in m.keys():
@@ -189,4 +190,5 @@ func reset_all_for_new_game(player_name: String) -> void:
 	NetworkManager.reset_new_game()
 	QuestManager.reset_new_game()
 	NpcManager.reset_new_game()
+	ContractManager.reset_new_game()
 	DialogueManager.reset()

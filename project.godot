@@ -28,6 +28,7 @@ NetworkManager="*res://scripts/autoload/network_manager.gd"
 QuestManager="*res://scripts/autoload/quest_manager.gd"
 DialogueManager="*res://scripts/autoload/dialogue_manager.gd"
 NpcManager="*res://scripts/autoload/npc_manager.gd"
+ContractManager="*res://scripts/autoload/contract_manager.gd"
 SaveManager="*res://scripts/autoload/save_manager.gd"
 UIManager="*res://scripts/autoload/ui_manager.gd"
 

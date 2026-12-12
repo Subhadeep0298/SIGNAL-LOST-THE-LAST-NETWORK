@@ -1,0 +1,139 @@
+[gd_resource type="Resource" script_class="LabProjectData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/lab_project_data.gd" id="1_atkwr"]
+
+[resource]
+script = ExtResource("1_atkwr")
+id = "receiver_repair"
+title = "Repair a radio receiver"
+lab = "rf"
+kind = "repair"
+level = 2
+brief = "Noor brought back a receiver from the university: no sound, and maybe no power light either. It has a 5 V regulator, a bias divider, an op-amp buffer and a power LED. Find the failed part and replace it."
+lesson = "Work from the supply outwards: first the regulator's output, then the bias point, then the buffer's output. A follower's output should equal its input; if it doesn't, the op-amp is the suspect."
+netlist = [{
+"id": "V1",
+"label": "9 V battery",
+"n": ["bat", "0"],
+"r": 0.3,
+"type": "V",
+"value": 9.0
+}, {
+"drop": 2.0,
+"id": "U1",
+"item": "voltage_regulator",
+"label": "U1 5 V",
+"n": ["bat", "0", "rail"],
+"type": "REG",
+"vout": 5.0
+}, {
+"id": "RB1",
+"item": "resistor_10k",
+"label": "RB1 10 kΩ",
+"n": ["rail", "bias"],
+"type": "R",
+"value": 10000.0
+}, {
+"id": "RB2",
+"item": "resistor_10k",
+"label": "RB2 10 kΩ",
+"n": ["bias", "0"],
+"type": "R",
+"value": 10000.0
+}, {
+"id": "OA1",
+"item": "opamp",
+"label": "OA1",
+"n": ["bias", "out", "out"],
+"type": "OA",
+"vmax": 4.5,
+"vmin": 0.2
+}, {
+"id": "RL",
+"label": "Audio stage",
+"n": ["out", "0"],
+"type": "R",
+"value": 8000.0
+}, {
+"id": "RLED",
+"item": "resistor_220",
+"label": "470 Ω",
+"n": ["rail", "led"],
+"type": "R",
+"value": 470.0
+}, {
+"id": "LED1",
+"is": 1e-19,
+"item": "led_red",
+"label": "Power LED",
+"n": ["led", "0"],
+"n_emit": 2.0,
+"type": "D"
+}]
+layout = {
+"grounds": [Vector2(7, 6)],
+"nodes": {
+"bat": Vector2(1.4, 1),
+"bias": Vector2(5.3, 3.5),
+"led": Vector2(10.4, 3),
+"out": Vector2(8.9, 4),
+"rail": Vector2(6.5, 1)
+},
+"parts": {
+"LED1": [Vector2(10.4, 3), Vector2(10.4, 6)],
+"OA1": Vector2(7, 4),
+"RB1": [Vector2(5, 1), Vector2(5, 3.5)],
+"RB2": [Vector2(5, 3.5), Vector2(5, 6)],
+"RL": [Vector2(9.2, 4), Vector2(9.2, 6)],
+"RLED": [Vector2(10.4, 1), Vector2(10.4, 3)],
+"U1": Vector2(3, 1),
+"V1": [Vector2(1, 2), Vector2(1, 6)]
+},
+"wires": [[Vector2(1, 2), Vector2(1, 1), Vector2(1.8, 1)], [Vector2(3, 2), Vector2(3, 6)], [Vector2(4.2, 1), Vector2(10.4, 1)], [Vector2(5, 3.5), Vector2(5.8, 3.5)], [Vector2(8.2, 4), Vector2(8.6, 4), Vector2(8.6, 5.3), Vector2(5.5, 5.3), Vector2(5.5, 4.5), Vector2(5.8, 4.5)], [Vector2(8.6, 4), Vector2(9.2, 4)], [Vector2(1, 6), Vector2(10.4, 6)]]
+}
+tests = [{
+"checks": [{
+"label": "5 V rail",
+"max": 5.2,
+"min": 4.8,
+"node": "rail",
+"what": "v"
+}, {
+"label": "Audio output bias",
+"max": 2.7,
+"min": 2.3,
+"node": "out",
+"what": "v"
+}, {
+"id": "LED1",
+"label": "Power LED current",
+"min": 0.002,
+"what": "i"
+}],
+"label": "Power on"
+}]
+faults = [{
+"id": "U1",
+"kind": "dead"
+}, {
+"id": "RB1",
+"kind": "open",
+"pin": 0
+}, {
+"id": "OA1",
+"kind": "dead"
+}, {
+"id": "RLED",
+"kind": "open",
+"pin": 1
+}, {
+"id": "RB2",
+"kind": "open",
+"pin": 1
+}]
+parts = {
+"circuit_board_scrap": 1
+}
+reward_item = "receiver_board"
+xp = 55
+skill = "communication"

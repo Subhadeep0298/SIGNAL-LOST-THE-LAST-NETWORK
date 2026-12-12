@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_2diyi"]
+
+[resource]
+script = ExtResource("1_2diyi")
+id = "bench_psu"
+display_name = "Bench Power Supply"
+description = "Mains transformer, bridge rectifier, smoothing and a 9 V regulator."
+category = 2
+rarity = 3
+symbol = "device"
+color = Color(0.4, 0.85, 0.7, 1)
+specs = {
+"Output": "9 V / 100 mA"
+}

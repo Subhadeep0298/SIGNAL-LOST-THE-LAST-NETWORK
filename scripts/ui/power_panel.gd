@@ -66,13 +66,21 @@ func _refresh_controls() -> void:
 		"bench": "Electronics bench: soldering, scope, supply (%d W)." % int(ResourceManager.LOADS["bench"]),
 		"comms": "Radio receiver and network console (%d W)." % int(ResourceManager.LOADS["comms"]),
 		"tower": "Feed to the cell tower electronics (15 W + 2x TX power).",
+		"labs": "Lab annex instruments (%d W)." % int(WorkshopManager.lab_load_watts()),
 	}
-	for c in ["lights", "bench", "comms", "tower"]:
+	var shown := ["lights", "bench", "comms", "tower"]
+	if not WorkshopManager.labs.is_empty():
+		shown.append("labs")
+	for c in shown:
 		var enabled: bool = c != "tower" or NetworkManager.tower_repaired()
 		var d: String = descs[c] if enabled else "Repair the tower first."
 		_switch_row(c.to_upper(), d, bool(ResourceManager.circuits[c]), func(): ResourceManager.set_circuit(c, not ResourceManager.circuits[c]), enabled)
-	if ResourceManager.battery_capacity_mult > 1.0 or ResourceManager.solar_mult > 1.0:
-		controls.add_child(UITheme.label("Upgrades: battery x%.1f, solar x%.1f" % [ResourceManager.battery_capacity_mult, ResourceManager.solar_mult], 15, UITheme.CYAN))
+	var bm := ResourceManager.battery_capacity_mult * WorkshopManager.battery_mult()
+	var sm := ResourceManager.solar_mult * WorkshopManager.solar_mult()
+	if bm > 1.0 or sm > 1.0:
+		controls.add_child(UITheme.label("Upgrades: battery x%.2f, solar x%.1f" % [bm, sm], 15, UITheme.CYAN))
+	if WorkshopManager.has_equipment("energy_monitor"):
+		controls.add_child(UITheme.label("Energy monitor: %s" % ("loads shed until the battery reaches 25%" if WorkshopManager.shed else "watching, sheds loads below 12%"), 15, UITheme.WARN if WorkshopManager.shed else UITheme.GOOD))
 	_refresh_readouts()
 
 func _refresh_readouts() -> void:

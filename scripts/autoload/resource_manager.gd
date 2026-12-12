@@ -15,7 +15,7 @@ const WEATHER_NEXT := {"clear": ["rain"], "rain": ["clear", "storm"], "storm": [
 var battery_wh: float = 300.0
 var main_breaker: bool = false
 var solar_connected: bool = false
-var circuits: Dictionary = {"lights": true, "bench": true, "comms": true, "tower": false}
+var circuits: Dictionary = {"lights": true, "bench": true, "comms": true, "tower": false, "labs": true}
 var battery_capacity_mult: float = 1.0
 var solar_mult: float = 1.0
 
@@ -31,7 +31,7 @@ func reset_new_game() -> void:
 	battery_wh = BASE_BATTERY_WH * 0.22
 	main_breaker = false
 	solar_connected = false
-	circuits = {"lights": true, "bench": true, "comms": true, "tower": false}
+	circuits = {"lights": true, "bench": true, "comms": true, "tower": false, "labs": true}
 	battery_capacity_mult = 1.0
 	solar_mult = 1.0
 	weather = "rain"
@@ -39,7 +39,7 @@ func reset_new_game() -> void:
 	_was_powered = false
 
 func battery_capacity() -> float:
-	return BASE_BATTERY_WH * battery_capacity_mult
+	return BASE_BATTERY_WH * battery_capacity_mult * WorkshopManager.battery_mult()
 
 func battery_percent() -> float:
 	return clampf(battery_wh / battery_capacity() * 100.0, 0.0, 100.0)
@@ -61,7 +61,7 @@ func daylight() -> float:
 func solar_watts() -> float:
 	if not solar_connected:
 		return 0.0
-	return BASE_SOLAR_W * solar_mult * WEATHER[weather]["solar"] * maxf(daylight(), 0.08)
+	return BASE_SOLAR_W * solar_mult * WorkshopManager.solar_mult() * WEATHER[weather]["solar"] * maxf(daylight(), 0.08)
 
 func load_watts() -> float:
 	if not main_breaker:
@@ -72,6 +72,8 @@ func load_watts() -> float:
 			total += LOADS.get(c, 0.0)
 			if c == "tower":
 				total += NetworkManager.tower_tx_power_w() * 2.0
+			elif c == "labs":
+				total += WorkshopManager.lab_load_watts()
 	return total
 
 func load_breakdown() -> Dictionary:
@@ -80,6 +82,8 @@ func load_breakdown() -> Dictionary:
 		var w: float = LOADS.get(c, 0.0)
 		if c == "tower":
 			w += NetworkManager.tower_tx_power_w() * 2.0
+		elif c == "labs":
+			w = WorkshopManager.lab_load_watts()
 		out[c] = w if circuits[c] else 0.0
 	return out
 
@@ -155,6 +159,7 @@ func _power_tick(seconds: float) -> void:
 	var hours := seconds / 60.0 * 0.5  # 1 real second = 1 game minute, battery runs at half speed
 	var net := solar_watts() + NpcManager.street_feed_watts() - load_watts()
 	battery_wh = clampf(battery_wh + net * hours, 0.0, battery_capacity())
+	WorkshopManager.energy_monitor_tick()
 	if main_breaker and battery_wh <= 0.5:
 		main_breaker = false
 		AudioManager.play_sfx("power_off")

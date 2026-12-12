@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_1ipve"]
+
+[resource]
+script = ExtResource("1_1ipve")
+id = "settlement_power"
+title = "Power for the Railyard"
+client = "elena"
+kind = "power"
+description = "Elena's people need a bench supply to run their radio and lights from the restored grid."
+levels = [{
+"objectives": [{
+"tech": "power_electronics",
+"type": "research"
+}, {
+"project": "mains_supply",
+"type": "lab"
+}],
+"rewards": {
+"items": {
+"capacitor_electrolytic": 2,
+"transformer": 1
+},
+"trust": 10,
+"xp": {
+"engineering": 50
+}
+}
+}, {
+"challenge": {
+"bonus": {
+"items": {
+"microcontroller": 1
+}
+},
+"label": "Don't blow the diodes",
+"type": "no_burn"
+},
+"objectives": [{
+"project": "mains_supply",
+"type": "lab"
+}, {
+"item": "bench_psu",
+"n": 1,
+"type": "deliver"
+}],
+"rewards": {
+"credit": 15,
+"items": {
+"fuel_can": 1,
+"li_battery_pack": 1
+},
+"trust": 14,
+"xp": {
+"engineering": 70
+}
+}
+}]
+offer_if = {
+"flag": "workshop_powered"
+}

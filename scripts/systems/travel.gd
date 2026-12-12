@@ -75,6 +75,7 @@ static func go(id: String) -> bool:
 			GameState.add_xp("exploration", 25)
 			GameState.add_journal("place_" + id, d.display_name, d.description, "location")
 	EventBus.stats_changed.emit()
+	EventBus.area_entered.emit(id)
 	return true
 
 ## Districts that became reachable since the last call (for a toast).

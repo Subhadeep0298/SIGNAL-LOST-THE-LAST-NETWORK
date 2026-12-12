@@ -57,7 +57,7 @@ func set_tower_config(key: String, value: Variant) -> void:
 	if key == "antenna" and value == "yagi" and not yagi_mounted():
 		return
 	if key == "power_w":
-		value = clampf(float(value), 0.5, MAX_TX_W)
+		value = clampf(float(value), 0.5, max_tx_w())
 	if key == "height":
 		value = float(value)
 	tower_config[key] = value
@@ -70,10 +70,16 @@ func comm_skill_bonus() -> float:
 	if ResearchManager.is_researched("semiconductor_tech"):
 		bonus += 1.0
 	bonus += NpcManager.receiver_bonus_db()
+	bonus += WorkshopManager.receiver_bonus_db()
 	return bonus
+
+## Tower transmitter limit: the RF amplifier bench raises it.
+func max_tx_w() -> float:
+	return WorkshopManager.max_tx_w()
 
 func tower_antenna() -> Dictionary:
 	var a: Dictionary = ANTENNAS[tower_config["antenna"]].duplicate()
+	a["gain_dbi"] = float(a["gain_dbi"]) + WorkshopManager.antenna_bonus_db(String(tower_config["antenna"]))
 	a["bearing_deg"] = tower_config["bearing_deg"]
 	return a
 
@@ -180,6 +186,6 @@ func load_save_data(d: Dictionary) -> void:
 			tower_config[k] = t[k]
 	if tower_config["antenna"] == "yagi" and not GameState.has_flag("yagi_mounted"):
 		tower_config["antenna"] = "omni"
-	tower_config["power_w"] = clampf(float(tower_config["power_w"]), 0.5, MAX_TX_W)
+	tower_config["power_w"] = clampf(float(tower_config["power_w"]), 0.5, max_tx_w())
 	links = d.get("links", {})
 	_last_tower_online = tower_online()

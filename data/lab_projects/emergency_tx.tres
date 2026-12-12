@@ -1,0 +1,124 @@
+[gd_resource type="Resource" script_class="LabProjectData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/lab_project_data.gd" id="1_f4gs1"]
+
+[resource]
+script = ExtResource("1_f4gs1")
+id = "emergency_tx"
+title = "Emergency transmitter stage"
+lab = "rf"
+level = 3
+brief = "Leila wants an emergency beacon at the hospital. The MOSFET power stage must draw 0.2 to 0.3 A when keyed, without cooking itself, and nothing at all when the key is up. Pick the source resistor RS."
+lesson = "A source resistor gives negative feedback: more drain current raises the source voltage, which lowers the gate-source voltage and holds the current back. The gate divider sets the target; RS sets how hard the stage pushes against it."
+netlist = [{
+"id": "V1",
+"label": "12 V",
+"n": ["vcc", "0"],
+"type": "V",
+"value": 12.0
+}, {
+"id": "SW1",
+"item": "switch_toggle",
+"label": "Key",
+"n": ["vcc", "k"],
+"on": true,
+"type": "SW"
+}, {
+"id": "RG1",
+"label": "RG1 15 kΩ",
+"n": ["k", "g"],
+"type": "R",
+"value": 15000.0
+}, {
+"id": "RG2",
+"label": "RG2 5.6 kΩ",
+"n": ["g", "0"],
+"type": "R",
+"value": 5600.0
+}, {
+"id": "L1",
+"item": "inductor_coil",
+"label": "Output choke",
+"n": ["vcc", "d"],
+"r": 0.5,
+"type": "L",
+"value": 0.0001
+}, {
+"id": "M1",
+"item": "mosfet",
+"k": 1.0,
+"label": "M1",
+"n": ["d", "g", "s"],
+"rating": 3.0,
+"type": "M",
+"vt": 2.0
+}, {
+"id": "RS",
+"item": "resistor_220",
+"label": "RS",
+"n": ["s", "0"],
+"rating": 1.0,
+"type": "R",
+"value": 0.47
+}]
+layout = {
+"grounds": [Vector2(5.5, 6.5)],
+"nodes": {
+"d": Vector2(7, 3),
+"g": Vector2(4.8, 4),
+"k": Vector2(3.8, 1),
+"s": Vector2(7, 5),
+"vcc": Vector2(1, 1)
+},
+"parts": {
+"L1": [Vector2(7, 0.4), Vector2(7, 3)],
+"M1": Vector2(6.4, 4),
+"RG1": [Vector2(4, 1), Vector2(4, 4)],
+"RG2": [Vector2(4, 4), Vector2(4, 6.5)],
+"RS": [Vector2(7, 5), Vector2(7, 6.5)],
+"SW1": [Vector2(2, 1), Vector2(3.5, 1)],
+"V1": [Vector2(1, 2), Vector2(1, 6.5)]
+},
+"wires": [[Vector2(1, 2), Vector2(1, 0.4), Vector2(7, 0.4)], [Vector2(1.5, 0.4), Vector2(1.5, 1), Vector2(2, 1)], [Vector2(3.5, 1), Vector2(4, 1)], [Vector2(4, 4), Vector2(5.4, 4)], [Vector2(1, 6.5), Vector2(7, 6.5)]]
+}
+choices = [{
+"field": "value",
+"id": "RS",
+"label": "Source resistor RS",
+"labels": ["0.47 Ω", "1 Ω", "2.2 Ω", "4.7 Ω", "10 Ω"],
+"options": [0.47, 1.0, 2.2, 4.7, 10.0],
+"start": 0
+}]
+tests = [{
+"checks": [{
+"id": "M1",
+"label": "Drain current",
+"max": 0.3,
+"min": 0.2,
+"what": "i"
+}],
+"label": "Key down"
+}, {
+"checks": [{
+"id": "M1",
+"label": "Drain current",
+"max": 0.001,
+"what": "i"
+}],
+"label": "Key up",
+"set": {
+"SW1": {
+"on": false
+}
+}
+}]
+needs = ["rf_generator", "rf_amp_bench"]
+parts = {
+"inductor_coil": 1,
+"mosfet": 1,
+"resistor_10k": 2,
+"switch_toggle": 1
+}
+reward_item = "tx_module"
+xp = 90
+skill = "communication"

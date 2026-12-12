@@ -1,0 +1,151 @@
+[gd_resource type="Resource" script_class="LabProjectData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/lab_project_data.gd" id="1_ilrvc"]
+
+[resource]
+script = ExtResource("1_ilrvc")
+id = "mains_supply"
+title = "Bench supply from a transformer"
+level = 3
+brief = "When the grid comes back you'll want a proper bench supply: transformer, bridge rectifier, smoothing capacitor C1 and a 9 V regulator. Choose C1 so the regulator never drops out between peaks, without a switch-on surge that would blow the diodes."
+lesson = "Between peaks the capacitor alone feeds the load, so the ripple is about I / (2 f C). The regulator needs its input to stay about 2 V above its output. A huge capacitor smooths best but draws a large surge through the diodes when it first charges."
+netlist = [{
+"id": "VAC",
+"label": "230 V AC",
+"n": ["ac", "0"],
+"sine": {
+"amp": 325.0,
+"freq": 50.0
+},
+"type": "V",
+"value": 0.0
+}, {
+"id": "T1",
+"item": "transformer",
+"label": "T1 230:11.5 V",
+"n": ["ac", "0", "s1x", "s2"],
+"ratio": 0.05,
+"type": "T"
+}, {
+"hide": true,
+"id": "RW",
+"label": "Winding",
+"n": ["s1x", "s1"],
+"type": "R",
+"value": 1.0
+}, {
+"id": "D1",
+"is": 1e-12,
+"item": "rectifier_diode",
+"label": "D1",
+"n": ["s1", "p"],
+"n_emit": 1.5,
+"type": "D"
+}, {
+"id": "D2",
+"is": 1e-12,
+"item": "rectifier_diode",
+"label": "D2",
+"n": ["s2", "p"],
+"n_emit": 1.5,
+"type": "D"
+}, {
+"id": "D3",
+"is": 1e-12,
+"item": "rectifier_diode",
+"label": "D3",
+"n": ["0", "s1"],
+"n_emit": 1.5,
+"type": "D"
+}, {
+"id": "D4",
+"is": 1e-12,
+"item": "rectifier_diode",
+"label": "D4",
+"n": ["0", "s2"],
+"n_emit": 1.5,
+"type": "D"
+}, {
+"id": "C1",
+"item": "capacitor_electrolytic",
+"label": "C1",
+"n": ["p", "0"],
+"type": "C",
+"value": 0.0001
+}, {
+"drop": 2.0,
+"id": "U1",
+"item": "voltage_regulator",
+"label": "U1 9 V",
+"n": ["p", "0", "out"],
+"rating": 1.5,
+"type": "REG",
+"vout": 9.0
+}, {
+"id": "RL",
+"label": "Load 100 mA",
+"n": ["out", "0"],
+"type": "R",
+"value": 90.0
+}]
+layout = {
+"grounds": [Vector2(9.5, 6.2), Vector2(1.5, 5)],
+"nodes": {
+"ac": Vector2(1.5, 2),
+"out": Vector2(12, 1),
+"p": Vector2(7.4, 1),
+"s1": Vector2(4.8, 3.5),
+"s2": Vector2(7.2, 3.5)
+},
+"parts": {
+"C1": [Vector2(8.5, 1.5), Vector2(8.5, 4.5)],
+"D1": [Vector2(4.8, 3.5), Vector2(6, 2.2)],
+"D2": [Vector2(7.2, 3.5), Vector2(6, 2.2)],
+"D3": [Vector2(6, 4.8), Vector2(4.8, 3.5)],
+"D4": [Vector2(6, 4.8), Vector2(7.2, 3.5)],
+"RL": [Vector2(12.5, 1.5), Vector2(12.5, 4.5)],
+"T1": Vector2(3, 3.5),
+"U1": Vector2(10.5, 1),
+"VAC": [Vector2(1, 2), Vector2(1, 5)]
+},
+"wires": [[Vector2(1, 2), Vector2(2, 2), Vector2(2, 2.5)], [Vector2(1, 5), Vector2(2, 5), Vector2(2, 4.5)], [Vector2(4, 2.5), Vector2(4.3, 2.5), Vector2(4.3, 3.5), Vector2(4.8, 3.5)], [Vector2(4, 4.5), Vector2(4.3, 4.5), Vector2(4.3, 5.6), Vector2(7.6, 5.6), Vector2(7.6, 3.5), Vector2(7.2, 3.5)], [Vector2(6, 2.2), Vector2(6, 1), Vector2(9.3, 1)], [Vector2(8.5, 1), Vector2(8.5, 1.5)], [Vector2(10.5, 2), Vector2(10.5, 6.2)], [Vector2(11.7, 1), Vector2(12.5, 1), Vector2(12.5, 1.5)], [Vector2(12.5, 4.5), Vector2(12.5, 6.2)], [Vector2(8.5, 4.5), Vector2(8.5, 6.2)], [Vector2(6, 4.8), Vector2(6, 6.2), Vector2(12.5, 6.2)]]
+}
+choices = [{
+"field": "value",
+"id": "C1",
+"label": "Smoothing capacitor C1",
+"labels": ["100 µF", "470 µF", "1000 µF", "2200 µF", "4700 µF"],
+"options": [0.0001, 0.00047, 0.001, 0.0022, 0.0047],
+"start": 0
+}]
+tests = [{
+"checks": [{
+"after": 0.06,
+"label": "Lowest output",
+"min": 8.8,
+"node": "out",
+"what": "vmin"
+}, {
+"after": 0.06,
+"label": "Output ripple",
+"max": 0.2,
+"node": "out",
+"what": "ripple"
+}, {
+"id": "D1",
+"label": "Diode surge",
+"max": 6.0,
+"what": "ipeak"
+}],
+"label": "Switch on, full load",
+"tran": [0.12, 0.0002]
+}]
+needs = ["oscilloscope"]
+parts = {
+"capacitor_electrolytic": 1,
+"rectifier_diode": 4,
+"transformer": 1,
+"voltage_regulator": 1
+}
+reward_item = "bench_psu"
+xp = 90

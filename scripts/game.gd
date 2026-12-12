@@ -20,6 +20,7 @@ var new_game := false
 var _was_outside := false
 var _passing_out := false
 var district: DistrictWorld
+var labs_world: LabsWorld
 var _travelling := false
 
 func _ready() -> void:
@@ -55,7 +56,7 @@ func _ready() -> void:
 	EventBus.power_changed.connect(func(): _update_audio())
 	GameState.in_game = true
 	ResourceManager.active = true
-	if Travel.in_district():
+	if Travel.in_district() or in_labs():
 		_apply_area()
 	world.refresh_markers()
 	_was_outside = player.is_outside()
@@ -146,6 +147,8 @@ func _update_audio(force := false) -> void:
 
 func _setup_prompts() -> void:
 	var it: Dictionary = world.interactables
+	it["labs_hatch"].prompt_provider = func() -> String:
+		return "Climb down to the lab annex" if WorkshopManager.labs_unlocked() else "Basement hatch (no power down there)"
 	it["tower"].prompt_provider = func() -> String:
 		if not NetworkManager.tower_repaired():
 			return "Repair junction box"
@@ -200,7 +203,27 @@ func _interact() -> void:
 			_tower()
 		"route_board", "district_exit":
 			ui.open_panel("travel")
+		"labs_hatch":
+			if WorkshopManager.labs_unlocked():
+				enter_labs()
+			else:
+				EventBus.toast.emit("The hatch leads to the old basement, but it's pitch dark and the wiring is dead. Get the workshop powered first.", "info")
+		"labs_exit":
+			exit_labs()
+		"contract_board", "contract_board_labs":
+			if ContractManager.board_unlocked():
+				ui.open_panel("contracts")
+			else:
+				EventBus.toast.emit("An empty corkboard. Once the workshop has power, survivors will pin jobs here.", "info")
 		_:
+			if t.id.begins_with("lab_room_"):
+				var rid := t.id.substr(9)
+				if WorkshopManager.has_lab(rid):
+					var ps := WorkshopManager.available_projects(rid)
+					ui.open_panel("labs", {"tab": "projects", "project": ps[0].id if not ps.is_empty() else ""})
+				else:
+					ui.open_panel("labs", {"tab": "rooms"})
+				return
 			if t.id.begins_with("npc_"):
 				NpcManager.talk(t.id.substr(4))
 			elif t.id.begins_with("dn_"):
@@ -269,6 +292,7 @@ func travel_to(id: String) -> void:
 	player.controls_enabled = true
 	_travelling = false
 	if id == Travel.HOME:
+		_auto_store()
 		EventBus.toast.emit("You walk home (%d min). %s." % [int(mins), GameState.clock_string()], "info")
 	else:
 		var d: DistrictData = Data.district(id)
@@ -298,13 +322,28 @@ func _apply_area() -> void:
 		district.queue_free()
 		district = null
 	var home := a == Travel.HOME
+	var labs := home and in_labs()
+	if not home:
+		GameState.world["in_labs"] = false
 	for n in ["Workshop", "Street"]:
-		world.get_node(n).visible = home
+		world.get_node(n).visible = home and not labs
 	for n in world.npcs.values():
-		n.visible = home
-	if home:
+		n.visible = home and not labs
+	if labs_world:
+		labs_world.visible = labs
+	if labs:
+		if labs_world == null:
+			labs_world = LabsWorld.new()
+			labs_world.setup(world)
+			add_child(labs_world)
+		if player.position.x < 500.0:
+			player.position = LabsWorld.ORIGIN + LabsWorld.SPAWN
+		world.rain.visible = false
+	elif home:
 		if player.position.z < -500.0:
 			player.position = ROUTE_SPAWN
+		if player.position.x > 500.0:
+			player.position = World.LAB_HATCH + Vector3(0, 0.05, -1.2)
 		world.rain.position = Vector3(0, 14, -25)
 		world.rain.visible = true
 	else:
@@ -405,6 +444,9 @@ func _return_to_workshop() -> void:
 	if Travel.in_district():
 		travel_to(Travel.HOME)
 		return
+	if in_labs():
+		exit_labs()
+		return
 	player.controls_enabled = false
 	await ui.fade_to(1.0, 0.4).finished
 	player.position = WORKSHOP_SPAWN
@@ -413,12 +455,55 @@ func _return_to_workshop() -> void:
 	await ui.fade_to(0.0, 0.4).finished
 	player.controls_enabled = true
 
+func in_labs() -> bool:
+	return bool(GameState.world.get("in_labs", false))
+
+## Climb down the hatch into the lab annex.
+func enter_labs() -> void:
+	if _travelling:
+		return
+	_travelling = true
+	player.controls_enabled = false
+	await ui.fade_to(1.0, 0.35).finished
+	GameState.world["in_labs"] = true
+	player.position = LabsWorld.ORIGIN + LabsWorld.SPAWN
+	_apply_area()
+	await ui.fade_to(0.0, 0.35).finished
+	player.controls_enabled = true
+	_travelling = false
+	if not GameState.has_flag("labs_visited"):
+		GameState.set_flag("labs_visited")
+		EventBus.toast.emit("The lab annex: four rooms waiting to be set up. Each room's bench opens its projects; the board by the ladder has paid work.", "mission")
+
+func exit_labs() -> void:
+	if _travelling:
+		return
+	_travelling = true
+	player.controls_enabled = false
+	await ui.fade_to(1.0, 0.35).finished
+	GameState.world["in_labs"] = false
+	player.position = World.LAB_HATCH + Vector3(0, 0.05, -1.2)
+	_apply_area()
+	_auto_store()
+	await ui.fade_to(0.0, 0.35).finished
+	player.controls_enabled = true
+	_travelling = false
+
+## Automated storage files loose materials away whenever you come home.
+func _auto_store() -> void:
+	if not WorkshopManager.has_equipment("auto_storage"):
+		return
+	var n := InventoryManager.store_all_materials()
+	if n > 0:
+		EventBus.toast.emit("Automated storage filed away %d materials." % n, "item")
+
 func _pass_out() -> void:
 	_passing_out = true
 	player.controls_enabled = false
 	await ui.fade_to(1.0, 1.2).finished
-	if Travel.in_district():
+	if Travel.in_district() or in_labs():
 		GameState.world["area"] = Travel.HOME
+		GameState.world["in_labs"] = false
 		_apply_area()
 	player.position = COT_SPAWN
 	camera.snap()

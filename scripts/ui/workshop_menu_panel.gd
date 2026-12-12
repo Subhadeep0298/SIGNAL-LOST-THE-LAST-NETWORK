@@ -29,6 +29,10 @@ func _ready() -> void:
 		["Electronics bench", "bench", {}], ["Communication lab", "radio", {}], ["Network console", "network", {"console": true}],
 		["Power station", "power", {}], ["Research station", "research", {}], ["Component storage", "storage", {}],
 	]
+	if WorkshopManager.labs_unlocked():
+		stations.append(["Lab annex", "labs", {}])
+	if ContractManager.board_unlocked():
+		stations.append(["Contract board", "contracts", {}])
 	for s in stations:
 		var b := UITheme.button(s[0], func():
 			close_panel()

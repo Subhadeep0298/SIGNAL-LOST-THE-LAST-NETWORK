@@ -39,6 +39,8 @@ func run() -> void:
 	await test_survivors()
 	print("== Districts and travel (v0.5)")
 	await test_districts()
+	print("== Labs, circuit projects and contracts (v0.6)")
+	await test_labs()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -963,6 +965,344 @@ func test_districts() -> void:
 	gs.health = 0.0
 	await create_timer(3.2).timeout
 	check(Travel.area() == "home" and game.district == null and game.player.position.z > -6.0, "passing out in a district wakes you at home")
+	sm.delete_slot("3")
+	sm.delete_slot("auto")
+	main.queue_free()
+	await get_tree().process_frame
+
+
+# ------------------------------------------------------------ Milestone 3
+
+func _give_cost(cost: Dictionary) -> void:
+	for k in cost.keys():
+		InventoryManager.add(String(k), int(cost[k]), false)
+
+func _pick_labels(p: LabProjectData, labels: Dictionary) -> Dictionary:
+	var picks := {}
+	for c in p.choices:
+		var want := String(labels.get(String(c["id"]), ""))
+		for i in (c["options"] as Array).size():
+			if LabRunner.option_label(c, i) == want:
+				picks[String(c["id"])] = i
+	return picks
+
+## Every option of a design is tried; exactly the listed ones may pass.
+func _calibrated(p: LabProjectData, passing: Array) -> bool:
+	if p.choices.size() == 1:
+		var c: Dictionary = p.choices[0]
+		for i in (c["options"] as Array).size():
+			var lab := LabRunner.option_label(c, i)
+			var r := LabRunner.evaluate(p, {String(c["id"]): i}, [])
+			if bool(r["pass"]) != passing.has(lab):
+				print("    ", p.id, " option ", lab, " pass=", r["pass"])
+				return false
+		return true
+	# Two choices (the relay driver): test the full grid.
+	var a: Dictionary = p.choices[0]
+	var b: Dictionary = p.choices[1]
+	for i in (a["options"] as Array).size():
+		for j in (b["options"] as Array).size():
+			var lab := LabRunner.option_label(a, i) + "+" + LabRunner.option_label(b, j)
+			var r := LabRunner.evaluate(p, {String(a["id"]): i, String(b["id"]): j}, [])
+			if bool(r["pass"]) != passing.has(lab):
+				print("    ", p.id, " option ", lab, " pass=", r["pass"])
+				return false
+	return true
+
+func test_labs() -> void:
+	var d = A["Data"]
+	var gs = A["GameState"]
+	var inv = A["InventoryManager"]
+	var rm = A["ResourceManager"]
+	var wm = A["WorkshopManager"]
+	var sm = A["SaveManager"]
+	var nm = A["NetworkManager"]
+	var cm = get_tree().root.get_node("ContractManager")
+	# ---- solver
+	var s := CircuitSolver.new([{"id": "V", "type": "V", "n": ["a", "0"], "value": 10.0}, {"id": "R1", "type": "R", "n": ["a", "b"], "value": 1000.0}, {"id": "R2", "type": "R", "n": ["b", "0"], "value": 1000.0}])
+	var r := s.op()
+	check(r["ok"] and absf(float(r["v"]["b"]) - 5.0) < 0.001, "solver: a divider gives half the voltage")
+	s = CircuitSolver.new([{"id": "V", "type": "V", "n": ["a", "0"], "value": 5.0}, {"id": "R", "type": "R", "n": ["a", "k"], "value": 1000.0}, {"id": "D", "type": "D", "n": ["k", "0"]}])
+	r = s.op()
+	check(r["ok"] and float(r["v"]["k"]) > 0.55 and float(r["v"]["k"]) < 0.8, "solver: a diode drops about 0.65 V (%.2f)" % float(r["v"]["k"]))
+	s = CircuitSolver.new([{"id": "V", "type": "V", "n": ["a", "0"], "value": 12.0}, {"id": "R", "type": "R", "n": ["a", "z"], "value": 470.0}, {"id": "Z", "type": "Z", "n": ["0", "z"], "vz": 5.1}])
+	r = s.op()
+	check(r["ok"] and absf(float(r["v"]["z"]) - 5.1) < 0.2, "solver: a zener holds its voltage (%.2f)" % float(r["v"]["z"]))
+	s = CircuitSolver.new([{"id": "V", "type": "V", "n": ["vcc", "0"], "value": 12.0}, {"id": "VI", "type": "V", "n": ["in", "0"], "value": 3.3},
+		{"id": "U", "type": "OA", "n": ["in", "out", "out"], "vcc": "vcc", "vee": "0"}, {"id": "RL", "type": "R", "n": ["out", "0"], "value": 10000.0}])
+	r = s.op()
+	check(r["ok"] and absf(float(r["v"].get("out", 0.0)) - 3.3) < 0.05, "solver: an op-amp follower converges and follows its input")
+	s = CircuitSolver.new([{"id": "V", "type": "V", "n": ["a", "0"], "value": 10.0}, {"id": "R", "type": "R", "n": ["a", "c"], "value": 1000.0}, {"id": "C", "type": "C", "n": ["c", "0"], "value": 0.001}])
+	r = s.transient(1.0, 0.005)
+	var vc: PackedFloat64Array = r["v"]["c"]
+	var at_tau := float(vc[vc.size() - 1]) if vc.size() > 0 else 0.0
+	check(r["ok"] and absf(at_tau - 6.32) < 0.25, "solver: an RC circuit reaches 63%% after one time constant (%.2f V)" % at_tau)
+	check(not CircuitTopology.validate([{"id": "R", "type": "R", "n": ["a", "b"], "value": 10.0}])["ok"], "topology: a circuit with no source or ground is rejected before simulating")
+	# ---- data
+	check(d.lab_projects.size() == 10 and d.contracts.size() == 13, "10 lab projects and 13 contract templates load")
+	var data_ok := true
+	for id in d.lab_projects.keys():
+		var p: LabProjectData = d.lab_projects[id]
+		var ids := {}
+		var nodes := {"0": true}
+		for e in p.netlist:
+			ids[String(e["id"])] = true
+			for n in e.get("n", []):
+				nodes[String(n)] = true
+			if String(e.get("item", "")) != "" and d.item(String(e["item"])) == null: data_ok = false
+		for pid in p.layout.get("parts", {}).keys():
+			if not ids.has(pid): data_ok = false
+		for n in p.layout.get("nodes", {}).keys():
+			if not nodes.has(n): data_ok = false
+		for it in p.parts.keys():
+			if d.item(String(it)) == null: data_ok = false
+		if p.reward_item != "" and d.item(p.reward_item) == null: data_ok = false
+		if Labs.room(p.lab).is_empty() or p.tests.is_empty() or p.brief == "" or p.lesson == "": data_ok = false
+		for e in p.needs:
+			if Labs.equipment(String(e)).is_empty(): data_ok = false
+		if not data_ok:
+			print("    bad project ", id)
+			break
+	check(data_ok, "every project's parts, nodes, items and instruments exist")
+	var c_ok := true
+	for id in d.contracts.keys():
+		var t: ContractData = d.contracts[id]
+		if t.title == "" or t.description == "" or t.levels.is_empty() or d.character(t.client) == null: c_ok = false
+		for lv in t.levels:
+			if (lv.get("objectives", []) as Array).is_empty() or (lv.get("rewards", {}) as Dictionary).is_empty(): c_ok = false
+			for it in lv.get("rewards", {}).get("items", {}).keys():
+				if d.item(String(it)) == null: c_ok = false
+			for o in lv.get("objectives", []):
+				if not String(o["type"]) in ["lab", "deliver", "build", "visit", "research", "link", "equip"]: c_ok = false
+				if String(o["type"]) == "lab" and d.lab_projects.get(String(o["project"])) == null: c_ok = false
+				if String(o["type"]) == "deliver" and d.item(String(o["item"])) == null: c_ok = false
+				if String(o["type"]) == "equip" and Labs.equipment(String(o["equipment"])).is_empty(): c_ok = false
+		if not c_ok:
+			print("    bad contract ", id)
+			break
+	check(c_ok, "every contract has a client, objectives of a known kind and real rewards")
+	# ---- calibration: only sensible designs pass
+	var lp: Dictionary = d.lab_projects
+	check(_calibrated(lp["reg_supply"], ["100 Ω", "150 Ω", "220 Ω"]), "regulated supply: 100 to 220 Ω pass; smaller burns, larger collapses")
+	check(_calibrated(lp["rc_timer"], ["33 kΩ"]), "delay timer: only 33 kΩ lands between 0.8 and 1.5 s")
+	check(_calibrated(lp["mains_supply"], ["470 µF", "1000 µF"]), "mains supply: too little capacitance drops out, too much overloads the diodes")
+	check(_calibrated(lp["charger"], ["8.2 Ω", "10 Ω"]), "charger: 8.2 or 10 Ω; 4.7 Ω cooks the resistor")
+	check(_calibrated(lp["solar_controller"], ["8.2 V"]), "solar controller: only the 8.2 V zener cuts off at the right battery voltage")
+	check(_calibrated(lp["rf_amp_bias"], ["100 Ω"]), "RF amplifier: only 100 Ω biases it correctly")
+	check(_calibrated(lp["emergency_tx"], ["2.2 Ω"]), "emergency transmitter: 2.2 Ω; lower values burn the MOSFET")
+	check(_calibrated(lp["repeater_relay"], ["1 kΩ+1N4007 flyback diode"]), "repeater relay: needs enough base current and the flyback diode")
+	for rid in ["amp_repair", "receiver_repair"]:
+		var p: LabProjectData = lp[rid]
+		var healthy: bool = LabRunner.evaluate(p, {}, [])["pass"]
+		var all_fail := true
+		var readings := {}
+		for f in p.faults:
+			if LabRunner.evaluate(p, {}, [f])["pass"]:
+				all_fail = false
+			readings[str(LabRunner.measure(p, {}, [f])["v"])] = true
+		check(healthy and all_fail and readings.size() == p.faults.size(), "%s: healthy board passes, every fault fails with its own readings" % rid)
+	# ---- rooms and instruments
+	sm.reset_all_for_new_game("Engineer")
+	rm.main_breaker = true
+	rm.battery_wh = rm.battery_capacity()
+	check(cm.board_unlocked() == false and not wm.labs_unlocked(), "labs and contracts are locked in a new game")
+	_give_cost(Labs.room("electronics")["cost"])
+	check(wm.lab_blocker("electronics") != "" and not wm.build_lab("electronics"), "a room can't be built before the workshop has power")
+	gs.set_flag("workshop_powered")
+	check(wm.labs_unlocked() and cm.board_unlocked(), "power opens the annex and the contract board")
+	check(wm.build_lab("electronics") and wm.has_lab("electronics") and inv.total_count("copper_wire") == 0, "building a room uses its materials")
+	check(wm.lab_blocker("rf") != "", "the RF lab waits for radio research")
+	check(wm.equipment_blocker("oscilloscope") != "", "instruments need their parts")
+	rm.set_circuit("labs", false)
+	var load0: float = rm.load_watts()
+	rm.set_circuit("labs", true)
+	check(rm.load_watts() >= load0 + 19.9 and wm.labs_powered(), "the labs circuit draws power")
+	var cap0: float = rm.battery_capacity()
+	var sol0: float = rm.solar_watts() if rm.has_method("solar_watts") else 0.0
+	gs.set_flag("workshop_powered")
+	_give_cost(Labs.room("battery")["cost"])
+	wm.build_lab("battery")
+	for e in ["battery_tester", "pack_assembly", "solar_array", "energy_monitor", "charging_station"]:
+		_give_cost(Labs.equipment(e)["cost"])
+		wm.install_equipment(e)
+	check(absf(rm.battery_capacity() - cap0 * 1.1) < 0.5, "battery tester adds 10%% capacity")
+	if rm.has_method("solar_watts") and sol0 > 0.0:
+		check(absf(rm.solar_watts() - sol0 * 1.4) < 0.5, "the extra solar array adds 40%% solar power")
+	_give_cost({"li_ion_cell": 4, "copper_wire": 1})
+	check(wm.assemble_pack() == "" and wm.install_pack() == "" and wm.packs == 1, "a Li-ion pack is built and installed")
+	check(absf(rm.battery_capacity() - cap0 * 1.25 * 1.1) < 0.5, "each pack adds 25%% battery capacity")
+	inv.add("battery_9v_flat", 1, false)
+	rm.battery_wh = rm.battery_capacity()
+	var wh0: float = rm.battery_wh
+	check(wm.charge_flat_battery() == "" and inv.total_count("battery_9v") >= 1 and rm.battery_wh <= wh0 - 19.9, "the charging station recharges a flat 9 V battery from the bank")
+	# Energy monitor sheds lights and labs on a low battery and restores them.
+	rm.set_circuit("lights", true)
+	rm.battery_wh = rm.battery_capacity() * 0.08
+	wm.energy_monitor_tick()
+	check(wm.shed and not rm.circuit_on("lights") and not rm.circuit_on("labs"), "energy monitor switches off lights and labs below 12%")
+	rm.battery_wh = rm.battery_capacity() * 0.5
+	wm.energy_monitor_tick()
+	check(not wm.shed and rm.circuit_on("lights") and rm.circuit_on("labs"), "and back on once the battery recovers")
+	# RF instruments change the radio numbers.
+	A["ResearchManager"].researched.append("radio_receivers")
+	_give_cost(Labs.room("rf")["cost"])
+	check(wm.build_lab("rf"), "the RF lab can be built after radio research")
+	var nf0: float = nm.comm_skill_bonus()
+	var g0 := float(nm.tower_antenna()["gain_dbi"])
+	check(nm.max_tx_w() == 10.0, "the tower transmitter is limited to 10 W at first")
+	for e in ["rx_test", "network_analyzer", "rf_amp_bench", "rf_generator"]:
+		_give_cost(Labs.equipment(e)["cost"])
+		wm.install_equipment(e)
+	check(absf(nm.comm_skill_bonus() - nf0 - 1.0) < 0.01, "receiver test station improves reception by 1 dB")
+	check(nm.max_tx_w() == 20.0, "RF amplifier assembly allows 20 W")
+	if String(nm.tower_config["antenna"]) != "telescopic":
+		check(absf(float(nm.tower_antenna()["gain_dbi"]) - g0 - 1.0) < 0.01, "network analyzer tunes the tower antenna (+1 dB)")
+	else:
+		check(absf(float(nm.tower_antenna()["gain_dbi"]) - g0) < 0.01, "the analyzer doesn't help the telescopic whip")
+	# ---- projects
+	var reg: LabProjectData = lp["reg_supply"]
+	rm.battery_wh = rm.battery_capacity()
+	rm.set_circuit("labs", true)
+	check(wm.project_blocker(reg) == "", "the regulated supply project is ready")
+	inv.add("resistor_220", 2, false)
+	var n220: int = inv.total_count("resistor_220")
+	var res: Dictionary = wm.test_design(reg, _pick_labels(reg, {"R1": "47 Ω"}))
+	check(not res["pass"] and res["burnt"].has("R1") and inv.total_count("resistor_220") == n220 - 1, "a bad design burns R1 and you lose the resistor")
+	_give_cost(Labs.equipment("prog_psu")["cost"])
+	wm.install_equipment("prog_psu")
+	n220 = inv.total_count("resistor_220")
+	res = wm.test_design(reg, _pick_labels(reg, {"R1": "47 Ω"}))
+	check(not res["pass"] and inv.total_count("resistor_220") == n220, "with the programmable supply nothing is lost")
+	# A contract that wants this project, taken before finishing it.
+	cm.refresh_offers(true)
+	var all_valid := true
+	for o in cm.offers:
+		if not cm.level_valid(cm.template(String(o["id"])), int(o["level"])):
+			all_valid = false
+	check(all_valid and cm.offers.size() <= cm.MAX_OFFERS, "every offered contract can actually be completed (%d offers)" % cm.offers.size())
+	cm.offers = [{"id": "regulated_supply", "level": 0}]
+	check(cm.accept("regulated_supply") and cm.is_active("regulated_supply"), "a contract can be accepted")
+	var c: Dictionary = cm.get_active("regulated_supply")
+	check(not cm.ready_to_turn_in(c), "it isn't done yet")
+	_give_cost(Labs.equipment("pcb_assembly")["cost"])
+	wm.install_equipment("pcb_assembly")
+	_give_cost(reg.parts)
+	var xp0 := int(gs.skills["engineering"])
+	res = wm.test_design(reg, _pick_labels(reg, {"R1": "150 Ω"}))
+	check(res["pass"] and wm.project_done("reg_supply") == 1 and gs.has_flag("lab_done_reg_supply"), "the right resistor passes every test")
+	check(int(gs.skills["engineering"]) > xp0 and inv.total_count("psu_module") == 1, "finishing gives XP, and the PCB station keeps the module")
+	c = cm.get_active("regulated_supply")
+	check(cm.objective_done(c, 0) and cm.ready_to_turn_in(c), "the contract objective ticks off")
+	check(cm.challenge_status(c) == "failed", "the no-overheating bonus is lost after a burnt part")
+	var zen0: int = inv.total_count("zener_diode")
+	var got: Dictionary = cm.turn_in("regulated_supply")
+	check(not got.is_empty() and not got["bonus"] and inv.total_count("zener_diode") > zen0 and not cm.is_active("regulated_supply"), "handing in pays the reward")
+	# Repair job: a wrong part doesn't fix it, the right one does.
+	var amp: LabProjectData = lp["amp_repair"]
+	var fault: Dictionary = wm.current_faults(amp)[0]
+	var wrong := "RC" if String(fault["id"]) != "RC" else "R2"
+	for it in ["resistor_10k", "resistor_220", "transistor_npn"]:
+		inv.add(it, 3, false)
+	var rep: Dictionary = wm.replace_part(amp, wrong)
+	check(rep["ok"] and not rep["fixed"] and (wm.project_state("amp_repair")["swapped"] as Array).has(wrong), "replacing a healthy part doesn't fix the amplifier")
+	rep = wm.replace_part(amp, String(fault["id"]))
+	check(rep["ok"] and rep["fixed"] and inv.total_count("audio_amp_board") == 1, "replacing the faulty part fixes it and you keep the board")
+	check(int(wm.project_state("amp_repair")["fault"]) == -1, "a new fault is drawn for the next job")
+	# Assembly line makes more modules.
+	_give_cost(Labs.room("manufacturing")["cost"])
+	gs.chapter = 2
+	check(wm.build_lab("manufacturing"), "the manufacturing room opens in Chapter 2")
+	for e in ["assembly_line", "sorting_bins", "pcb_production", "auto_storage", "mfg_contracts"]:
+		_give_cost(Labs.equipment(e)["cost"])
+		wm.install_equipment(e)
+	_give_cost(reg.parts)
+	check(wm.make_another(reg) == "" and inv.total_count("psu_module") == 2, "the assembly line builds another supply")
+	inv.add("circuit_board_scrap", 2, false)
+	check(wm.sort_scrap().size() == 3, "sorting two scrap boards yields three parts")
+	_give_cost({"copper_wire": 2, "circuit_board_scrap": 1})
+	check(wm.etch_pcb() == "" and inv.total_count("pcb_blank") >= 1, "PCB production etches a blank board")
+	cm.refresh_offers(true)
+	check(cm.max_level() >= 0 and cm.offers.size() > 0, "offers keep coming (%d)" % cm.offers.size())
+	# Max three at once.
+	cm.active = []
+	cm.offers = [{"id": "repair_radio", "level": 0}, {"id": "battery_charger", "level": 0}, {"id": "regulated_supply", "level": 0}, {"id": "electrical_fault", "level": 0}]
+	for o in cm.offers.duplicate():
+		cm.accept(String(o["id"]))
+	check(cm.active.size() == cm.MAX_ACTIVE, "no more than three contracts at once")
+	cm.abandon(String(cm.active[0]["id"]))
+	check(cm.active.size() == cm.MAX_ACTIVE - 1, "a contract can be dropped")
+	# ---- saves
+	check(sm.save_game("3"), "save with labs and contracts")
+	var keep_eq: Array = wm.equipment.duplicate()
+	var keep_active: int = cm.active.size()
+	sm.reset_all_for_new_game("Other")
+	check(wm.labs.is_empty() and cm.active.is_empty(), "a new game clears labs and contracts")
+	check(sm.load_game("3") and wm.equipment == keep_eq and wm.packs == 1 and cm.active.size() == keep_active and wm.project_done("reg_supply") == 1, "labs, instruments, packs, projects and contracts survive a save and load")
+	var doc = JSON.parse_string(FileAccess.get_file_as_string(sm.slot_path("3")))
+	var pl = JSON.parse_string(String(doc["payload"]))
+	pl.erase("contracts")
+	for k in ["labs", "equipment", "projects", "packs", "shed", "shed_prev"]:
+		pl["workshop"].erase(k)
+	doc["payload"] = JSON.stringify(pl)
+	doc["checksum"] = String(doc["payload"]).sha256_text()
+	var w := FileAccess.open(sm.slot_path("3"), FileAccess.WRITE)
+	w.store_string(JSON.stringify(doc))
+	w.close()
+	check(sm.load_game("3") and wm.labs.is_empty() and cm.active.is_empty() and wm.packs == 0 and wm.has_method("labs_unlocked"), "a save from before the labs still loads, with empty labs")
+	sm.delete_slot("3")
+	# ---- in the world: hatch, annex, screens
+	var main = load("res://scripts/main.gd").new()
+	get_tree().root.add_child(main)
+	await get_tree().process_frame
+	main.start_new("3", "Tester")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var game = main.current
+	for ch in game.ui.root.get_children():
+		if ch is ChapterCard:
+			ch._finish()
+	await create_timer(0.8).timeout
+	await step_dialogues()
+	await close_ui(game)
+	check(game.world.interactables.has("labs_hatch") and game.world.interactables.has("contract_board"), "the workshop has a lab hatch and a contract board")
+	await interact(game, "labs_hatch")
+	check(not game.in_labs() and game.labs_world == null, "the hatch stays shut without power")
+	gs.set_flag("workshop_powered")
+	await step_dialogues()
+	await close_ui(game)
+	await interact(game, "contract_board")
+	check(game.ui.current_panel != null and game.ui.current_panel.get_meta("panel_name", "") == "contracts", "the contract board opens the contract screen")
+	await close_ui(game)
+	await interact(game, "labs_hatch")
+	await create_timer(1.0).timeout
+	check(game.in_labs() and game.labs_world != null and game.player.global_position.x > 900.0 and not game.world.get_node("Workshop").visible, "the hatch leads down into the lab annex")
+	check(not game.player.is_outside(), "the annex counts as indoors")
+	check(game.world.interactables.has("lab_room_electronics") and game.world.interactables.has("labs_exit"), "the annex has its rooms and the ladder")
+	_give_cost(Labs.room("electronics")["cost"])
+	await interact(game, "lab_room_electronics")
+	var lpanel = game.ui.current_panel
+	check(lpanel != null and lpanel.get_meta("panel_name", "") == "labs" and lpanel.tab == "rooms", "an empty room opens the build screen")
+	wm.build_lab("electronics")
+	await get_tree().process_frame
+	await close_ui(game)
+	check(game.world.interactables.has("lab_room_electronics") and is_instance_valid(game.world.interactables["lab_room_electronics"]), "the room's bench appears once it's built")
+	await interact(game, "lab_room_electronics")
+	lpanel = game.ui.current_panel
+	check(lpanel != null and lpanel.tab == "projects" and lpanel.view != null and lpanel.view.project != null, "the bench opens its projects with a live schematic")
+	rm.main_breaker = true
+	rm.battery_wh = rm.battery_capacity()
+	rm.set_circuit("labs", true)
+	lpanel._on_probe("out")
+	check(lpanel.view.readings.has("out"), "tapping a node shows its voltage")
+	await close_ui(game)
+	check(sm.save_game("3"), "save in the annex")
+	sm.load_game("3")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(game.in_labs() and game.labs_world != null and game.labs_world.visible and game.player.global_position.x > 900.0, "loading in the annex puts you back down there")
+	await interact(game, "labs_exit")
+	await create_timer(1.0).timeout
+	check(not game.in_labs() and game.world.get_node("Workshop").visible and game.player.global_position.distance_to(World.LAB_HATCH) < 2.0, "the ladder brings you back up by the hatch")
 	sm.delete_slot("3")
 	sm.delete_slot("auto")
 	main.queue_free()

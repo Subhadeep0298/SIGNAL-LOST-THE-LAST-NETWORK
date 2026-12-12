@@ -23,6 +23,8 @@ const PANELS := {
 	"save_slots": "res://scripts/ui/save_slots_panel.gd",
 	"pause": "res://scripts/ui/pause_panel.gd",
 	"workshop_menu": "res://scripts/ui/workshop_menu_panel.gd",
+	"labs": "res://scripts/ui/lab_panel.gd",
+	"contracts": "res://scripts/ui/contract_panel.gd",
 }
 
 var root: Control

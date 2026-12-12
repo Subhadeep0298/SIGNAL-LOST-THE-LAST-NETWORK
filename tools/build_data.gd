@@ -20,6 +20,9 @@ func _init() -> void:
 	_districts()
 	_district_people()
 	_district_missions()
+	_lab_items()
+	_lab_projects()
+	_contracts()
 	print("Data generated.")
 	quit()
 
@@ -1141,3 +1144,397 @@ func _district_missions() -> void:
 		O("log", "Read the telescope observation log (Kestrel University)", "flag", "read_dn_university_telescope", ["dn_university_telescope"]),
 		O("tell", "Tell Noor what it says", "flag", "noor_told_log", ["npc_noor"]),
 	], {"xp": {"exploration": 40, "communication": 20}})
+
+# ---------------------------------------------------------------- 0.6 labs
+
+func _lab_items() -> void:
+	_item("zener_diode", "Zener Diode 5.1 V", C.PASSIVE, R.COMMON, "diode", Color(0.95, 0.75, 0.35), "Conducts backwards at a fixed voltage. The heart of a simple regulator.", {"Vz": "5.1 V", "Power": "0.5 W"})
+	_item("rectifier_diode", "Rectifier Diode 1N4007", C.PASSIVE, R.COMMON, "diode", Color(0.35, 0.35, 0.4), "Rugged silicon diode for power circuits: blocks reverse current, clamps coil spikes.", {"If": "1 A", "Vr": "1000 V"})
+	_item("capacitor_electrolytic", "Electrolytic Capacitor", C.PASSIVE, R.COMMON, "capacitor", Color(0.25, 0.4, 0.8), "Big capacitance in a small can. Smooths supplies and sets slow timings. Polarized.", {"Range": "100 µF to 4700 µF"})
+	_item("li_ion_cell", "Li-ion Cell 18650", C.OTHER_COMPONENT, R.UNCOMMON, "battery", Color(0.3, 0.75, 0.55), "One cell from a laptop battery. Four make a pack.", {"Voltage": "3.7 V", "Capacity": "2.5 Ah"})
+	_item("battery_9v_flat", "Flat 9 V Battery", C.OTHER_COMPONENT, R.COMMON, "battery", Color(0.45, 0.5, 0.45), "Rechargeable, but empty. A charging station can bring it back.", {"Voltage": "under 6 V"})
+	var mod := Color(0.4, 0.85, 0.7)
+	_item("psu_module", "5 V Supply Module", C.OTHER_COMPONENT, R.RARE, "device", mod, "Zener-regulated 5 V supply on a small board. Wanted by every radio operator.", {"Output": "5 V"})
+	_item("audio_amp_board", "Repaired Audio Amplifier", C.OTHER_COMPONENT, R.RARE, "device", mod, "One-transistor amplifier, biased and working again.")
+	_item("bench_psu", "Bench Power Supply", C.OTHER_COMPONENT, R.EPIC, "device", mod, "Mains transformer, bridge rectifier, smoothing and a 9 V regulator.", {"Output": "9 V / 100 mA"})
+	_item("timer_module", "Delay Timer Module", C.OTHER_COMPONENT, R.RARE, "device", mod, "RC delay that switches a lamp or relay about a second after power-up.")
+	_item("charger_module", "Battery Charger Module", C.OTHER_COMPONENT, R.RARE, "device", mod, "Solar-to-battery charger with a blocking diode.", {"Current": "0.3–0.6 A"})
+	_item("solar_controller_module", "Solar Charge Controller", C.OTHER_COMPONENT, R.RARE, "device", mod, "Disconnects the load before the battery is ruined.", {"Cut-off": "about 11.5 V"})
+	_item("rf_amp_module", "RF Amplifier Stage", C.OTHER_COMPONENT, R.RARE, "device", mod, "Biased class-A RF stage with an emitter resistor for stability.")
+	_item("receiver_board", "Repaired Receiver Board", C.OTHER_COMPONENT, R.RARE, "device", mod, "Regulated receiver front end and audio buffer, back in working order.")
+	_item("tx_module", "Emergency Transmitter Stage", C.OTHER_COMPONENT, R.EPIC, "device", mod, "Keyed MOSFET power stage for emergency beacons.", {"Drain": "0.2–0.3 A"})
+	_item("repeater_board", "Repeater Control Board", C.OTHER_COMPONENT, R.EPIC, "device", mod, "Carrier-detect relay driver with a flyback diode. Turns a receiver and transmitter into a repeater.")
+
+## Layout helpers for the schematic view.
+func P(x: float, y: float) -> Vector2:
+	return Vector2(x, y)
+
+func _proj(d: Dictionary) -> void:
+	var p := LabProjectData.new()
+	p.id = d["id"]
+	p.title = d["title"]
+	p.lab = d["lab"]
+	p.kind = d.get("kind", "design")
+	p.level = d.get("level", 1)
+	p.brief = d["brief"]
+	p.lesson = d.get("lesson", "")
+	p.netlist = d["net"]
+	p.layout = d["layout"]
+	p.choices = d.get("choices", [])
+	p.tests = d["tests"]
+	p.faults = d.get("faults", [])
+	p.needs = d.get("needs", [])
+	p.unlock_if = d.get("unlock", {})
+	p.parts = d.get("parts", {})
+	p.reward_item = d.get("reward", "")
+	p.xp = d.get("xp", 40)
+	p.skill = d.get("skill", "engineering")
+	_save(p, "lab_projects", p.id)
+
+func _ohms(vals: Array) -> Array:
+	var out: Array = []
+	for v in vals:
+		var f := float(v)
+		if f >= 1000.0:
+			out.append(("%.1f kΩ" % (f / 1000.0)).replace(".0 k", " k"))
+		else:
+			var txt := "%d Ω" % int(f)
+			if f < 10.0:
+				txt = ("%.2f" % f).rstrip("0").rstrip(".") + " Ω"
+			out.append(txt)
+	return out
+
+func _lab_projects() -> void:
+	# ---- Electronics lab
+	_proj({"id": "reg_supply", "title": "Regulated 5 V supply", "lab": "electronics", "level": 1,
+		"brief": "Ravi's radios want a steady 5 V from a 12 V battery that sags as it drains. A zener diode holds the voltage; you choose the series resistor R1. Too small and parts cook, too large and the voltage collapses under load.",
+		"lesson": "R1 has to carry the load current plus enough zener current to keep it in breakdown, even with a tired battery. The zener soaks up whatever the load doesn't use, so with the radio switched off it takes the full current: that sets the upper limit on R1's current.",
+		"net": [
+			{"id": "V1", "type": "V", "n": ["bat", "0"], "value": 12.0, "r": 0.05, "label": "12 V battery"},
+			{"id": "R1", "type": "R", "n": ["bat", "out"], "value": 47.0, "label": "R1", "rating": 0.5, "item": "resistor_220"},
+			{"id": "Z1", "type": "Z", "n": ["0", "out"], "vz": 5.1, "label": "Z1 5.1 V", "rating": 0.5, "item": "zener_diode"},
+			{"id": "RL", "type": "R", "n": ["out", "0"], "value": 220.0, "label": "Radio 220 Ω"},
+		],
+		"choices": [{"id": "R1", "label": "Series resistor R1", "field": "value", "options": [47.0, 68.0, 100.0, 150.0, 220.0, 470.0], "labels": _ohms([47, 68, 100, 150, 220, 470]), "start": 0}],
+		"tests": [
+			{"label": "Radio on, battery full", "checks": [{"what": "v", "node": "out", "min": 4.9, "max": 5.3, "label": "Output"}]},
+			{"label": "Battery low (10.5 V)", "set": {"V1": {"value": 10.5}}, "checks": [{"what": "v", "node": "out", "min": 4.8, "max": 5.3, "label": "Output"}]},
+			{"label": "Radio switched off", "set": {"RL": {"value": 1e6}}, "checks": [{"what": "v", "node": "out", "max": 5.4, "label": "Output"}]},
+		],
+		"layout": {"parts": {"V1": [P(1, 2), P(1, 5)], "R1": [P(2.5, 1), P(5, 1)], "Z1": [P(7, 5), P(7, 2)], "RL": [P(9, 2), P(9, 5)]},
+			"wires": [[P(1, 2), P(1, 1), P(2.5, 1)], [P(5, 1), P(9, 1), P(9, 2)], [P(7, 1), P(7, 2)], [P(1, 5), P(1, 6), P(9, 6), P(9, 5)], [P(7, 5), P(7, 6)]],
+			"nodes": {"bat": P(1.6, 1), "out": P(8, 1)}, "grounds": [P(5, 6)]},
+		"parts": {"zener_diode": 1, "resistor_220": 1}, "reward": "psu_module", "xp": 40})
+	_proj({"id": "amp_repair", "title": "Repair a damaged amplifier", "lab": "electronics", "kind": "repair", "level": 1,
+		"brief": "A public-address amplifier from the railyard has gone silent. One part in its transistor stage has failed. Measure the voltages, work out which part it is, and replace it.",
+		"lesson": "A healthy stage sits with the collector near half the supply and the emitter just under a volt. A dead bias resistor turns the transistor fully off or fully on; a shorted emitter resistor removes the feedback that keeps the current in check.",
+		"net": [
+			{"id": "V1", "type": "V", "n": ["vcc", "0"], "value": 9.0, "label": "9 V supply"},
+			{"id": "R1", "type": "R", "n": ["vcc", "b"], "value": 47000.0, "label": "R1 47 kΩ", "item": "resistor_10k"},
+			{"id": "R2", "type": "R", "n": ["b", "0"], "value": 10000.0, "label": "R2 10 kΩ", "item": "resistor_10k"},
+			{"id": "RC", "type": "R", "n": ["vcc", "c"], "value": 2200.0, "label": "RC 2.2 kΩ", "item": "resistor_10k"},
+			{"id": "RE", "type": "R", "n": ["e", "0"], "value": 470.0, "label": "RE 470 Ω", "item": "resistor_220"},
+			{"id": "Q1", "type": "Q", "n": ["c", "b", "e"], "beta": 150.0, "label": "Q1", "item": "transistor_npn"},
+		],
+		"faults": [{"id": "R1", "kind": "open", "pin": 0}, {"id": "R2", "kind": "open", "pin": 0}, {"id": "RC", "kind": "open", "pin": 1},
+			{"id": "RE", "kind": "short"}, {"id": "Q1", "kind": "open", "pin": 1}],
+		"tests": [{"label": "Bias check", "checks": [{"what": "v", "node": "c", "min": 3.5, "max": 6.5, "label": "Collector"}, {"what": "v", "node": "e", "min": 0.5, "max": 1.2, "label": "Emitter"}]}],
+		"layout": {"parts": {"V1": [P(1, 1.5), P(1, 6.5)], "R1": [P(3, 1), P(3, 4)], "R2": [P(3, 4), P(3, 7)], "Q1": P(5.4, 4), "RC": [P(6, 1), P(6, 3)], "RE": [P(6, 5), P(6, 7)]},
+			"wires": [[P(1, 1.5), P(1, 1), P(6, 1)], [P(3, 4), P(4.4, 4)], [P(1, 6.5), P(1, 7), P(6, 7)]],
+			"nodes": {"vcc": P(2, 1), "b": P(3.7, 4), "c": P(6, 3), "e": P(6, 5)}, "grounds": [P(4.5, 7)]},
+		"parts": {"circuit_board_scrap": 1}, "reward": "audio_amp_board", "xp": 45})
+	_proj({"id": "rc_timer", "title": "Delay timer", "lab": "electronics", "level": 2, "needs": ["oscilloscope"],
+		"brief": "Asha wants the stairwell lamp to come on about a second after the door switch closes, so it doesn't flicker on every bump. A capacitor charges through R1 until the MOSFET switches on. Pick R1 so the lamp lights between 0.8 and 1.5 seconds.",
+		"lesson": "The capacitor charges along an exponential curve with time constant R × C. The MOSFET starts to conduct once its gate passes its threshold, here about a third of the supply, so the delay is roughly 0.4 × R × C. The oscilloscope shows the curve.",
+		"net": [
+			{"id": "V1", "type": "V", "n": ["vcc", "0"], "value": 9.0, "label": "9 V"},
+			{"id": "R1", "type": "R", "n": ["vcc", "g"], "value": 4700.0, "label": "R1", "item": "resistor_10k"},
+			{"id": "C1", "type": "C", "n": ["g", "0"], "value": 100e-6, "label": "C1 100 µF", "item": "capacitor_electrolytic"},
+			{"id": "RG", "type": "R", "n": ["g", "0"], "value": 1e6, "label": "1 MΩ bleed"},
+			{"id": "M1", "type": "M", "n": ["d", "g", "0"], "vt": 2.0, "k": 0.5, "label": "M1", "item": "mosfet", "rating": 1.0},
+			{"id": "RL", "type": "R", "n": ["vcc", "d"], "value": 100.0, "label": "Lamp"},
+		],
+		"choices": [{"id": "R1", "label": "Charging resistor R1", "field": "value", "options": [4700.0, 10000.0, 22000.0, 33000.0, 47000.0, 100000.0], "labels": _ohms([4700, 10000, 22000, 33000, 47000, 100000]), "start": 0}],
+		"tests": [{"label": "Door switch closes", "tran": [3.0, 0.005], "checks": [{"what": "tcross", "node": "d", "below": true, "threshold": 1.0, "min": 0.8, "max": 1.5, "label": "Lamp on after"}, {"what": "v", "node": "d", "max": 1.0, "label": "Lamp side at 3 s"}]}],
+		"layout": {"parts": {"V1": [P(1, 2), P(1, 6)], "R1": [P(3, 1), P(3, 3.5)], "C1": [P(3, 3.5), P(3, 6.5)], "RG": [P(4.5, 3.5), P(4.5, 6.5)], "M1": P(7, 3.5), "RL": [P(7.6, 1), P(7.6, 2.5)]},
+			"wires": [[P(1, 2), P(1, 1), P(7.6, 1)], [P(3, 3.5), P(6, 3.5)], [P(7.6, 4.5), P(7.6, 6.5)], [P(1, 6), P(1, 6.5), P(7.6, 6.5)]],
+			"nodes": {"vcc": P(2, 1), "g": P(5.3, 3.5), "d": P(7.6, 2.5)}, "grounds": [P(6, 6.5)]},
+		"parts": {"capacitor_electrolytic": 1, "mosfet": 1, "resistor_10k": 2}, "reward": "timer_module", "xp": 60})
+	_proj({"id": "mains_supply", "title": "Bench supply from a transformer", "lab": "electronics", "level": 3, "needs": ["oscilloscope"],
+		"brief": "When the grid comes back you'll want a proper bench supply: transformer, bridge rectifier, smoothing capacitor C1 and a 9 V regulator. Choose C1 so the regulator never drops out between peaks, without a switch-on surge that would blow the diodes.",
+		"lesson": "Between peaks the capacitor alone feeds the load, so the ripple is about I / (2 f C). The regulator needs its input to stay about 2 V above its output. A huge capacitor smooths best but draws a large surge through the diodes when it first charges.",
+		"net": [
+			{"id": "VAC", "type": "V", "n": ["ac", "0"], "value": 0.0, "sine": {"amp": 325.0, "freq": 50.0}, "label": "230 V AC"},
+			{"id": "T1", "type": "T", "n": ["ac", "0", "s1x", "s2"], "ratio": 0.05, "label": "T1 230:11.5 V", "item": "transformer"},
+			{"id": "RW", "type": "R", "n": ["s1x", "s1"], "value": 1.0, "label": "Winding", "hide": true},
+			{"id": "D1", "type": "D", "n": ["s1", "p"], "is": 1e-12, "n_emit": 1.5, "label": "D1", "item": "rectifier_diode"},
+			{"id": "D2", "type": "D", "n": ["s2", "p"], "is": 1e-12, "n_emit": 1.5, "label": "D2", "item": "rectifier_diode"},
+			{"id": "D3", "type": "D", "n": ["0", "s1"], "is": 1e-12, "n_emit": 1.5, "label": "D3", "item": "rectifier_diode"},
+			{"id": "D4", "type": "D", "n": ["0", "s2"], "is": 1e-12, "n_emit": 1.5, "label": "D4", "item": "rectifier_diode"},
+			{"id": "C1", "type": "C", "n": ["p", "0"], "value": 100e-6, "label": "C1", "item": "capacitor_electrolytic"},
+			{"id": "U1", "type": "REG", "n": ["p", "0", "out"], "vout": 9.0, "drop": 2.0, "label": "U1 9 V", "item": "voltage_regulator", "rating": 1.5},
+			{"id": "RL", "type": "R", "n": ["out", "0"], "value": 90.0, "label": "Load 100 mA"},
+		],
+		"choices": [{"id": "C1", "label": "Smoothing capacitor C1", "field": "value", "options": [100e-6, 470e-6, 1000e-6, 2200e-6, 4700e-6], "labels": ["100 µF", "470 µF", "1000 µF", "2200 µF", "4700 µF"], "start": 0}],
+		"tests": [{"label": "Switch on, full load", "tran": [0.12, 0.0002], "checks": [
+			{"what": "vmin", "node": "out", "after": 0.06, "min": 8.8, "label": "Lowest output"},
+			{"what": "ripple", "node": "out", "after": 0.06, "max": 0.2, "label": "Output ripple"},
+			{"what": "ipeak", "id": "D1", "max": 6.0, "label": "Diode surge"}]}],
+		"layout": {"parts": {"VAC": [P(1, 2), P(1, 5)], "T1": P(3, 3.5), "D1": [P(4.8, 3.5), P(6, 2.2)], "D2": [P(7.2, 3.5), P(6, 2.2)], "D3": [P(6, 4.8), P(4.8, 3.5)], "D4": [P(6, 4.8), P(7.2, 3.5)],
+				"C1": [P(8.5, 1.5), P(8.5, 4.5)], "U1": P(10.5, 1), "RL": [P(12.5, 1.5), P(12.5, 4.5)]},
+			"wires": [[P(1, 2), P(2, 2), P(2, 2.5)], [P(1, 5), P(2, 5), P(2, 4.5)], [P(4, 2.5), P(4.3, 2.5), P(4.3, 3.5), P(4.8, 3.5)],
+				[P(4, 4.5), P(4.3, 4.5), P(4.3, 5.6), P(7.6, 5.6), P(7.6, 3.5), P(7.2, 3.5)], [P(6, 2.2), P(6, 1), P(9.3, 1)], [P(8.5, 1), P(8.5, 1.5)],
+				[P(10.5, 2), P(10.5, 6.2)], [P(11.7, 1), P(12.5, 1), P(12.5, 1.5)], [P(12.5, 4.5), P(12.5, 6.2)], [P(8.5, 4.5), P(8.5, 6.2)], [P(6, 4.8), P(6, 6.2), P(12.5, 6.2)]],
+			"nodes": {"ac": P(1.5, 2), "s1": P(4.8, 3.5), "s2": P(7.2, 3.5), "p": P(7.4, 1), "out": P(12, 1)}, "grounds": [P(9.5, 6.2), P(1.5, 5)]},
+		"parts": {"transformer": 1, "rectifier_diode": 4, "capacitor_electrolytic": 1, "voltage_regulator": 1}, "reward": "bench_psu", "xp": 90})
+	# ---- Battery lab
+	_proj({"id": "charger", "title": "Solar battery charger", "lab": "battery", "level": 1, "needs": ["charging_station"],
+		"brief": "Elena's camp has an 18 V solar panel and a 12 V battery pack. Charge it at 0.3 to 0.6 A: fast enough to fill it in a day, gentle enough not to cook it. Pick the current-limiting resistor R1, and keep the battery from draining back into the panel at night.",
+		"lesson": "The charge current is the difference between panel and battery voltage, minus the diode drop, divided by all the resistance in the loop, including the panel's own. The diode stops the battery feeding the panel in the dark. Power resistors still have limits: P = I² × R.",
+		"net": [
+			{"id": "VS", "type": "V", "n": ["sol", "0"], "value": 18.0, "r": 1.0, "label": "Solar 18 V"},
+			{"id": "R1", "type": "R", "n": ["sol", "a"], "value": 4.7, "label": "R1", "rating": 2.0, "item": "resistor_220"},
+			{"id": "D1", "type": "D", "n": ["a", "bat"], "is": 1e-12, "n_emit": 1.5, "label": "D1", "rating": 1.0, "item": "rectifier_diode"},
+			{"id": "VB", "type": "V", "n": ["bat", "0"], "value": 12.4, "r": 0.15, "label": "12 V pack"},
+		],
+		"choices": [{"id": "R1", "label": "Current limit R1 (2 W)", "field": "value", "options": [4.7, 8.2, 10.0, 15.0, 22.0, 33.0], "labels": _ohms([4.7, 8.2, 10, 15, 22, 33]), "start": 0}],
+		"tests": [
+			{"label": "Sunny, pack half full", "checks": [{"what": "i", "id": "VB", "invert": true, "min": 0.3, "max": 0.6, "label": "Charge current"}]},
+			{"label": "Night, panel dark", "set": {"VS": {"value": 0.0}}, "checks": [{"what": "i", "id": "VB", "invert": true, "min": -0.001, "label": "Charge current"}]},
+		],
+		"layout": {"parts": {"VS": [P(1, 2), P(1, 5)], "R1": [P(2, 1), P(4.5, 1)], "D1": [P(5.5, 1), P(8, 1)], "VB": [P(9, 2), P(9, 5)]},
+			"wires": [[P(1, 2), P(1, 1), P(2, 1)], [P(4.5, 1), P(5.5, 1)], [P(8, 1), P(9, 1), P(9, 2)], [P(1, 5), P(1, 6), P(9, 6), P(9, 5)]],
+			"nodes": {"sol": P(1.5, 1), "a": P(5, 1), "bat": P(8.6, 1)}, "grounds": [P(5, 6)]},
+		"parts": {"rectifier_diode": 1, "resistor_220": 1}, "reward": "charger_module", "xp": 45})
+	_proj({"id": "solar_controller", "title": "Low-voltage cut-off", "lab": "battery", "level": 2, "needs": ["charging_station"],
+		"brief": "Lead-acid batteries are ruined if they are run flat. This controller keeps the lights on while the battery is healthy and cuts them off when it drops too low. The zener Z1 sets the trip point: pick its voltage.",
+		"lesson": "The MOSFET's gate only sees the battery voltage minus the zener voltage. A healthy 12.6 V battery pushes the gate past the threshold; at 11 V the zener eats nearly all of it and the gate stays low. The zener turns a small change in battery voltage into a clean on/off decision, here at about 11.5 V.",
+		"net": [
+			{"id": "VB", "type": "V", "n": ["bat", "0"], "value": 12.6, "r": 0.05, "label": "12 V battery"},
+			{"id": "Z1", "type": "Z", "n": ["ga", "bat"], "vz": 6.8, "label": "Z1", "item": "zener_diode"},
+			{"id": "R1", "type": "R", "n": ["ga", "g"], "value": 10000.0, "label": "R1 10 kΩ"},
+			{"id": "R2", "type": "R", "n": ["g", "0"], "value": 100000.0, "label": "R2 100 kΩ"},
+			{"id": "M1", "type": "M", "n": ["d", "g", "0"], "vt": 2.5, "k": 20.0, "label": "M1", "rating": 1.0, "item": "mosfet"},
+			{"id": "RL", "type": "R", "n": ["bat", "d"], "value": 6.0, "label": "Lights 2 A"},
+		],
+		"choices": [{"id": "Z1", "label": "Zener voltage Z1", "field": "vz", "options": [6.8, 8.2, 9.1, 10.0], "labels": ["6.8 V", "8.2 V", "9.1 V", "10 V"], "start": 0}],
+		"tests": [
+			{"label": "Healthy battery (12.6 V)", "checks": [{"what": "v", "node": "d", "max": 0.5, "label": "Lights side (low = on)"}]},
+			{"label": "Battery at 12.2 V", "set": {"VB": {"value": 12.2}}, "checks": [{"what": "v", "node": "d", "max": 0.8, "label": "Lights side (low = on)"}]},
+			{"label": "Flat battery (10.8 V)", "set": {"VB": {"value": 10.8}}, "checks": [{"what": "v", "node": "d", "min": 10.0, "label": "Lights side (high = off)"}]},
+		],
+		"layout": {"parts": {"VB": [P(1, 2), P(1, 6)], "RL": [P(8, 1.2), P(8, 3)], "M1": P(7.4, 4), "Z1": [P(3.5, 4), P(3.5, 1)], "R1": [P(3.5, 4), P(5.6, 4)], "R2": [P(5.9, 4), P(5.9, 6)]},
+			"wires": [[P(1, 2), P(1, 1), P(8, 1), P(8, 1.2)], [P(5.6, 4), P(6.4, 4)], [P(8, 5), P(8, 6)], [P(1, 6), P(8, 6)]],
+			"nodes": {"bat": P(2, 1), "ga": P(3.5, 4), "g": P(6.2, 4), "d": P(8, 3)}, "grounds": [P(4.5, 6)]},
+		"parts": {"zener_diode": 1, "mosfet": 1, "resistor_10k": 2}, "reward": "solar_controller_module", "xp": 60})
+	# ---- RF lab
+	_proj({"id": "rf_amp_bias", "title": "RF amplifier stage", "lab": "rf", "level": 2, "needs": ["rf_generator"], "skill": "communication",
+		"brief": "Sam needs a small-signal RF stage running at 8 to 12 mA of collector current, and it has to stay there with whatever transistor turns up in the salvage box. Choose the emitter resistor RE.",
+		"lesson": "With a voltage divider on the base and a resistor in the emitter, the emitter sits about 0.7 V below the base and the current is set by RE, not by the transistor's gain. That's emitter degeneration: the stage behaves the same with a weak transistor or a strong one.",
+		"net": [
+			{"id": "V1", "type": "V", "n": ["vcc", "0"], "value": 12.0, "label": "12 V"},
+			{"id": "R1", "type": "R", "n": ["vcc", "b"], "value": 22000.0, "label": "R1 22 kΩ"},
+			{"id": "R2", "type": "R", "n": ["b", "0"], "value": 4700.0, "label": "R2 4.7 kΩ"},
+			{"id": "L1", "type": "L", "n": ["vcc", "c"], "value": 1e-5, "r": 2.0, "label": "RF choke", "item": "inductor_coil"},
+			{"id": "Q1", "type": "Q", "n": ["c", "b", "e"], "beta": 100.0, "label": "Q1", "rating": 0.25, "item": "transistor_npn"},
+			{"id": "RE", "type": "R", "n": ["e", "0"], "value": 47.0, "label": "RE", "item": "resistor_220"},
+		],
+		"choices": [{"id": "RE", "label": "Emitter resistor RE", "field": "value", "options": [47.0, 100.0, 150.0, 220.0, 470.0], "labels": _ohms([47, 100, 150, 220, 470]), "start": 0}],
+		"tests": [
+			{"label": "Typical transistor (gain 100)", "checks": [{"what": "i", "id": "Q1", "min": 0.008, "max": 0.012, "label": "Collector current"}]},
+			{"label": "Weak transistor (gain 50)", "set": {"Q1": {"beta": 50.0}}, "checks": [{"what": "i", "id": "Q1", "min": 0.007, "max": 0.013, "label": "Collector current"}]},
+		],
+		"layout": {"parts": {"V1": [P(1, 1.5), P(1, 6.5)], "R1": [P(3, 1), P(3, 4)], "R2": [P(3, 4), P(3, 7)], "Q1": P(5.4, 4), "L1": [P(6, 1), P(6, 3)], "RE": [P(6, 5), P(6, 7)]},
+			"wires": [[P(1, 1.5), P(1, 1), P(6, 1)], [P(3, 4), P(4.4, 4)], [P(1, 6.5), P(1, 7), P(6, 7)]],
+			"nodes": {"vcc": P(2, 1), "b": P(3.7, 4), "c": P(6, 3), "e": P(6, 5)}, "grounds": [P(4.5, 7)]},
+		"parts": {"transistor_npn": 1, "inductor_coil": 1, "resistor_10k": 2}, "reward": "rf_amp_module", "xp": 60})
+	_proj({"id": "receiver_repair", "title": "Repair a radio receiver", "lab": "rf", "kind": "repair", "level": 2, "skill": "communication",
+		"brief": "Noor brought back a receiver from the university: no sound, and maybe no power light either. It has a 5 V regulator, a bias divider, an op-amp buffer and a power LED. Find the failed part and replace it.",
+		"lesson": "Work from the supply outwards: first the regulator's output, then the bias point, then the buffer's output. A follower's output should equal its input; if it doesn't, the op-amp is the suspect.",
+		"net": [
+			{"id": "V1", "type": "V", "n": ["bat", "0"], "value": 9.0, "r": 0.3, "label": "9 V battery"},
+			{"id": "U1", "type": "REG", "n": ["bat", "0", "rail"], "vout": 5.0, "drop": 2.0, "label": "U1 5 V", "item": "voltage_regulator"},
+			{"id": "RB1", "type": "R", "n": ["rail", "bias"], "value": 10000.0, "label": "RB1 10 kΩ", "item": "resistor_10k"},
+			{"id": "RB2", "type": "R", "n": ["bias", "0"], "value": 10000.0, "label": "RB2 10 kΩ", "item": "resistor_10k"},
+			{"id": "OA1", "type": "OA", "n": ["bias", "out", "out"], "vmax": 4.5, "vmin": 0.2, "label": "OA1", "item": "opamp"},
+			{"id": "RL", "type": "R", "n": ["out", "0"], "value": 8000.0, "label": "Audio stage"},
+			{"id": "RLED", "type": "R", "n": ["rail", "led"], "value": 470.0, "label": "470 Ω", "item": "resistor_220"},
+			{"id": "LED1", "type": "D", "n": ["led", "0"], "is": 1e-19, "n_emit": 2.0, "label": "Power LED", "item": "led_red"},
+		],
+		"faults": [{"id": "U1", "kind": "dead"}, {"id": "RB1", "kind": "open", "pin": 0}, {"id": "OA1", "kind": "dead"}, {"id": "RLED", "kind": "open", "pin": 1}, {"id": "RB2", "kind": "open", "pin": 1}],
+		"tests": [{"label": "Power on", "checks": [{"what": "v", "node": "rail", "min": 4.8, "max": 5.2, "label": "5 V rail"},
+			{"what": "v", "node": "out", "min": 2.3, "max": 2.7, "label": "Audio output bias"}, {"what": "i", "id": "LED1", "min": 0.002, "label": "Power LED current"}]}],
+		"layout": {"parts": {"V1": [P(1, 2), P(1, 6)], "U1": P(3, 1), "RB1": [P(5, 1), P(5, 3.5)], "RB2": [P(5, 3.5), P(5, 6)], "OA1": P(7, 4),
+				"RL": [P(9.2, 4), P(9.2, 6)], "RLED": [P(10.4, 1), P(10.4, 3)], "LED1": [P(10.4, 3), P(10.4, 6)]},
+			"wires": [[P(1, 2), P(1, 1), P(1.8, 1)], [P(3, 2), P(3, 6)], [P(4.2, 1), P(10.4, 1)], [P(5, 3.5), P(5.8, 3.5)],
+				[P(8.2, 4), P(8.6, 4), P(8.6, 5.3), P(5.5, 5.3), P(5.5, 4.5), P(5.8, 4.5)], [P(8.6, 4), P(9.2, 4)], [P(1, 6), P(10.4, 6)]],
+			"nodes": {"bat": P(1.4, 1), "rail": P(6.5, 1), "bias": P(5.3, 3.5), "out": P(8.9, 4), "led": P(10.4, 3)}, "grounds": [P(7, 6)]},
+		"parts": {"circuit_board_scrap": 1}, "reward": "receiver_board", "xp": 55})
+	_proj({"id": "emergency_tx", "title": "Emergency transmitter stage", "lab": "rf", "level": 3, "needs": ["rf_generator", "rf_amp_bench"], "skill": "communication",
+		"brief": "Leila wants an emergency beacon at the hospital. The MOSFET power stage must draw 0.2 to 0.3 A when keyed, without cooking itself, and nothing at all when the key is up. Pick the source resistor RS.",
+		"lesson": "A source resistor gives negative feedback: more drain current raises the source voltage, which lowers the gate-source voltage and holds the current back. The gate divider sets the target; RS sets how hard the stage pushes against it.",
+		"net": [
+			{"id": "V1", "type": "V", "n": ["vcc", "0"], "value": 12.0, "label": "12 V"},
+			{"id": "SW1", "type": "SW", "n": ["vcc", "k"], "on": true, "label": "Key", "item": "switch_toggle"},
+			{"id": "RG1", "type": "R", "n": ["k", "g"], "value": 15000.0, "label": "RG1 15 kΩ"},
+			{"id": "RG2", "type": "R", "n": ["g", "0"], "value": 5600.0, "label": "RG2 5.6 kΩ"},
+			{"id": "L1", "type": "L", "n": ["vcc", "d"], "value": 1e-4, "r": 0.5, "label": "Output choke", "item": "inductor_coil"},
+			{"id": "M1", "type": "M", "n": ["d", "g", "s"], "vt": 2.0, "k": 1.0, "label": "M1", "rating": 3.0, "item": "mosfet"},
+			{"id": "RS", "type": "R", "n": ["s", "0"], "value": 0.47, "label": "RS", "rating": 1.0, "item": "resistor_220"},
+		],
+		"choices": [{"id": "RS", "label": "Source resistor RS", "field": "value", "options": [0.47, 1.0, 2.2, 4.7, 10.0], "labels": _ohms([0.47, 1, 2.2, 4.7, 10]), "start": 0}],
+		"tests": [
+			{"label": "Key down", "checks": [{"what": "i", "id": "M1", "min": 0.2, "max": 0.3, "label": "Drain current"}]},
+			{"label": "Key up", "set": {"SW1": {"on": false}}, "checks": [{"what": "i", "id": "M1", "max": 0.001, "label": "Drain current"}]},
+		],
+		"layout": {"parts": {"V1": [P(1, 2), P(1, 6.5)], "SW1": [P(2, 1), P(3.5, 1)], "RG1": [P(4, 1), P(4, 4)], "RG2": [P(4, 4), P(4, 6.5)], "M1": P(6.4, 4),
+				"L1": [P(7, 0.4), P(7, 3)], "RS": [P(7, 5), P(7, 6.5)]},
+			"wires": [[P(1, 2), P(1, 0.4), P(7, 0.4)], [P(1.5, 0.4), P(1.5, 1), P(2, 1)], [P(3.5, 1), P(4, 1)], [P(4, 4), P(5.4, 4)], [P(1, 6.5), P(7, 6.5)]],
+			"nodes": {"vcc": P(1, 1), "k": P(3.8, 1), "g": P(4.8, 4), "d": P(7, 3), "s": P(7, 5)}, "grounds": [P(5.5, 6.5)]},
+		"parts": {"mosfet": 1, "inductor_coil": 1, "resistor_10k": 2, "switch_toggle": 1}, "reward": "tx_module", "xp": 90})
+	_proj({"id": "repeater_relay", "title": "Repeater keying relay", "lab": "rf", "level": 3, "needs": ["oscilloscope"], "skill": "communication",
+		"brief": "A repeater keys its transmitter when the receiver hears a carrier. The 3.3 V carrier-detect line drives a transistor, the transistor drives a 12 V relay. Choose the base resistor, and decide whether the relay coil needs a diode across it.",
+		"lesson": "The transistor has to be driven hard enough to saturate, so the base current times the gain must comfortably exceed the coil current. When the transistor lets go, the coil's stored energy tries to keep the current flowing and the voltage leaps up: a flyback diode gives that current somewhere safe to go.",
+		"net": [
+			{"id": "V1", "type": "V", "n": ["vcc", "0"], "value": 12.0, "label": "12 V"},
+			{"id": "K1", "type": "RLY", "n": ["vcc", "c", "vcc", "tx"], "r": 200.0, "l": 0.2, "pull_in": 0.04, "label": "K1 relay", "item": "relay"},
+			{"id": "Q1", "type": "Q", "n": ["c", "b", "0"], "beta": 100.0, "label": "Q1", "rating": 0.3, "item": "transistor_npn"},
+			{"id": "RB", "type": "R", "n": ["in", "b"], "value": 1000.0, "label": "RB", "item": "resistor_10k"},
+			{"id": "VIN", "type": "V", "n": ["in", "0"], "value": 3.3, "pwl": [[0.0, 3.3], [0.02, 3.3], [0.0201, 0.0]], "label": "Carrier detect"},
+			{"id": "RTX", "type": "R", "n": ["tx", "0"], "value": 60.0, "label": "Transmitter"},
+			{"id": "D1", "type": "D", "n": ["c", "vcc"], "is": 1e-12, "n_emit": 1.5, "label": "D1 flyback", "item": "rectifier_diode"},
+		],
+		"choices": [
+			{"id": "RB", "label": "Base resistor RB", "field": "value", "options": [1000.0, 4700.0, 22000.0, 100000.0], "labels": _ohms([1000, 4700, 22000, 100000]), "start": 3},
+			{"id": "D1", "label": "Diode across the coil", "field": "_present", "options": [false, true], "labels": ["None", "1N4007 flyback diode"], "start": 0},
+		],
+		"tests": [
+			{"label": "Carrier heard", "checks": [{"what": "relay", "id": "K1", "closed": true, "label": "Relay"}, {"what": "v", "node": "c", "max": 0.5, "label": "Transistor fully on"}]},
+			{"label": "Carrier gone", "set": {"VIN": {"value": 0.0, "pwl": [[0.0, 0.0]]}}, "checks": [{"what": "relay", "id": "K1", "closed": false, "label": "Relay"}]},
+			{"label": "Carrier drops out", "tran": [0.04, 0.0001], "from_op": true, "checks": [{"what": "vpeak", "node": "c", "max": 30.0, "label": "Collector spike"}]},
+		],
+		"layout": {"parts": {"V1": [P(9, 1.5), P(9, 6.5)], "K1": P(6, 2.5), "Q1": P(3.4, 5), "RB": [P(0.5, 5), P(2.4, 5)], "VIN": [P(0.5, 5), P(0.5, 6.8)], "RTX": [P(7.5, 3.5), P(7.5, 6.8)], "D1": [P(4.2, 3.8), P(4.2, 0.6)]},
+			"wires": [[P(9, 1.5), P(9, 0.6), P(4.2, 0.6)], [P(5, 1.5), P(5, 0.6)], [P(7, 1.5), P(7, 0.6)], [P(5, 3.5), P(5, 3.8), P(4.2, 3.8)], [P(4, 4), P(4.2, 4), P(4.2, 3.8)],
+				[P(7, 3.5), P(7.5, 3.5)], [P(4, 6), P(4, 6.8)], [P(0.5, 6.8), P(9, 6.8), P(9, 6.5)]],
+			"nodes": {"vcc": P(8, 0.6), "in": P(0.9, 5), "b": P(2.2, 5), "c": P(4.6, 3.8), "tx": P(7.5, 3.5)}, "grounds": [P(6, 6.8)]},
+		"parts": {"relay": 1, "transistor_npn": 1, "rectifier_diode": 1, "resistor_10k": 1}, "reward": "repeater_board", "xp": 90})
+
+# ---------------------------------------------------------------- 0.6 contracts
+
+func _contract(id: String, title: String, client: String, kind: String, desc: String, levels: Array, offer_if := {}, mfg := false) -> void:
+	var c := ContractData.new()
+	c.id = id
+	c.title = title
+	c.client = client
+	c.kind = kind
+	c.description = desc
+	c.levels = levels
+	c.offer_if = offer_if
+	c.manufacturing = mfg
+	_save(c, "contracts", id)
+
+func _contracts() -> void:
+	_contract("repair_radio", "Fix a broken receiver", "noor", "repair",
+		"Noor found a receiver in the university basement. Somebody at the camp could use it, if it worked.",
+		[{"objectives": [{"type": "lab", "project": "receiver_repair"}],
+			"rewards": {"items": {"capacitor_ceramic": 2, "resistor_10k": 2}, "xp": {"communication": 20}, "trust": 5},
+			"challenge": {"type": "clean_fix", "label": "Replace only the faulty part", "bonus": {"items": {"rf_connector": 1}}}},
+		{"objectives": [{"type": "lab", "project": "receiver_repair"}, {"type": "deliver", "item": "receiver_board", "n": 1}],
+			"rewards": {"items": {"rf_module": 1, "coax_cable": 1}, "xp": {"communication": 35}, "trust": 8},
+			"challenge": {"type": "probes", "max": 4, "label": "Find the fault with 4 readings or fewer", "bonus": {"items": {"opamp": 1}}}}])
+	_contract("battery_charger", "A charger for the camp", "elena", "power",
+		"The Railyard camp's batteries die by midnight. Elena wants a proper solar charger, and the know-how to build more.",
+		[{"objectives": [{"type": "lab", "project": "charger"}],
+			"rewards": {"items": {"canned_food": 2, "water_bottle": 2}, "xp": {"engineering": 25}, "trust": 6},
+			"challenge": {"type": "no_burn", "label": "Don't overheat anything", "bonus": {"items": {"li_ion_cell": 2}}}},
+		{"objectives": [{"type": "lab", "project": "charger"}, {"type": "deliver", "item": "charger_module", "n": 1}],
+			"rewards": {"items": {"li_ion_cell": 4, "fuse_10a": 1}, "xp": {"engineering": 40}, "trust": 10, "credit": 10},
+			"challenge": {"type": "deadline", "days": 2, "label": "Deliver within 2 days", "bonus": {"items": {"solar_cell": 1}}}}],
+		{"flag": "workshop_powered"})
+	_contract("electrical_fault", "Silent amplifier", "tomas", "repair",
+		"The depot's PA amplifier died during the last storm. Tomas needs it to call the night shifts.",
+		[{"objectives": [{"type": "lab", "project": "amp_repair"}],
+			"rewards": {"items": {"mechanical_parts": 2, "transistor_npn": 1}, "xp": {"engineering": 20}, "trust": 5},
+			"challenge": {"type": "first_try", "label": "First replacement is the right one", "bonus": {"items": {"relay": 1}}}},
+		{"objectives": [{"type": "lab", "project": "amp_repair"}, {"type": "deliver", "item": "audio_amp_board", "n": 1}],
+			"rewards": {"items": {"mechanical_parts": 3, "speaker": 1}, "xp": {"engineering": 35}, "trust": 8},
+			"challenge": {"type": "probes", "max": 3, "label": "Find the fault with 3 readings or fewer", "bonus": {"items": {"mosfet": 1}}}}])
+	_contract("regulated_supply", "Clean 5 V for the radios", "ravi", "power",
+		"Ravi's customers keep frying radios on dirty battery power. He'll pay in parts for a regulator design that works.",
+		[{"objectives": [{"type": "lab", "project": "reg_supply"}],
+			"rewards": {"items": {"zener_diode": 2, "resistor_220": 3}, "xp": {"engineering": 20}, "credit": 8},
+			"challenge": {"type": "no_burn", "label": "Don't overheat anything", "bonus": {"items": {"voltage_regulator": 1}}}},
+		{"objectives": [{"type": "deliver", "item": "psu_module", "n": 2}],
+			"rewards": {"items": {"microcontroller": 1}, "xp": {"engineering": 30}, "credit": 20},
+			"challenge": {"type": "deadline", "days": 3, "label": "Deliver within 3 days", "bonus": {"items": {"rf_connector": 2}}}}])
+	_contract("assemble_antenna", "Antenna for the hospital", "leila", "radio",
+		"St. Agnes can hear the city but can't be heard. Dr. Okoye asks for a directional antenna.",
+		[{"objectives": [{"type": "build", "blueprint": "yagi_antenna", "n": 1}, {"type": "deliver", "item": "yagi_antenna", "n": 1}],
+			"rewards": {"items": {"first_aid": 2, "antibiotics": 1}, "xp": {"communication": 30}, "trust": 8},
+			"challenge": {"type": "deadline", "days": 2, "label": "Deliver within 2 days", "bonus": {"items": {"medical_supplies": 2}}}}],
+		{"recruited": "leila"})
+	_contract("transmitter_range", "Reach further", "sam", "radio",
+		"Sam wants proof the tower can push further: tune it up and get the RF bench running.",
+		[{"objectives": [{"type": "equip", "equipment": "network_analyzer"}],
+			"rewards": {"items": {"coax_cable": 2}, "xp": {"communication": 25}, "trust": 5}},
+		{"objectives": [{"type": "lab", "project": "rf_amp_bias"}, {"type": "equip", "equipment": "rf_amp_bench"}],
+			"rewards": {"items": {"rf_module": 1}, "xp": {"communication": 40}, "trust": 8},
+			"challenge": {"type": "first_try", "label": "Bias it right first time", "bonus": {"items": {"capacitor_variable": 1}}}},
+		{"objectives": [{"type": "lab", "project": "emergency_tx"}, {"type": "deliver", "item": "tx_module", "n": 1}],
+			"rewards": {"items": {"military_radio_board": 1}, "xp": {"communication": 60}, "trust": 12},
+			"challenge": {"type": "no_burn", "label": "Don't overheat anything", "bonus": {"items": {"rf_connector": 2}}}}],
+		{"researched": "radio_receivers"})
+	_contract("restore_solar", "Low-voltage cut-off", "asha", "power",
+		"Asha's lab batteries were run flat and ruined. She wants a controller that will never let that happen again.",
+		[{"objectives": [{"type": "lab", "project": "solar_controller"}],
+			"rewards": {"items": {"solar_cell": 1, "mosfet": 1}, "xp": {"engineering": 30}, "trust": 6},
+			"challenge": {"type": "first_try", "label": "Pick the right zener first time", "bonus": {"items": {"zener_diode": 2}}}},
+		{"objectives": [{"type": "lab", "project": "solar_controller"}, {"type": "deliver", "item": "solar_controller_module", "n": 1}],
+			"rewards": {"items": {"solar_cell": 2, "li_ion_cell": 2}, "xp": {"engineering": 45}, "trust": 10},
+			"challenge": {"type": "deadline", "days": 2, "label": "Deliver within 2 days", "bonus": {"items": {"microcontroller": 1}}}}])
+	_contract("settlement_power", "Power for the Railyard", "elena", "power",
+		"Elena's people need a bench supply to run their radio and lights from the restored grid.",
+		[{"objectives": [{"type": "research", "tech": "power_electronics"}, {"type": "lab", "project": "mains_supply"}],
+			"rewards": {"items": {"transformer": 1, "capacitor_electrolytic": 2}, "xp": {"engineering": 50}, "trust": 10}},
+		{"objectives": [{"type": "lab", "project": "mains_supply"}, {"type": "deliver", "item": "bench_psu", "n": 1}],
+			"rewards": {"items": {"li_battery_pack": 1, "fuel_can": 1}, "xp": {"engineering": 70}, "trust": 14, "credit": 15},
+			"challenge": {"type": "no_burn", "label": "Don't blow the diodes", "bonus": {"items": {"microcontroller": 1}}}}],
+		{"flag": "workshop_powered"})
+	_contract("diagnose_interference", "Phantom keying", "mara", "radio",
+		"Harbor's repeater keeps its transmitter on long after the caller stops, and the relay driver keeps dying. Mara asks you to design a proper one.",
+		[{"objectives": [{"type": "lab", "project": "repeater_relay"}],
+			"rewards": {"items": {"relay": 2, "rectifier_diode": 2}, "xp": {"communication": 45}, "trust": 8},
+			"challenge": {"type": "first_try", "label": "Get it right first time", "bonus": {"items": {"rf_module": 1}}}},
+		{"objectives": [{"type": "lab", "project": "repeater_relay"}, {"type": "deliver", "item": "repeater_board", "n": 1}],
+			"rewards": {"items": {"rf_module": 1, "military_radio_board": 1}, "xp": {"communication": 70}, "trust": 12},
+			"challenge": {"type": "deadline", "days": 3, "label": "Deliver within 3 days", "bonus": {"items": {"yagi_antenna": 1}}}}],
+		{"flag": "heard_harbor"})
+	_contract("emergency_comms", "Emergency beacon", "leila", "radio",
+		"If the hospital loses power at night, nobody would know. Dr. Okoye wants a keyed emergency transmitter stage.",
+		[{"objectives": [{"type": "lab", "project": "emergency_tx"}, {"type": "deliver", "item": "tx_module", "n": 1}],
+			"rewards": {"items": {"antibiotics": 2, "first_aid": 2}, "xp": {"communication": 60}, "trust": 12},
+			"challenge": {"type": "deadline", "days": 3, "label": "Deliver within 3 days", "bonus": {"items": {"medical_supplies": 2}}}}],
+		{"recruited": "leila"})
+	_contract("salvage_run", "Parts run", "ravi", "salvage",
+		"Ravi's shelves are bare. Bring back salvage from out in the city and he'll trade generously.",
+		[{"objectives": [{"type": "visit", "district": "industrial"}, {"type": "deliver", "item": "semiconductor_salvage", "n": 2}],
+			"rewards": {"items": {"resistor_10k": 2}, "xp": {"exploration": 25}, "credit": 15},
+			"challenge": {"type": "deadline", "days": 1, "label": "Back within a day", "bonus": {"credit": 10}}},
+		{"objectives": [{"type": "visit", "district": "electronics_market"}, {"type": "deliver", "item": "circuit_board_scrap", "n": 3}, {"type": "deliver", "item": "copper_wire", "n": 3}],
+			"rewards": {"items": {"opamp": 1, "mosfet": 1}, "xp": {"exploration": 35}, "credit": 25},
+			"challenge": {"type": "deadline", "days": 1, "label": "Back within a day", "bonus": {"items": {"rf_module": 1}}}}])
+	_contract("mfg_batch_radios", "Batch: supply modules", "ravi", "manufacturing",
+		"Ravi has buyers lined up: settlements want ready-made 5 V supply modules by the box.",
+		[{"objectives": [{"type": "deliver", "item": "psu_module", "n": 3}],
+			"rewards": {"items": {"microcontroller": 1, "rf_connector": 2}, "xp": {"engineering": 50}, "credit": 40},
+			"challenge": {"type": "deadline", "days": 2, "label": "Deliver within 2 days", "bonus": {"credit": 20}}},
+		{"objectives": [{"type": "deliver", "item": "psu_module", "n": 3}, {"type": "deliver", "item": "charger_module", "n": 2}],
+			"rewards": {"items": {"military_radio_board": 1, "li_battery_pack": 1}, "xp": {"engineering": 80}, "credit": 60},
+			"challenge": {"type": "deadline", "days": 3, "label": "Deliver within 3 days", "bonus": {"items": {"rf_module": 1}}}}],
+		{}, true)
+	_contract("mfg_batch_timers", "Batch: stairwell timers", "asha", "manufacturing",
+		"The university's survivors want delay timers for every stairwell. Asha has the list.",
+		[{"objectives": [{"type": "deliver", "item": "timer_module", "n": 3}],
+			"rewards": {"items": {"solar_cell": 2, "capacitor_electrolytic": 3}, "xp": {"engineering": 50}, "trust": 8},
+			"challenge": {"type": "deadline", "days": 2, "label": "Deliver within 2 days", "bonus": {"items": {"microcontroller": 1}}}}],
+		{}, true)

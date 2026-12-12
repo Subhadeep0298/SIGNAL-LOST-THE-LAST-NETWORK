@@ -1,0 +1,123 @@
+[gd_resource type="Resource" script_class="LabProjectData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/lab_project_data.gd" id="1_an3a0"]
+
+[resource]
+script = ExtResource("1_an3a0")
+id = "solar_controller"
+title = "Low-voltage cut-off"
+lab = "battery"
+level = 2
+brief = "Lead-acid batteries are ruined if they are run flat. This controller keeps the lights on while the battery is healthy and cuts them off when it drops too low. The zener Z1 sets the trip point: pick its voltage."
+lesson = "The MOSFET's gate only sees the battery voltage minus the zener voltage. A healthy 12.6 V battery pushes the gate past the threshold; at 11 V the zener eats nearly all of it and the gate stays low. The zener turns a small change in battery voltage into a clean on/off decision, here at about 11.5 V."
+netlist = [{
+"id": "VB",
+"label": "12 V battery",
+"n": ["bat", "0"],
+"r": 0.05,
+"type": "V",
+"value": 12.6
+}, {
+"id": "Z1",
+"item": "zener_diode",
+"label": "Z1",
+"n": ["ga", "bat"],
+"type": "Z",
+"vz": 6.8
+}, {
+"id": "R1",
+"label": "R1 10 kΩ",
+"n": ["ga", "g"],
+"type": "R",
+"value": 10000.0
+}, {
+"id": "R2",
+"label": "R2 100 kΩ",
+"n": ["g", "0"],
+"type": "R",
+"value": 100000.0
+}, {
+"id": "M1",
+"item": "mosfet",
+"k": 20.0,
+"label": "M1",
+"n": ["d", "g", "0"],
+"rating": 1.0,
+"type": "M",
+"vt": 2.5
+}, {
+"id": "RL",
+"label": "Lights 2 A",
+"n": ["bat", "d"],
+"type": "R",
+"value": 6.0
+}]
+layout = {
+"grounds": [Vector2(4.5, 6)],
+"nodes": {
+"bat": Vector2(2, 1),
+"d": Vector2(8, 3),
+"g": Vector2(6.2, 4),
+"ga": Vector2(3.5, 4)
+},
+"parts": {
+"M1": Vector2(7.4, 4),
+"R1": [Vector2(3.5, 4), Vector2(5.6, 4)],
+"R2": [Vector2(5.9, 4), Vector2(5.9, 6)],
+"RL": [Vector2(8, 1.2), Vector2(8, 3)],
+"VB": [Vector2(1, 2), Vector2(1, 6)],
+"Z1": [Vector2(3.5, 4), Vector2(3.5, 1)]
+},
+"wires": [[Vector2(1, 2), Vector2(1, 1), Vector2(8, 1), Vector2(8, 1.2)], [Vector2(5.6, 4), Vector2(6.4, 4)], [Vector2(8, 5), Vector2(8, 6)], [Vector2(1, 6), Vector2(8, 6)]]
+}
+choices = [{
+"field": "vz",
+"id": "Z1",
+"label": "Zener voltage Z1",
+"labels": ["6.8 V", "8.2 V", "9.1 V", "10 V"],
+"options": [6.8, 8.2, 9.1, 10.0],
+"start": 0
+}]
+tests = [{
+"checks": [{
+"label": "Lights side (low = on)",
+"max": 0.5,
+"node": "d",
+"what": "v"
+}],
+"label": "Healthy battery (12.6 V)"
+}, {
+"checks": [{
+"label": "Lights side (low = on)",
+"max": 0.8,
+"node": "d",
+"what": "v"
+}],
+"label": "Battery at 12.2 V",
+"set": {
+"VB": {
+"value": 12.2
+}
+}
+}, {
+"checks": [{
+"label": "Lights side (high = off)",
+"min": 10.0,
+"node": "d",
+"what": "v"
+}],
+"label": "Flat battery (10.8 V)",
+"set": {
+"VB": {
+"value": 10.8
+}
+}
+}]
+needs = ["charging_station"]
+parts = {
+"mosfet": 1,
+"resistor_10k": 2,
+"zener_diode": 1
+}
+reward_item = "solar_controller_module"
+xp = 60
