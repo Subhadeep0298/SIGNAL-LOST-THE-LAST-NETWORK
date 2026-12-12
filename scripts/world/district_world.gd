@@ -53,6 +53,7 @@ func _ready() -> void:
 	_dress()
 	kit._merge_static(root)
 	refresh_npcs()
+	refresh_hunt_sites()
 	EventBus.npcs_changed.connect(refresh_npcs)
 	EventBus.flag_set.connect(_on_flag)
 
@@ -61,9 +62,54 @@ func _exit_tree() -> void:
 		if kit and kit.interactables.get(id) == interactables[id]:
 			kit.interactables.erase(id)
 
-func _on_flag(_f: String) -> void:
+func _on_flag(f: String) -> void:
 	refresh_npcs()
 	_refresh_cache_marker()
+	if f.begins_with("rf_located_") or f.begins_with("rf_found_"):
+		refresh_hunt_sites()
+
+## Transmitters pinned down with the direction finder appear in their
+## district as something to walk up to and investigate.
+var _hunt_root: Node3D
+func refresh_hunt_sites() -> void:
+	if not is_inside_tree() or data == null:
+		return
+	if _hunt_root:
+		for c in _hunt_root.get_children():
+			if c is Interactable:
+				kit.interactables.erase(c.id)
+				interactables.erase(c.id)
+		_hunt_root.queue_free()
+	_hunt_root = Node3D.new()
+	_hunt_root.name = "HuntSites"
+	add_child(_hunt_root)
+	for id in RfManager.sites_in(data.id):
+		var s := RfSources.source(id)
+		var pos: Vector3 = s["site"]
+		var found: bool = RfManager.found(id)
+		var metal := _surf("metal", "rf_site", Color(0.32, 0.34, 0.36), 0.5, 0.6)
+		match id:
+			"fm_voice":
+				kit.box(_hunt_root, Vector3(1.2, 0.8, 0.7), pos + Vector3(0, 0.4, 0), _surf("wood", "rf_table", Color(0.35, 0.25, 0.16)), true)
+				kit.box(_hunt_root, Vector3(0.35, 0.25, 0.2), pos + Vector3(-0.3, 0.92, 0), _m("rf_battery", Color(0.1, 0.1, 0.12), 0.6))
+				kit.box(_hunt_root, Vector3(0.14, 0.06, 0.22), pos + Vector3(0.25, 0.83, 0), _m("rf_toy", Color(0.9, 0.3, 0.5), 0.5))
+				kit.cyl(_hunt_root, 0.01, 0.7, pos + Vector3(0.3, 1.2, 0), metal)
+			"vhf_hash":
+				kit.box(_hunt_root, Vector3(1.0, 1.6, 0.6), pos + Vector3(0, 0.8, 0), metal, true)
+				kit.box(_hunt_root, Vector3(2.4, 0.08, 1.4), pos + Vector3(-1.9, 0.9, 0.0), _m("rf_panel", Color(0.08, 0.12, 0.25), 0.2, 0.6), false, 0.3)
+			_:
+				kit.cyl(_hunt_root, 0.06, 2.2, pos + Vector3(0, 1.1, 0), metal, true)
+				kit.box(_hunt_root, Vector3(0.6, 0.5, 0.3), pos + Vector3(0, 1.4, 0.2), _m("rf_box", Color(0.75, 0.75, 0.7), 0.6))
+				kit.box(_hunt_root, Vector3(0.7, 0.04, 0.5), pos + Vector3(0, 2.25, 0), _m("rf_panel", Color(0.08, 0.12, 0.25), 0.2, 0.6))
+		var lamp_on: bool = not found or id == "uhf_bursts"
+		if lamp_on:
+			var b := kit.omni(_hunt_root, pos + Vector3(0, 1.6, 0.4), Color(1.0, 0.25, 0.2) if id != "vhf_hash" else Color(1.0, 0.8, 0.3), 1.2, 4.0, World.BlinkLight)
+			b.set("period", 0.8)
+		var nm := String(s["site_name"])
+		var it := add_interactable("rf_site_" + id, ("Look again: " if found else "Investigate: ") + nm.to_lower(), pos + Vector3(0, 0, 1.0), 2.0)
+		it.prompt_provider = func() -> String:
+			return ("Look again: " if RfManager.found(id) else "Investigate: ") + nm.to_lower()
+		it.set_marker(not found)
 
 # ------------------------------------------------------------ helpers
 

@@ -228,6 +228,8 @@ func _interact() -> void:
 				NpcManager.talk(t.id.substr(4))
 			elif t.id.begins_with("dn_"):
 				_read_district_note(t.id)
+			elif t.id.begins_with("rf_site_"):
+				_investigate_rf(t.id.substr(8))
 			elif LootTables.is_container(t.id):
 				_open_container(t.id)
 
@@ -270,6 +272,17 @@ func _read_district_note(id: String) -> void:
 	if first:
 		GameState.set_flag("read_" + id)
 		GameState.add_xp("exploration", 10)
+
+## Walk up to a transmitter found with the direction finder.
+func _investigate_rf(id: String) -> void:
+	var res := RfManager.investigate(id)
+	if not res.get("ok", false):
+		return
+	AudioManager.play_sfx("pickup" if not res.get("again", false) else "ui_click", -4.0)
+	var dd := DialogueData.new()
+	dd.id = "rf_find_" + id
+	dd.lines = [{"speaker": "narrator", "text": String(res["title"]).to_upper()}, {"speaker": "narrator", "text": String(res["body"])}]
+	DialogueManager.start_data(dd)
 
 # ------------------------------------------------------------ travel
 

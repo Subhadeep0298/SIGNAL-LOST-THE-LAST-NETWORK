@@ -23,6 +23,7 @@ func _init() -> void:
 	_lab_items()
 	_lab_projects()
 	_contracts()
+	_rf_content()
 	print("Data generated.")
 	quit()
 
@@ -731,6 +732,9 @@ func _survivor_dialogues() -> void:
 		L("sam", "", {"label": "hub", "choices": [
 			{"text": "Join the station. Keep watch on the band with me.", "if": {"trust": ["sam", 20]}, "show_locked": true, "goto": "join"},
 			{"text": "Should we answer the carrier?", "if": {"undecided": "answer_carrier"}, "goto": "answer", "reply": "Good question."},
+			{"text": "Anything odd on the bands besides the carrier?", "if": {"mission_not_started": "s08_hunt_voice"}, "goto": "hunt1"},
+			{"text": "I found the voice. What else is out there?", "if": {"mission_done": "s08_hunt_voice", "mission_not_started": "s09_hunt_hash"}, "goto": "hunt2"},
+			{"text": "The hash is gone. Anything left?", "if": {"mission_done": "s09_hunt_hash", "mission_not_started": "s10_hunt_bursts", "flag": "read_dn_university_telescope"}, "show_locked": true, "goto": "hunt3"},
 			{"text": "Seventy-three, Sam.", "end": true, "reply": "Seventy-three. Best regards."},
 		]}),
 		{"label": "answer"},
@@ -739,6 +743,13 @@ func _survivor_dialogues() -> void:
 			{"text": "We listen first. Nobody transmits on 104.3 yet.", "actions": ["decision:answer_carrier:wait"], "trust": 5, "reply": "Agreed. Listen, log, learn.", "goto": "hub"},
 			{"text": "When we're ready, we answer.", "actions": ["decision:answer_carrier:answer"], "trust": 5, "reply": "Then let's be ready.", "goto": "hub"},
 		]}),
+		{"label": "hunt1"},
+		L("sam", "There's a voice on 106.7. Weak, someone counting names. It comes and goes."),
+		L("sam", "Take my field scanner. It has a little Yagi. Point it, find the loudest direction, write the bearing down, then do it again from another district. Where the lines cross, that's your transmitter.", {"actions": ["give:df_kit:1", "start_mission:s08_hunt_voice"], "goto": "hub"}),
+		{"label": "hunt2"},
+		L("sam", "Up on two metres, around 145, there's a wide hash across half the band. Something electrical, not a transmitter. Find it and switch it off and the band goes quiet again.", {"actions": ["start_mission:s09_hunt_hash"], "goto": "hub"}),
+		{"label": "hunt3"},
+		L("sam", "Short data bursts on 433.92. Somebody's key fob sits right next to it, so a wide filter mixes them up. Use the narrow filter, and step a few kilohertz off if you have to.", {"actions": ["start_mission:s10_hunt_bursts"], "goto": "hub"}),
 		{"label": "join"},
 		L("sam", "I'd be honoured. I'll set up my log by the comm lab.", {"actions": ["recruit:sam"]}),
 		L("sam", "I'll keep a watch on every frequency. You'll hear things you'd have missed.", {"end": true}),
@@ -747,11 +758,25 @@ func _survivor_dialogues() -> void:
 		L("sam", "Band's quiet apart from the carrier. Still counting."),
 		L("sam", "", {"label": "hub", "choices": [
 			{"text": "Any tips for longer links?", "goto": "tips", "reply": "Always."},
+			{"text": "Anything odd on the bands besides the carrier?", "if": {"mission_not_started": "s08_hunt_voice"}, "goto": "hunt1"},
+			{"text": "I found the voice. What else is out there?", "if": {"mission_done": "s08_hunt_voice", "mission_not_started": "s09_hunt_hash"}, "goto": "hunt2"},
+			{"text": "The hash is gone. Anything left?", "if": {"mission_done": "s09_hunt_hash", "mission_not_started": "s10_hunt_bursts", "flag": "read_dn_university_telescope"}, "show_locked": true, "goto": "hunt3"},
+			{"text": "How do I take a good bearing?", "if": {"item": "df_kit"}, "goto": "df_tips"},
 			{"text": "Carry on, Sam.", "end": true, "reply": "Roger."},
 		]}),
 		{"label": "tips"},
 		L("sam", "Height beats power. Doubling your transmit power buys three decibels. Getting above the rooftops can buy twenty."),
 		L("sam", "And aim. A Yagi pointed ten degrees off loses more than you'd think.", {"goto": "hub"}),
+		{"label": "df_tips"},
+		L("sam", "Sweep all the way round first. The peak is the transmitter; a smaller bump is usually a reflection off a building."),
+		L("sam", "Take bearings from places far apart, so the lines cross steeply. Two lines nearly parallel tell you almost nothing.", {"goto": "hub"}),
+		{"label": "hunt1"},
+		L("sam", "There's a voice on 106.7. Weak, someone counting names. It comes and goes."),
+		L("sam", "Take my field scanner. It has a little Yagi. Point it, find the loudest direction, write the bearing down, then do it again from another district. Where the lines cross, that's your transmitter.", {"actions": ["give:df_kit:1", "start_mission:s08_hunt_voice"], "goto": "hub"}),
+		{"label": "hunt2"},
+		L("sam", "Up on two metres, around 145, there's a wide hash across half the band. Something electrical, not a transmitter. Find it and switch it off and the band goes quiet again.", {"actions": ["start_mission:s09_hunt_hash"], "goto": "hub"}),
+		{"label": "hunt3"},
+		L("sam", "Short data bursts on 433.92. Somebody's key fob sits right next to it, so a wide filter mixes them up. Use the narrow filter, and step a few kilohertz off if you have to.", {"actions": ["start_mission:s10_hunt_bursts"], "goto": "hub"}),
 	])
 
 func _survivor_missions() -> void:
@@ -1538,3 +1563,27 @@ func _contracts() -> void:
 			"rewards": {"items": {"solar_cell": 2, "capacitor_electrolytic": 3}, "xp": {"engineering": 50}, "trust": 8},
 			"challenge": {"type": "deadline", "days": 2, "label": "Deliver within 2 days", "bonus": {"items": {"microcontroller": 1}}}}],
 		{}, true)
+
+
+# ======================================================================
+# Advanced radio investigation (v0.7, Milestone 4)
+# ======================================================================
+
+func _rf_content() -> void:
+	_item("df_kit", "Field Scanner and Yagi", C.DEVICE, R.EPIC, "device", Color(0.45, 0.95, 0.85), "Sam's handheld wideband receiver with a folding 6 dBi Yagi. Covers FM, VHF and UHF, records signals and takes bearings.", {"Bands": "88–108, 136–174, 400–470 MHz", "Antenna": "6 dBi Yagi, 60°"}, 1)
+	_rf_hunt("s08_hunt_voice", "The Voice on 106.7", "Sam heard a weak voice on 106.7 MHz reading names. Find where it comes from.", "fm_voice", false)
+	_rf_hunt("s09_hunt_hash", "Hash on Two Metres", "A wide electrical hash buries the 145 MHz band. Track it down and switch it off.", "vhf_hash", false)
+	_rf_hunt("s10_hunt_bursts", "Bursts on 433.92", "Short data bursts sit right beside a key fob on 433.92 MHz. Separate them, then find the sender.", "uhf_bursts", true)
+
+func _rf_hunt(id: String, title: String, desc: String, src: String, clean: bool) -> void:
+	var s: Dictionary = RfSources.source(src)
+	var f := RfSources._fmt(float(s["freq"]))
+	var obj: Array = [O("tune", "Open the field scanner (Workshop menu) and tune to %s MHz" % f, "flag", "rf_tuned_" + src)]
+	if clean:
+		obj.append(O("clean", "Get a clean copy: narrow filter, away from the key fob", "flag", "rf_clean_" + src))
+	obj.append(O("id", "Record the signal and identify it", "flag", "rf_id_" + src))
+	obj.append(O("b1", "Take a bearing on it (Direction finder tab)", "flag", "rf_bearing1_" + src))
+	obj.append(O("b2", "Take a second bearing from another district", "flag", "rf_bearing2_" + src))
+	obj.append(O("loc", "Cross the bearings to locate the transmitter", "flag", "rf_located_" + src))
+	obj.append(O("find", "Travel there and investigate: %s" % String(s["site_name"]), "flag", "rf_found_" + src, ["rf_site_" + src]))
+	_side_mission(id, title, desc, "sam", obj, {"xp": {"communication": 60, "exploration": 30}})

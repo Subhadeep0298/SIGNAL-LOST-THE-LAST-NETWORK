@@ -24,6 +24,28 @@ lines = [{
 "reply": "Good question.",
 "text": "Should we answer the carrier?"
 }, {
+"goto": "hunt1",
+"if": {
+"mission_not_started": "s08_hunt_voice"
+},
+"text": "Anything odd on the bands besides the carrier?"
+}, {
+"goto": "hunt2",
+"if": {
+"mission_done": "s08_hunt_voice",
+"mission_not_started": "s09_hunt_hash"
+},
+"text": "I found the voice. What else is out there?"
+}, {
+"goto": "hunt3",
+"if": {
+"flag": "read_dn_university_telescope",
+"mission_done": "s09_hunt_hash",
+"mission_not_started": "s10_hunt_bursts"
+},
+"show_locked": true,
+"text": "The hash is gone. Anything left?"
+}, {
 "end": true,
 "reply": "Seventy-three. Best regards.",
 "text": "Seventy-three, Sam."
@@ -52,6 +74,30 @@ lines = [{
 }],
 "speaker": "sam",
 "text": ""
+}, {
+"label": "hunt1"
+}, {
+"speaker": "sam",
+"text": "There's a voice on 106.7. Weak, someone counting names. It comes and goes."
+}, {
+"actions": ["give:df_kit:1", "start_mission:s08_hunt_voice"],
+"goto": "hub",
+"speaker": "sam",
+"text": "Take my field scanner. It has a little Yagi. Point it, find the loudest direction, write the bearing down, then do it again from another district. Where the lines cross, that's your transmitter."
+}, {
+"label": "hunt2"
+}, {
+"actions": ["start_mission:s09_hunt_hash"],
+"goto": "hub",
+"speaker": "sam",
+"text": "Up on two metres, around 145, there's a wide hash across half the band. Something electrical, not a transmitter. Find it and switch it off and the band goes quiet again."
+}, {
+"label": "hunt3"
+}, {
+"actions": ["start_mission:s10_hunt_bursts"],
+"goto": "hub",
+"speaker": "sam",
+"text": "Short data bursts on 433.92. Somebody's key fob sits right next to it, so a wide filter mixes them up. Use the narrow filter, and step a few kilohertz off if you have to."
 }, {
 "label": "join"
 }, {

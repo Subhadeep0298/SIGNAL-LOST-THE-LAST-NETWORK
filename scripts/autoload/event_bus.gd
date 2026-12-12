@@ -36,3 +36,5 @@ signal module_made(item_id: String)
 signal area_entered(area_id: String)
 signal contracts_changed
 signal contract_completed(contract_id: String)
+## Field scanner state changed (recording, identification, bearings, sources).
+signal rf_changed

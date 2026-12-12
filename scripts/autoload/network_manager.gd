@@ -172,6 +172,8 @@ func radio_signals() -> Array:
 	# The mystery carrier: identical strength everywhere, no bearing.
 	var n := SignalSimulator.noise_floor(25000.0, rx["noise_figure_db"], rx["pos"])
 	out.append({"id": "carrier", "freq": 104.3, "snr": -97.0 - n, "pr": -97.0, "name": "Unknown carrier"})
+	# Other FM transmitters (signal hunts) on the same receiver.
+	out.append_array(RfManager.lab_fm_extras())
 	_cache["radio"] = out
 	return out
 

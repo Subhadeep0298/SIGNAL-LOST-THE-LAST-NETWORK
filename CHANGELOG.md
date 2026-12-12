@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.0: Radio investigation (2026-12-12)
+
+The fourth milestone of the expansion. Chapter 1's radio, its stations and the carrier work exactly as before.
+
+- A field scanner and direction finder, from Sam's new direction finding kit. It opens from the Workshop menu anywhere in the city, or as WIDEBAND on the workshop radio.
+- Three bands: FM, VHF (136 to 174 MHz) and UHF (400 to 470 MHz), with 5 kHz tuning, a scan button, three receiver filters (narrow, standard, wide) and three spectrum spans, with the waterfall.
+- A signal meter with SINR, a quality reading and hints about noise, interference from a nearby signal, a partly covered filter or an overloaded receiver. Receiver sensitivity improves with the comm skill.
+- Recording (hold a signal for 4 seconds) and identification, with a quality threshold for each kind of signal (voice, data, morse, beacon, noise). The carrier gives a special analysis and has no single direction.
+- A directional antenna you aim by dragging a compass dial, a sweep that plots signal strength against bearing, and bearings taken from different districts. Two good bearings at a wide enough angle locate the source; bearings and the estimate show on the city map.
+- Three signal hunts from Sam: a voice loop on FM, wide hash that drowns the railway band, and data bursts on 433 MHz next to a key fob that only a narrow filter separates. Each ends at a marked site in a district with a find and rewards.
+- Background signals: the marine channel, the railyard camp net, substation noise, a morse weather beacon and a key fob.
+- Saves still version 3. Older saves load with default scanner settings and nothing recorded.
+- 66 new checks (373 in total).
+
 ## 0.6.0: Lab annex and contracts (2026-12-12)
 
 The third milestone of the expansion. Chapter 1, the street, the districts and the existing circuit bench play exactly as before.

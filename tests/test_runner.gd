@@ -23,6 +23,13 @@ func run() -> void:
 	await get_tree().process_frame
 	for n in ["Data", "GameState", "InventoryManager", "ResourceManager", "ResearchManager", "WorkshopManager", "SignalSimulator", "NetworkManager", "QuestManager", "DialogueManager", "SaveManager", "Settings", "EventBus"]:
 		A[n] = get_tree().root.get_node(n)
+	# ONLY=rf runs just the newest suite (quick iteration while developing).
+	if OS.get_environment("ONLY") == "rf":
+		print("== Advanced radio investigation (v0.7)")
+		await test_rf()
+		print("\nRESULT: %d passed, %d failed" % [passed, failed])
+		finished.emit(1 if failed > 0 else 0)
+		return
 	print("== Data")
 	test_data()
 	print("== Circuit builder")
@@ -41,6 +48,8 @@ func run() -> void:
 	await test_districts()
 	print("== Labs, circuit projects and contracts (v0.6)")
 	await test_labs()
+	print("== Advanced radio investigation (v0.7)")
+	await test_rf()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -1306,6 +1315,295 @@ func test_labs() -> void:
 	await interact(game, "labs_exit")
 	await create_timer(1.0).timeout
 	check(not game.in_labs() and game.world.get_node("Workshop").visible and game.player.global_position.distance_to(World.LAB_HATCH) < 2.0, "the ladder brings you back up by the hatch")
+	sm.delete_slot("3")
+	sm.delete_slot("auto")
+	main.queue_free()
+	await get_tree().process_frame
+
+
+# ======================================================================
+# v0.7 advanced radio: filters, interference, recordings, direction finding
+# ======================================================================
+
+func _aim(id: String) -> void:
+	var s := RfSources.source(id)
+	var rx := RfManager.scanner_rx()
+	RfManager.set_bearing(RfManager.apparent_bearing(id, Travel.area(), rx["pos"], s["pos"]))
+
+func _bearing_from(id: String, area: String) -> Dictionary:
+	GameState.world["area"] = area
+	var s := RfSources.source(id)
+	RfManager.set_band(String(s["band"]))
+	RfManager.set_freq(float(s["freq"]))
+	_aim(id)
+	return RfManager.take_bearing()
+
+func test_rf() -> void:
+	var d = A["Data"]
+	var gs = A["GameState"]
+	var inv = A["InventoryManager"]
+	var qm = A["QuestManager"]
+	var sm = A["SaveManager"]
+	var nm = A["NetworkManager"]
+	sm.reset_all_for_new_game("Ham")
+	# ---- data
+	check(d.item("df_kit") != null, "the field scanner item exists")
+	var ok := true
+	for id in RfSources.hunts():
+		var s := RfSources.source(id)
+		var site: Vector3 = s["site"]
+		if d.district(String(s["district"])) == null or absf(site.x) > DistrictWorld.HALF_W - 2.0 or site.z < DistrictWorld.NORTH + 2.0 or site.z > DistrictWorld.SOUTH - 2.0:
+			ok = false
+		for it in s["reward"].get("items", {}).keys():
+			if d.item(it) == null:
+				ok = false
+	for m in ["s08_hunt_voice", "s09_hunt_hash", "s10_hunt_bursts"]:
+		if d.mission(m) == null or d.mission(m).giver != "sam":
+			ok = false
+	for id in RfSources.SOURCES.keys():
+		var s := RfSources.source(id)
+		if RfSources.band_of(float(s["freq"])) != String(s["band"]) or not RfSources.MODES.has(String(s["mode"])):
+			ok = false
+	check(ok, "every source sits in its band, every hunt has a district, a site inside it and real rewards, and Sam gives the three hunts")
+	# ---- filter maths
+	check(is_equal_approx(RfManager.overlap_fraction(433.92, 12500.0, 433.92, 10000.0), 1.0), "a 10 kHz signal fits a 12.5 kHz filter")
+	check(absf(RfManager.overlap_fraction(433.92, 12500.0, 433.93, 10000.0) - 0.125) < 0.001, "a neighbour 10 kHz away leaks 1/8 into the narrow filter")
+	check(RfManager.overlap_fraction(433.915, 12500.0, 433.93, 10000.0) == 0.0, "tuning 5 kHz off keeps the neighbour out completely")
+	check(absf(RfManager.overlap_fraction(145.0, 25000.0, 145.0, 8000000.0) - 25000.0 / 8000000.0) < 1e-6, "a narrow filter takes a thin slice of a wide noise source")
+	check(absf(RfManager.db_sum([-100.0, -100.0]) + 96.99) < 0.02, "two equal powers add up to 3 dB more")
+	# ---- FM keeps the Chapter 1 receiver exactly
+	var lab := RfManager.lab_rx()
+	var sig: Dictionary = {}
+	for x in nm.radio_signals():
+		if x["id"] == "harbor":
+			sig = x
+	var r := RfManager.reception(lab, 98.6, "fm")
+	check(not r.is_empty() and r["id"] == "harbor" and absf(float(r["eff"]) - float(sig["snr"])) < 0.01, "FM in the scanner matches the Chapter 1 radio (%.2f vs %.2f dB)" % [float(r.get("eff", 0.0)), float(sig.get("snr", 0.0))])
+	r = RfManager.reception(lab, 98.7, "fm")
+	check((float(sig["snr"]) - 6.0 < -6.0 and r.is_empty()) or (not r.is_empty() and absf(float(r["eff"]) - (float(sig["snr"]) - 6.0)) < 0.01), "detuning by 0.1 MHz still costs 6 dB on FM (%s, snr %.1f)" % [str(r.get("eff", "none")), float(sig["snr"])])
+	check(RfManager.reception(lab, 104.3, "fm").get("no_bearing", false), "the carrier shows up on the scanner too")
+	# ---- other transmitters
+	check(not RfManager.is_on("harbor_marine") and not RfManager.is_on("fm_voice"), "transmitters stay off until their story turns them on")
+	gs.set_flag("heard_harbor")
+	check(RfManager.is_on("harbor_marine") and RfManager.is_on("weather_beacon") and RfManager.is_on("key_fob"), "Harbor's marine set, the weather beacon and the stuck key fob are on the air")
+	# ---- recording and identification
+	GameState.world["area"] = "comm_tower"
+	RfManager.set_band("uhf")
+	RfManager.set_filter("narrow")
+	RfManager.set_freq(432.4)
+	_aim("weather_beacon")
+	var rx := RfManager.scanner_rx()
+	r = RfManager.reception(rx, 432.4)
+	check(not r.is_empty() and r["id"] == "weather_beacon" and float(r["eff"]) > 20.0, "the weather beacon is loud at the comm tower (%.1f dB)" % float(r.get("eff", -99.0)))
+	check(RfManager.start_recording(r), "start recording a clear signal")
+	var st := ""
+	for i in 20:
+		st = RfManager.record_step(r, 0.25, "comm_tower")
+		if st == "saved":
+			break
+	check(st == "saved" and RfManager.recordings.has("weather_beacon"), "a 4 second recording is saved")
+	var res := RfManager.identify("weather_beacon")
+	check(res["ok"] and gs.has_flag("rf_id_weather_beacon") and RfManager.identified.has("weather_beacon"), "a clean recording identifies the beacon")
+	RfManager.save_recording("harbor_marine", 3.0, 156.8, "home")
+	res = RfManager.identify("harbor_marine")
+	check(not res["ok"] and not RfManager.identified.has("harbor_marine"), "a noisy voice recording can't be identified (needs 8 dB)")
+	RfManager.start_recording(r)
+	check(RfManager.record_step({}, 0.25) == "lost" and RfManager.recording_id() == "", "losing the signal drops the recording")
+	RfManager.recordings["carrier"] = {"quality": 30.0, "area": "home", "day": 9, "freq": 104.3}
+	res = RfManager.identify("carrier")
+	check(not res["ok"] and gs.has_flag("rf_carrier_analysed") and String(res["text"]).contains("7 3 1 2"), "the carrier follows no known station format")
+	# ---- direction finding
+	var tb := RfManager.true_bearing(RfManager.scanner_rx("comm_tower")["pos"], RfSources.source("weather_beacon")["pos"])
+	var sw: Array = RfManager.sweep(RfManager.scanner_rx("university"), 432.4, 10.0)
+	var best := 0
+	for i in sw.size():
+		if float(sw[i]) > float(sw[best]):
+			best = i
+	var true_u := RfManager.true_bearing(RfManager.scanner_rx("university")["pos"], RfSources.source("weather_beacon")["pos"])
+	var diff := absf(fposmod(best * 10.0 - true_u + 180.0, 360.0) - 180.0)
+	check(sw.size() == 36 and diff <= 12.0, "a sweep peaks towards the transmitter (%d° vs %d°)" % [best * 10, int(true_u)])
+	RfManager.set_bearing(fposmod(true_u + 180.0, 360.0))
+	var back := RfManager.reception(RfManager.scanner_rx("university"), 432.4)
+	RfManager.set_bearing(true_u)
+	var front := RfManager.reception(RfManager.scanner_rx("university"), 432.4)
+	check(not front.is_empty() and (back.is_empty() or float(front["eff"]) - float(back["eff"]) >= 15.0), "pointing the Yagi away costs a lot of signal")
+	# ---- triangulation maths
+	var target := Vector2(1000, 800)
+	var p1 := Vector2(400, 1500)
+	var p2 := Vector2(1600, 1400)
+	var est := RfManager.triangulate([{"pos": p1, "bearing": RfManager.true_bearing(p1, target)}, {"pos": p2, "bearing": RfManager.true_bearing(p2, target)}])
+	check(est["ok"] and (est["pos"] as Vector2).distance_to(target) < 1.0, "two exact bearings cross at the transmitter")
+	est = RfManager.triangulate([{"pos": p1, "bearing": 45.0}, {"pos": p1 + Vector2(100, 100), "bearing": 47.0}])
+	check(not est["ok"] and est["reason"] == "parallel", "nearly parallel bearings give no fix")
+	est = RfManager.triangulate([{"pos": p1, "bearing": RfManager.true_bearing(p1, target) + 180.0}, {"pos": p2, "bearing": RfManager.true_bearing(p2, target) + 180.0}])
+	check(not est["ok"] and est["reason"] == "behind", "bearings pointing away from each other give no fix")
+	# ---- Sam hands out the hunts
+	gs.set_flag("chapter1_complete")
+	check(NpcManager.area_of("sam") != "", "Sam is around after Chapter 1")
+	talk_through("sam", ["Welcome"])
+	talk_through("sam", ["Anything odd"])
+	check(inv.total_count("df_kit") == 1 and RfManager.has_scanner() and qm.is_active("s08_hunt_voice"), "Sam lends you his field scanner and starts the voice hunt")
+	# ---- hunt 1: the voice on 106.7
+	check(RfManager.is_on("fm_voice"), "the voice is on the air during the hunt")
+	var heard := false
+	for x in nm.radio_signals():
+		if x["id"] == "fm_voice":
+			heard = true
+	check(heard, "the Chapter 1 radio hears the voice too")
+	GameState.world["area"] = "home"
+	RfManager.set_band("fm")
+	RfManager.set_freq(106.7)
+	_aim("fm_voice")
+	r = RfManager.reception(RfManager.scanner_rx(), 106.7)
+	RfManager.note_reception(r)
+	check(gs.has_flag("rf_tuned_fm_voice") and qm.progress.get("s08_hunt_voice", 0) >= 1, "tuning in ticks the first objective")
+	RfManager.save_recording("fm_voice", float(r["eff"]), 106.7, "home")
+	check(RfManager.identify("fm_voice")["ok"] and gs.has_flag("rf_id_fm_voice"), "the voice is identified from a home recording")
+	res = _bearing_from("fm_voice", "residential")
+	check(not res["ok"] and RfManager.bearings.get("fm_voice", []).is_empty(), "inside the transmitter's own district the scanner overloads")
+	res = _bearing_from("fm_voice", "home")
+	check(res["ok"] and gs.has_flag("rf_bearing1_fm_voice") and not RfManager.located("fm_voice"), "one bearing isn't enough")
+	res = _bearing_from("fm_voice", "home")
+	check(RfManager.bearings["fm_voice"].size() == 1, "a second bearing from the same place replaces the first")
+	res = _bearing_from("fm_voice", "electronics_market")
+	check(res["ok"] and gs.has_flag("rf_bearing2_fm_voice") and RfManager.located("fm_voice"), "two bearings from different districts locate the voice")
+	est = RfManager.estimate("fm_voice")
+	check(est["ok"] and (est["pos"] as Vector2).distance_to(RfSources.source("fm_voice")["pos"]) < RfManager.LOCATE_TOLERANCE_M, "the estimate lands near the real transmitter (%d m off)" % int((est["pos"] as Vector2).distance_to(RfSources.source("fm_voice")["pos"])))
+	check(RfManager.sites_in("residential") == ["fm_voice"], "the located transmitter appears in its district")
+	var before: int = inv.total_count("rf_connector")
+	res = RfManager.investigate("fm_voice")
+	check(res["ok"] and gs.has_flag("rf_found_fm_voice") and inv.total_count("rf_connector") >= before + 2 and qm.is_completed("s08_hunt_voice"), "investigating finds Mina's transmitter, gives the parts and finishes the hunt")
+	check(not RfManager.is_on("fm_voice"), "the voice goes off the air once you've switched it off")
+	# ---- hunt 2: wideband hash
+	talk_through("sam", ["I found the voice"])
+	check(qm.is_active("s09_hunt_hash") and RfManager.is_on("vhf_hash"), "Sam sends you after the hash next")
+	gs.set_flag("railyard_radio_fixed")
+	GameState.world["area"] = "home"
+	RfManager.set_band("vhf")
+	RfManager.set_filter("standard")
+	RfManager.set_freq(147.2)
+	_aim("vhf_hash")
+	r = RfManager.reception(RfManager.scanner_rx(), 147.2)
+	check(not r.is_empty() and r["id"] == "vhf_hash", "the hash fills empty channels across the band (%s)" % str(r.get("id", "nothing")))
+	RfManager.set_freq(145.0)
+	_aim("vhf_hash")
+	r = RfManager.reception(RfManager.scanner_rx(), 145.0)
+	RfManager.note_reception(r)
+	RfManager.save_recording("vhf_hash", float(r.get("eff", 0.0)), 145.0, "home")
+	RfManager.identify("vhf_hash")
+	_bearing_from("vhf_hash", "home")
+	_bearing_from("vhf_hash", "hospital")
+	check(gs.has_flag("rf_id_vhf_hash") and RfManager.located("vhf_hash"), "the hash is identified and located from home and the hospital")
+	RfManager.investigate("vhf_hash")
+	check(qm.is_completed("s09_hunt_hash") and not RfManager.is_on("vhf_hash"), "opening the isolator ends the hash")
+	GameState.world["area"] = "home"
+	check(RfManager.reception(RfManager.scanner_rx(), 147.2).is_empty(), "with the hash gone the empty channels are quiet")
+	RfManager.set_freq(145.5)
+	RfManager.set_bearing(RfManager.true_bearing(RfManager.scanner_rx()["pos"], RfSources.source("railyard_net")["pos"]))
+	r = RfManager.reception(RfManager.scanner_rx(), 145.5)
+	check(not r.is_empty() and r["id"] == "railyard_net" and float(r["eff"]) > 6.0, "with the hash gone the railway net comes through (%.1f dB)" % float(r.get("eff", -99.0)))
+	# ---- hunt 3: bursts beside a key fob
+	talk_through("sam", ["The hash is gone"])
+	check(not qm.is_active("s10_hunt_bursts"), "the third hunt waits until you know about the research annex")
+	gs.set_flag("read_dn_university_telescope")
+	talk_through("sam", ["The hash is gone"])
+	check(qm.is_active("s10_hunt_bursts") and RfManager.is_on("uhf_bursts"), "Sam points you at the data bursts")
+	GameState.world["area"] = "home"
+	RfManager.set_band("uhf")
+	RfManager.set_filter("standard")
+	RfManager.set_freq(433.92)
+	_aim("uhf_bursts")
+	r = RfManager.reception(RfManager.scanner_rx(), 433.92)
+	check(r.is_empty() or r["id"] != "uhf_bursts" or float(r["eff"]) < 8.0, "in the standard filter the key fob spoils the bursts")
+	RfManager.set_filter("narrow")
+	RfManager.set_freq(433.915)
+	r = RfManager.reception(RfManager.scanner_rx(), 433.915)
+	RfManager.note_reception(r)
+	check(not r.is_empty() and r["id"] == "uhf_bursts" and float(r["eff"]) >= 10.0 and gs.has_flag("rf_clean_uhf_bursts"), "narrow filter, 5 kHz off: a clean copy (%.1f dB)" % float(r.get("eff", -99.0)))
+	RfManager.save_recording("uhf_bursts", float(r["eff"]), 433.915, "home")
+	check(RfManager.identify("uhf_bursts")["ok"], "the bursts are identified as telemetry")
+	_bearing_from("uhf_bursts", "university")
+	_bearing_from("uhf_bursts", "hospital")
+	check(RfManager.located("uhf_bursts"), "the bursts are located from the university and the hospital")
+	# ---- save, load and old saves
+	RfManager.set_filter("wide")
+	check(sm.save_game("3"), "save with radio progress")
+	sm.reset_all_for_new_game("Other")
+	check(RfManager.recordings.is_empty() and RfManager.bearings.is_empty(), "a new game clears recordings and bearings")
+	check(sm.load_game("3"), "load it back")
+	check(RfManager.recordings.has("uhf_bursts") and RfManager.identified.has("uhf_bursts") and RfManager.bearings.get("uhf_bursts", []).size() == 2 and RfManager.filter_id() == "wide" and RfManager.band() == "uhf", "recordings, identifications, bearings and settings survive a reload")
+	RfManager.load_save_data({})
+	check(RfManager.band() == "fm" and RfManager.recordings.is_empty(), "an old save without radio data starts with a fresh scanner")
+	RfManager.load_save_data({"settings": {"band": "nonsense", "filter": "x", "span": 9, "freq": {"vhf": 150.0}}, "identified": ["bogus"]})
+	check(RfManager.band() == "fm" and RfManager.filter_id() == "standard" and int(RfManager.settings["span"]) <= 2 and is_equal_approx(float(RfManager.settings["freq"]["vhf"]), 150.0) and RfManager.identified.is_empty(), "damaged radio save data falls back safely")
+	sm.load_game("3")
+	# ---- in the world
+	var main = load("res://scripts/main.gd").new()
+	get_tree().root.add_child(main)
+	await get_tree().process_frame
+	main.load_slot("3")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var game = main.current
+	for c in game.ui.root.get_children():
+		if c is ChapterCard:
+			c._finish()
+	await create_timer(0.6).timeout
+	await step_dialogues()
+	await close_ui(game)
+	if not RfManager.located("uhf_bursts"):
+		sm.load_game("3")
+		await get_tree().process_frame
+	game.ui.open_panel("workshop_menu")
+	await get_tree().process_frame
+	var wm_panel = game.ui.current_panel
+	var has_btn := false
+	for b in wm_panel.find_children("*", "Button", true, false):
+		if (b as Button).text.begins_with("Field scanner") and not (b as Button).disabled:
+			has_btn = true
+	check(has_btn, "the workshop menu has a field scanner button")
+	game.ui.open_panel("scanner")
+	await get_tree().process_frame
+	await create_timer(0.4).timeout
+	var sp = game.ui.current_panel
+	check(sp != null and sp.get_meta("panel_name", "") == "scanner" and sp.spectrum != null and sp.freq_label.text.contains("MHz"), "the field scanner opens with a live spectrum")
+	sp.tab = "df"
+	sp._build_tab()
+	await get_tree().process_frame
+	check(sp.dial != null and sp.dial.size.x > 100.0, "the direction finder dial fits on screen")
+	sp._sweep()
+	check(sp.dial.sweep.size() == 36, "the dial shows a sweep")
+	await close_ui(game)
+	game.ui.open_panel("scanner", {"lab": true})
+	await get_tree().process_frame
+	sp = game.ui.current_panel
+	var df_btn_disabled := false
+	for b in sp.tab_row.get_children():
+		if (b as Button).text == "Direction finder":
+			df_btn_disabled = (b as Button).disabled
+	check(sp.lab_mode and df_btn_disabled, "on the workshop antenna the direction finder is off")
+	await close_ui(game)
+	GameState.world["area"] = "home"
+	inv.add("canned_food", 3, false)
+	gs.energy = 100.0
+	await game.travel_to("research_lab")
+	await create_timer(0.3).timeout
+	check(game.district != null and game.world.interactables.has("rf_site_uhf_bursts"), "the located telemetry box is there in the research lab")
+	var near := true
+	var site_it = game.world.interactables["rf_site_uhf_bursts"]
+	for id in game.district.interactables.keys():
+		if id != "rf_site_uhf_bursts" and game.district.interactables[id].position.distance_to(site_it.position) < 2.5:
+			near = false
+	check(near, "the site doesn't crowd any other interactable")
+	await interact(game, "rf_site_uhf_bursts")
+	check(gs.has_flag("rf_found_uhf_bursts") and gs.has_flag("telemetry_numbers") and qm.is_completed("s10_hunt_bursts"), "investigating the box finishes the third hunt")
+	await step_dialogues()
+	check(RfManager.is_on("uhf_bursts"), "the telemetry station keeps sending after you leave it")
+	game.ui.open_panel("travel")
+	await get_tree().process_frame
+	await create_timer(0.2).timeout
+	check(game.ui.current_panel != null, "the city map draws with bearings on it")
+	await close_ui(game)
 	sm.delete_slot("3")
 	sm.delete_slot("auto")
 	main.queue_free()

@@ -20,6 +20,12 @@ func _ready() -> void:
 		row.add_child(UITheme.button("City travel map", func():
 			close_panel()
 			station_requested.emit("travel", {}), 0))
+	if RfManager.has_scanner():
+		var fs := UITheme.button("Field scanner and direction finder", func():
+			close_panel()
+			station_requested.emit("scanner", {}), 0, true)
+		fs.custom_minimum_size.y = 64
+		v.add_child(fs)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 10)

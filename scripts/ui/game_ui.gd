@@ -25,6 +25,7 @@ const PANELS := {
 	"workshop_menu": "res://scripts/ui/workshop_menu_panel.gd",
 	"labs": "res://scripts/ui/lab_panel.gd",
 	"contracts": "res://scripts/ui/contract_panel.gd",
+	"scanner": "res://scripts/ui/scanner_panel.gd",
 }
 
 var root: Control

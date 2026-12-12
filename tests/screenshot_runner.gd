@@ -43,6 +43,9 @@ func run() -> void:
 	if OS.get_environment("SHOTS") == "labs":
 		await _labs(game)
 		return
+	if OS.get_environment("SHOTS") == "radio":
+		await _radio(game)
+		return
 	game.ui.open_panel("power")
 	await wait(0.5)
 	await shot("06_power_panel")
@@ -324,6 +327,96 @@ func _labs(game) -> void:
 	await wait(0.5)
 	await shot("47_contract_board")
 	game.ui.close_panels()
+	A["SaveManager"].delete_slot("3")
+	A["SaveManager"].delete_slot("auto")
+	get_tree().quit()
+
+
+## v0.7 field scanner, direction finder, city map bearings and a hunt site.
+func _radio(game) -> void:
+	var gs = A["GameState"]
+	var qm = A["QuestManager"]
+	A["DialogueManager"].skip_all()
+	A["DialogueManager"].reset()
+	gs.set_flag("radio_inspected")
+	gs.set_flag("heard_harbor")
+	gs.set_flag("chapter1_complete")
+	gs.set_flag("read_dn_university_telescope")
+	A["InventoryManager"].add("df_kit", 1, false)
+	game.ui.close_panels()
+	for t in game.ui.hud.toast_box.get_children():
+		t.queue_free()
+	game.ui.open_panel("scanner", {"lab": true})
+	await wait(2.0)
+	await shot("48_scanner_fm")
+	game.ui.close_panels()
+	# The weather beacon from the comm tower: record and identify it.
+	gs.world["area"] = "comm_tower"
+	RfManager.set_band("uhf")
+	RfManager.set_filter("narrow")
+	RfManager.set_span(1)
+	RfManager.set_freq(432.4)
+	var rx := RfManager.scanner_rx()
+	RfManager.set_bearing(roundf(RfManager.apparent_bearing("weather_beacon", "comm_tower", rx["pos"], RfSources.source("weather_beacon")["pos"])))
+	RfManager.save_recording("weather_beacon", 31.0, 432.4, "comm_tower")
+	RfManager.identify("weather_beacon")
+	RfManager.save_recording("harbor_marine", 4.0, 156.8, "home")
+	game.ui.open_panel("scanner")
+	await wait(2.0)
+	for t in game.ui.hud.toast_box.get_children():
+		t.queue_free()
+	await wait(0.2)
+	await shot("49_scanner_uhf_listen")
+	game.ui.close_panels()
+	# Direction finding on the data bursts from the university.
+	qm.start("s10_hunt_bursts", false)
+	gs.world["area"] = "hospital"
+	RfManager.set_freq(433.92)
+	rx = RfManager.scanner_rx()
+	RfManager.set_bearing(roundf(RfManager.apparent_bearing("uhf_bursts", "hospital", rx["pos"], RfSources.source("uhf_bursts")["pos"])))
+	RfManager.take_bearing()
+	gs.world["area"] = "university"
+	rx = RfManager.scanner_rx()
+	RfManager.set_bearing(roundf(RfManager.apparent_bearing("uhf_bursts", "university", rx["pos"], RfSources.source("uhf_bursts")["pos"])) + 4.0)
+	game.ui.open_panel("scanner", {"tab": "df"})
+	await wait(1.0)
+	var sp = game.ui.current_panel
+	sp._sweep()
+	await wait(1.2)
+	for t in game.ui.hud.toast_box.get_children():
+		t.queue_free()
+	await wait(0.2)
+	await shot("50_scanner_direction_finder")
+	game.ui.close_panels()
+	# Second bearing for the voice, then the city map.
+	qm.start("s08_hunt_voice", false)
+	gs.world["area"] = "home"
+	RfManager.set_band("fm")
+	RfManager.set_freq(106.7)
+	rx = RfManager.scanner_rx()
+	RfManager.set_bearing(roundf(RfManager.apparent_bearing("fm_voice", "home", rx["pos"], RfSources.source("fm_voice")["pos"])))
+	RfManager.take_bearing()
+	game.ui.open_panel("travel")
+	await wait(1.0)
+	await shot("51_city_map_bearings")
+	game.ui.close_panels()
+	gs.world["area"] = "electronics_market"
+	rx = RfManager.scanner_rx()
+	RfManager.set_bearing(roundf(RfManager.apparent_bearing("fm_voice", "electronics_market", rx["pos"], RfSources.source("fm_voice")["pos"])))
+	RfManager.take_bearing()
+	gs.world["area"] = "home"
+	gs.energy = 100.0
+	await game.travel_to("residential")
+	await wait(1.0)
+	var site: Vector3 = RfSources.source("fm_voice")["site"]
+	game.player.global_position = DistrictWorld.ORIGIN + site + Vector3(-0.6, 0.05, 2.2)
+	game.player.model.rotation.y = PI
+	game.camera.snap()
+	await wait(1.2)
+	for t in game.ui.hud.toast_box.get_children():
+		t.queue_free()
+	await wait(0.3)
+	await shot("52_hunt_site")
 	A["SaveManager"].delete_slot("3")
 	A["SaveManager"].delete_slot("auto")
 	get_tree().quit()

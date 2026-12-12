@@ -176,6 +176,7 @@ class TravelMap extends Control:
 			for i in n:
 				if i % 2 == 0:
 					draw_line(here.lerp(to, float(i) / n), here.lerp(to, float(i + 1) / n), Color(1.0, 0.8, 0.4, 0.8), 2.0)
+		_draw_bearings(font)
 		var pins: Array = Travel.ids()
 		pins.append(Travel.HOME)
 		for id in pins:
@@ -198,3 +199,28 @@ class TravelMap extends Control:
 		# You are here.
 		draw_arc(here, 15.0 + fmod(_t * 14.0, 12.0), 0, TAU, 32, Color(1, 1, 1, 0.8 - fmod(_t * 14.0, 12.0) / 15.0), 2.0)
 		draw_rect(full, Color(0.3, 0.8, 1.0, 0.4), false, 1.5)
+
+	## Direction-finder bearings still being worked on, and where they cross.
+	func _draw_bearings(font: Font) -> void:
+		var k := 0
+		for id in RfManager.bearings.keys():
+			if RfManager.found(id) or RfManager.bearings[id].is_empty():
+				continue
+			var col: Color = [Color(0.4, 0.95, 0.55), Color(1.0, 0.5, 0.8), Color(0.6, 0.7, 1.0), Color(1.0, 0.85, 0.35)][k % 4]
+			k += 1
+			for b in RfManager.bearings[id]:
+				var from := Travel.map_pos_of(String(b["area"]))
+				var dv := RfManager.bearing_dir(float(b["bearing"]))
+				# Stop the line at the edge of the map.
+				var t := 1100.0
+				if dv.x > 0.001: t = minf(t, (CityMap.SIZE.x - from.x) / dv.x)
+				if dv.x < -0.001: t = minf(t, -from.x / dv.x)
+				if dv.y > 0.001: t = minf(t, (CityMap.SIZE.y - from.y) / dv.y)
+				if dv.y < -0.001: t = minf(t, -from.y / dv.y)
+				var to := from + dv * maxf(t, 0.0)
+				draw_line(to_screen(from), to_screen(to), Color(col.r, col.g, col.b, 0.75), 2.0)
+			var est := RfManager.estimate(id)
+			if est.get("ok", false):
+				var c := to_screen(est["pos"])
+				draw_arc(c, maxf(float(est["radius"]) * _scale, 8.0), 0, TAU, 40, col, 2.0)
+				draw_string(font, c + Vector2(10, -10), RfManager.source_name(id), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
