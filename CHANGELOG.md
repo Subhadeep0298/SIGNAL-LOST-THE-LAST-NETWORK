@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0: Communication network (2026-12-12)
+
+The fifth milestone of the expansion. Chapter 1's tower, antenna, Harbor link and carrier work exactly as before; the network is a second radio system that starts once the tower is repaired.
+
+- A backbone network on 446 MHz: a hub at the workshop, a relay station on Kestrel Ridge, three solar repeaters and six settlement nodes, each built on site in its district with real parts.
+- Every hop uses the game's link budget, with three channels, hidden transmitters that interfere when they can't hear each other, link capacity in voice channels, routing along the widest path with load balancing, and congestion that cuts service.
+- Power management: transmitter power (50 mW, 500 mW, 2 W), solar charging by daylight and weather, batteries that can run flat overnight, and solar and battery upgrades. The hub draws from the tower circuit.
+- Wear and maintenance: condition falls faster in rain, storms and on the exposed ridge; worn nodes fail with one of five faults that you inspect and repair on site; service visits restore them. Sam warns early and spots faults, Tomas halves the wear.
+- A Network operations screen (from the Workshop menu or any node site): a live map with link quality, load, congestion and traffic, and an inspector for every node with signal, power, battery, condition, settlement service and controls.
+- Connected settlements send supplies to workshop storage once a day. Five communication contracts: the hospital, the Railyard camp, emergency services, a regional network and the two research sites.
+- Story: journal entries per settlement, a clue about the carrier, and a regional network opens a new district, the Harbor Docks.
+- Saves still version 3. Older saves load with no network.
+- 61 new checks (434 in total).
+
 ## 0.7.0: Radio investigation (2026-12-12)
 
 The fourth milestone of the expansion. Chapter 1's radio, its stations and the carrier work exactly as before.

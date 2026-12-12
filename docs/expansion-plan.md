@@ -67,7 +67,7 @@ UIManager
 | 2 | Districts and world map | A travel map; districts built on demand away from the street (only one loaded at a time); each with its own look, containers, notes, hidden spot and optional objectives. | Done (0.5.0) |
 | 3 | Workshop rooms and contracts | New lab rooms and stations with upgrades that change gameplay; a contract board with templated engineering jobs and difficulty levels; new resources and blueprints. | Done (0.6.0) |
 | 4 | Radio signal hunting | A wider radio band, bandwidth and sensitivity, directional antenna aiming, recording and identifying signals, and triangulation from several places. | Done (0.7.0) |
-| 5 | Communication network | Several nodes (towers, repeaters, settlement nodes), power, reliability and maintenance, an interactive network map and communication contracts. | Planned |
+| 5 | Communication network | Several nodes (towers, repeaters, settlement nodes), power, reliability and maintenance, an interactive network map and communication contracts. | Done (0.8.0) |
 | 6 | Day, night and world restoration | A visible day and night cycle, fog, wind and storms with small gameplay effects, and restored infrastructure that shows in the world. | Planned |
 | 7 | Automation and skills | Assigning recruited specialists to workshop jobs, automation that unlocks gradually, and six skill areas that unlock abilities. | Planned |
 | 8 | Chapter 2 | An optional storyline about the encrypted transmission, with choices that change outcomes. | Planned |

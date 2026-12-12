@@ -46,6 +46,9 @@ func run() -> void:
 	if OS.get_environment("SHOTS") == "radio":
 		await _radio(game)
 		return
+	if OS.get_environment("SHOTS") == "net":
+		await _net(game)
+		return
 	game.ui.open_panel("power")
 	await wait(0.5)
 	await shot("06_power_panel")
@@ -420,3 +423,72 @@ func _radio(game) -> void:
 	A["SaveManager"].delete_slot("3")
 	A["SaveManager"].delete_slot("auto")
 	get_tree().quit()
+
+func _clear_toasts(game) -> void:
+	for t in game.ui.hud.toast_box.get_children():
+		t.queue_free()
+
+func _net(game) -> void:
+	var gs = A["GameState"]
+	var inv = A["InventoryManager"]
+	var rm = A["ResourceManager"]
+	A["DialogueManager"].skip_all()
+	A["DialogueManager"].reset()
+	for f in ["radio_inspected", "workshop_powered", "bill_radio_working", "met_asha", "read_dn_university_telescope", "tower_online", "chapter1_complete", "visited_underground", "tower_repaired", "heard_harbor"]:
+		gs.set_flag(f)
+	rm.battery_wh = 1000.0
+	rm.circuits["tower"] = true
+	game.ui.close_panels()
+	# Build the hub and a handful of nodes; leave the far east unbuilt.
+	for id in ["hub", "market", "maple", "ridge", "university", "research", "bunker", "hospital"]:
+		for it in NetGrid.build_cost(id).keys():
+			inv.add(String(it), int(NetGrid.build_cost(id)[it]), false)
+		var d := String(NetSites.site(id)["district"])
+		gs.world["area"] = "home" if d == "home" else d
+		NetGrid.build(id)
+	gs.world["area"] = "home"
+	NetGrid.nodes["hospital"]["fault"] = "water"
+	NetGrid.nodes["hospital"]["fault_known"] = true
+	NetGrid.nodes["ridge"]["battery_wh"] = 140.0
+	NetGrid._status_changed()
+	await wait(0.5)
+	_clear_toasts(game)
+	game.ui.open_panel("netops", {"node": "ridge"})
+	await wait(1.5)
+	_clear_toasts(game)
+	await wait(0.2)
+	await shot("53_network_map_ridge")
+	game.ui.close_panels()
+	game.ui.open_panel("netops", {"node": "hospital"})
+	await wait(1.2)
+	_clear_toasts(game)
+	await wait(0.2)
+	await shot("54_network_fault_hospital")
+	game.ui.close_panels()
+	gs.energy = 100.0
+	inv.add("canned_food", 2, false)
+	await game.travel_to("comm_tower")
+	await wait(1.0)
+	var site: Vector3 = NetSites.site("ridge")["site"]
+	game.player.global_position = DistrictWorld.ORIGIN + site + Vector3(1.2, 0.05, 3.2)
+	game.player.model.rotation.y = PI
+	game.camera.snap()
+	await wait(1.2)
+	_clear_toasts(game)
+	await wait(0.2)
+	await shot("55_ridge_relay_in_world")
+	gs.set_flag("net_regional")
+	gs.world["area"] = "home"
+	gs.energy = 100.0
+	await game.travel_to("harbor")
+	A["ResourceManager"].set_weather("clear")
+	gs.game_minutes = floorf(gs.game_minutes / 1440.0) * 1440.0 + 1440.0 + 360.0
+	NetGrid.last_minutes = gs.game_minutes
+	await wait(1.0)
+	game.player.global_position = DistrictWorld.ORIGIN + Vector3(-1.0, 0.05, -1.5)
+	game.player.model.rotation.y = 0.0
+	game.camera.snap()
+	await wait(1.4)
+	_clear_toasts(game)
+	await wait(0.2)
+	await shot("56_harbor_docks")

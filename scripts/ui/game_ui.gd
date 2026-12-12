@@ -26,6 +26,7 @@ const PANELS := {
 	"labs": "res://scripts/ui/lab_panel.gd",
 	"contracts": "res://scripts/ui/contract_panel.gd",
 	"scanner": "res://scripts/ui/scanner_panel.gd",
+	"netops": "res://scripts/ui/net_panel.gd",
 }
 
 var root: Control

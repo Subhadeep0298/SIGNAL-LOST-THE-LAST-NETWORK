@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_oeqyu"]
+
+[resource]
+script = ExtResource("1_oeqyu")
+id = "net_research"
+title = "Connect two research sites"
+client = "noor"
+kind = "network"
+description = "Noor wants the university's physics lab and the Meridian research site on the same network, so the old telescope data can be compared."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"rf_module": 1
+}
+},
+"days": 4,
+"label": "Within 4 days",
+"type": "deadline"
+},
+"objectives": [{
+"a": "university",
+"b": "research",
+"type": "net_pair"
+}],
+"rewards": {
+"items": {
+"microcontroller": 1,
+"opamp": 2
+},
+"trust": 10,
+"xp": {
+"communication": 70,
+"engineering": 20
+}
+}
+}]
+offer_if = {
+"flag": "net_hub_installed"
+}

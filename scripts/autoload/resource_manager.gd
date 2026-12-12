@@ -71,7 +71,7 @@ func load_watts() -> float:
 		if circuits[c]:
 			total += LOADS.get(c, 0.0)
 			if c == "tower":
-				total += NetworkManager.tower_tx_power_w() * 2.0
+				total += NetworkManager.tower_tx_power_w() * 2.0 + NetGrid.hub_draw_w()
 			elif c == "labs":
 				total += WorkshopManager.lab_load_watts()
 	return total
@@ -81,7 +81,7 @@ func load_breakdown() -> Dictionary:
 	for c in circuits.keys():
 		var w: float = LOADS.get(c, 0.0)
 		if c == "tower":
-			w += NetworkManager.tower_tx_power_w() * 2.0
+			w += NetworkManager.tower_tx_power_w() * 2.0 + NetGrid.hub_draw_w()
 		elif c == "labs":
 			w = WorkshopManager.lab_load_watts()
 		out[c] = w if circuits[c] else 0.0

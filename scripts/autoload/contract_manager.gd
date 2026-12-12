@@ -108,6 +108,12 @@ func objective_possible(o: Dictionary) -> bool:
 		"equip":
 			var e := Labs.equipment(String(o.get("equipment", "")))
 			return not e.is_empty() and WorkshopManager.has_lab(String(e["room"]))
+		"net_node":
+			return NetSites.SITES.has(String(o.get("node", ""))) and NetworkManager.tower_repaired()
+		"net_pair":
+			return NetSites.SITES.has(String(o.get("a", ""))) and NetSites.SITES.has(String(o.get("b", ""))) and NetworkManager.tower_repaired()
+		"net_count":
+			return int(o.get("n", 0)) > 0 and int(o.get("n", 0)) <= NetSites.settlements().size() and NetworkManager.tower_repaired()
 	return false
 
 func module_source(item_id: String) -> LabProjectData:
@@ -228,6 +234,12 @@ func _state_done(o: Dictionary, c: Dictionary = {}) -> bool:
 			return NetworkManager.link_established(String(o["location"]))
 		"equip":
 			return WorkshopManager.has_equipment(String(o["equipment"]))
+		"net_node":
+			return NetGrid.connected(String(o["node"])) and NetGrid.service(String(o["node"])) >= 0.5
+		"net_pair":
+			return NetGrid.connected(String(o["a"])) and NetGrid.connected(String(o["b"]))
+		"net_count":
+			return NetGrid.connected_settlements().size() >= int(o["n"])
 		"build":
 			var base := int(c.get("base", {}).get("build_" + String(o["blueprint"]), 0)) if not c.is_empty() else WorkshopManager.built_count(String(o["blueprint"]))
 			return WorkshopManager.built_count(String(o["blueprint"])) >= base + int(o.get("n", 1)) if not c.is_empty() else false
@@ -382,6 +394,12 @@ func describe_objective(o: Dictionary, c: Dictionary = {}) -> String:
 			return "Establish the link to %s" % Data.location(String(o["location"])).display_name
 		"equip":
 			return "Install the %s" % String(Labs.equipment(String(o["equipment"]))["name"]).to_lower()
+		"net_node":
+			return "Put %s on the network with good service" % String(NetSites.site(String(o["node"]))["name"])
+		"net_pair":
+			return "Connect %s and %s at the same time" % [String(NetSites.site(String(o["a"]))["name"]), String(NetSites.site(String(o["b"]))["name"])]
+		"net_count":
+			return "Have %d settlements on the network at once (now %d)" % [int(o["n"]), NetGrid.connected_settlements().size()]
 	return "?"
 
 func reward_text(r: Dictionary) -> String:

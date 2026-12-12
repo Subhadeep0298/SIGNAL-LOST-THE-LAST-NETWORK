@@ -47,7 +47,7 @@ objectives = [{
 "id": "find",
 "markers": ["rf_site_fm_voice"],
 "target": "rf_found_fm_voice",
-"text": "Travel there and investigate: Transmitter in an attic window",
+"text": "Travel there and investigate: Transmitter on a garden table",
 "type": "flag"
 }]
 rewards = {

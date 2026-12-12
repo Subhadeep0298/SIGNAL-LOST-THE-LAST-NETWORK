@@ -977,6 +977,22 @@ func _districts() -> void:
 		"notes": [{"key": "rota", "pos": Vector3(0, 0, -6), "title": "Camp rota", "body": "Generator: 2 hours morning, 2 hours evening. Water run Tuesdays. Radio watch: NOBODY, since Arjun left. If anyone can fix the old railway radio, Elena will owe them."}],
 		"cache": {"pos": Vector3(-16, 0, -22), "name": "Signal box drawer", "items": {"relay": 2, "switch_toggle": 3, "copper_wire": 4, "speaker": 1}, "hint": "The old signal box still has its spare relays."},
 	})
+	_district({"id": "harbor", "name": "Harbor Docks", "theme": "harbor", "map": Vector2(1700, 380),
+		"desc": "Container cranes, a fishing fleet tied up for good and the long pier out to Harbor Settlement. Mara's people fish here at dawn.",
+		"locked": "The road to the docks is long and blind. Build a regional network (four settlements and the ridge relay) so Mara can guide you in.",
+		"unlock": {"flag": "net_regional"}, "hazard": "wind",
+		"ground": Color(0.2, 0.22, 0.24), "accent": Color(0.4, 0.85, 1.0),
+		"facade": [Color(0.36, 0.42, 0.46), Color(0.5, 0.36, 0.28), Color(0.42, 0.44, 0.4)],
+		"containers": [
+			{"key": "harbormaster", "name": "Harbormaster's office", "pos": Vector3(-12, 0, -7), "items": {"military_radio_board": 1, "coax_cable": 2, "rf_connector": 2}, "rare": true},
+			{"key": "chandlery", "name": "Ship chandlery", "pos": Vector3(12, 0, -9), "items": {"aluminum_rod": 3, "copper_wire": 4, "fuse_10a": 2, "li_ion_cell": 4}},
+			{"key": "trawler", "name": "Trawler wheelhouse", "pos": Vector3(-11, 0, -20), "items": {"speaker": 1, "rf_module": 1, "canned_food": 3}},
+		],
+		"notes": [
+			{"key": "logbook", "pos": Vector3(3, 0, -15), "title": "Coastguard watch log", "body": "Day 3: the carrier on 104.3 is strongest out at sea, not in the city. Bearing from the pier head is due east, toward the old weather platform. Mara says not to answer it. I've stopped writing down the numbers. - Watch officer"},
+		],
+		"cache": {"pos": Vector3(16, 0, -22), "name": "Net locker under the pier", "items": {"li_battery_pack": 1, "solar_cell": 2, "antibiotics": 1}, "hint": "Fishermen keep their best kit where the tide can't take it."},
+	})
 
 func _district_people() -> void:
 	_npc({
@@ -1563,6 +1579,37 @@ func _contracts() -> void:
 			"rewards": {"items": {"solar_cell": 2, "capacitor_electrolytic": 3}, "xp": {"engineering": 50}, "trust": 8},
 			"challenge": {"type": "deadline", "days": 2, "label": "Deliver within 2 days", "bonus": {"items": {"microcontroller": 1}}}}],
 		{}, true)
+	# ---- communication network contracts (v0.8, Milestone 5)
+	_contract("net_hospital", "Restore hospital communications", "leila", "network",
+		"St. Agnes has a generator but no way to call for help. Dr. Okoye wants a network node on the roof and a link that holds.",
+		[{"objectives": [{"type": "net_node", "node": "hospital"}],
+			"rewards": {"items": {"medical_supplies": 2, "first_aid": 1}, "xp": {"communication": 60}, "trust": 10},
+			"challenge": {"type": "deadline", "days": 3, "label": "Have it working within 3 days", "bonus": {"items": {"li_battery_pack": 1}}}}],
+		{"flag": "net_hub_installed"})
+	_contract("net_railyard", "Connect the Railyard camp", "elena", "network",
+		"Eight people at the Railyard and not one working radio. Elena wants the camp on your network so they can call for help.",
+		[{"objectives": [{"type": "net_node", "node": "railyard"}],
+			"rewards": {"items": {"canned_food": 3, "water_bottle": 3}, "xp": {"communication": 50}, "trust": 10},
+			"challenge": {"type": "deadline", "days": 3, "label": "Connect them within 3 days", "bonus": {"items": {"solar_cell": 1}}}}],
+		{"flag": "net_hub_installed"})
+	_contract("net_emergency", "Restore emergency services", "leila", "network",
+		"If the shelter under the city and the hospital can both reach the workshop, injured people can be moved before the storms.",
+		[{"objectives": [{"type": "net_pair", "a": "bunker", "b": "hospital"}],
+			"rewards": {"items": {"medical_supplies": 3, "rf_module": 1}, "xp": {"communication": 80}, "trust": 12},
+			"challenge": {"type": "deadline", "days": 4, "label": "Link both within 4 days", "bonus": {"items": {"repeater_board": 1}}}}],
+		{"flag": "net_connected_hospital"})
+	_contract("net_regional", "A regional radio network", "sam", "network",
+		"Sam thinks four settlements talking at once would be a real network, not a few lucky links. Prove it.",
+		[{"objectives": [{"type": "net_count", "n": 4}],
+			"rewards": {"items": {"rf_module": 1, "coax_cable": 2, "li_battery_pack": 1}, "xp": {"communication": 100}, "trust": 12},
+			"challenge": {"type": "deadline", "days": 5, "label": "Within 5 days", "bonus": {"items": {"yagi_antenna": 1}}}}],
+		{"flag": "net_hub_installed"})
+	_contract("net_research", "Connect two research sites", "noor", "network",
+		"Noor wants the university's physics lab and the Meridian research site on the same network, so the old telescope data can be compared.",
+		[{"objectives": [{"type": "net_pair", "a": "university", "b": "research"}],
+			"rewards": {"items": {"microcontroller": 1, "opamp": 2}, "xp": {"communication": 70, "engineering": 20}, "trust": 10},
+			"challenge": {"type": "deadline", "days": 4, "label": "Within 4 days", "bonus": {"items": {"rf_module": 1}}}}],
+		{"flag": "net_hub_installed"})
 
 
 # ======================================================================

@@ -63,6 +63,10 @@ Once the workshop has power, the hatch in the floor leads to the lab annex. Set 
 
 Ask Sam about odd signals to get the direction finding kit. The field scanner covers FM, VHF and UHF with filters, a spectrum and waterfall, recording and identification, and a directional antenna. Take bearings from different districts to locate a transmitter on the city map, then go and find it. Three hunts are included. See `docs/radio-investigation.md`.
 
+## Communication network (0.8)
+
+Once the tower is repaired, install a backbone radio at the workshop and build relays, repeaters and settlement nodes across the city. Plan channels, manage solar power and batteries, keep nodes serviced and repair faults on site. Connected settlements send supplies daily, five contracts pay for the work, and a regional network opens the Harbor Docks. See `docs/communication-network.md`.
+
 ## Systems
 
 - Signal simulator (`scripts/autoload/signal_simulator.gd`): log-distance path loss with a terrain-dependent exponent, knife-edge obstacle loss along the path (buildings, Kestrel Ridge), weather fade, interference zones, thermal noise floor, antenna gain and directional pattern, Pr = Pt + Gt + Gr - PL, SNR quality bands. The numbers are tuned so the omni antenna fails and only an aimed Yagi at 25 m closes the Harbor link.
@@ -84,6 +88,7 @@ Ask Sam about odd signals to get the direction finding kit. The field scanner co
 - [Circuit builder](docs/circuit-builder.md): blueprints, netlist evaluation, faults
 - [Labs and contracts](docs/labs-and-contracts.md): lab rooms, the circuit solver, projects and the contract board
 - [Radio investigation](docs/radio-investigation.md): bands, filters, recording, direction finding and the signal hunts
+- [Communication network](docs/communication-network.md): nodes, the radio model, routing, power, wear, contracts and the Harbor docks
 - [Save system](docs/save-system.md): slots, format, corruption recovery, migrations
 - [Content and data](docs/content-and-data.md): how to add items, missions and techs
 - [Android build](docs/android-build.md): exporting and signing APKs
@@ -124,7 +129,7 @@ docs/                         technical documentation and screenshots
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-373 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and regression checks for the 0.2 fixes (pause, build costs, mission chaining, discard protection, objective compass) the 0.3 visuals (procedural surfaces, wet streets, quality settings), the 0.4 survivors (dialogue branches and locked choices, side missions, recruiting and its effects, trading, gifts, saves and older saves, survivors in the world), and the 0.5 districts (travel costs and unlocks, every district built and searched, notes and stashes, hazards, the new survivors, saving inside a district and older saves), and the 0.6 labs (the circuit solver on known circuits, which choices pass every project, every repair fault, room and equipment effects, contracts, saves, and walking into the annex), and the 0.7 radio investigation (filter and interference maths, FM matching the Chapter 1 radio, recording and identifying, sweeps, triangulation, all three hunts from start to finish, saves, and the scanner and map in the running game).
+434 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and regression checks for the 0.2 fixes (pause, build costs, mission chaining, discard protection, objective compass) the 0.3 visuals (procedural surfaces, wet streets, quality settings), the 0.4 survivors (dialogue branches and locked choices, side missions, recruiting and its effects, trading, gifts, saves and older saves, survivors in the world), and the 0.5 districts (travel costs and unlocks, every district built and searched, notes and stashes, hazards, the new survivors, saving inside a district and older saves), and the 0.6 labs (the circuit solver on known circuits, which choices pass every project, every repair fault, room and equipment effects, contracts, saves, and walking into the annex), and the 0.7 radio investigation (filter and interference maths, FM matching the Chapter 1 radio, recording and identifying, sweeps, triangulation, all three hunts from start to finish, saves, and the scanner and map in the running game), and the 0.8 network (channel planning and hidden transmitters, routing and congestion, power overnight, wear and repairs, supplies, contracts, saves, node sites in every district and the Harbor docks).
 
 Screenshots (needs a display or xvfb):
 ```

@@ -46,6 +46,7 @@ func _ready() -> void:
 		"tower": _tower(root)
 		"bunker": _bunker(root)
 		"settlement": _settlement(root)
+		"harbor": _harbor(root)
 	_build_exit(root)
 	_build_containers(root)
 	_build_notes(root)
@@ -54,6 +55,8 @@ func _ready() -> void:
 	kit._merge_static(root)
 	refresh_npcs()
 	refresh_hunt_sites()
+	refresh_net_site()
+	NetGrid.changed.connect(refresh_net_site)
 	EventBus.npcs_changed.connect(refresh_npcs)
 	EventBus.flag_set.connect(_on_flag)
 
@@ -110,6 +113,69 @@ func refresh_hunt_sites() -> void:
 		it.prompt_provider = func() -> String:
 			return ("Look again: " if RfManager.found(id) else "Investigate: ") + nm.to_lower()
 		it.set_marker(not found)
+
+## The network node site in this district: survey stakes until something is
+## built, then a mast whose status lamp shows how the node is doing.
+var _net_root: Node3D
+var _net_sig := ""
+func refresh_net_site() -> void:
+	if not is_inside_tree() or data == null:
+		return
+	var id := NetSites.site_in(data.id)
+	if id == "":
+		return
+	var st := String(NetGrid.status(id)["state"])
+	var sig := "%s|%s" % [st, NetGrid.is_built(id)]
+	if sig == _net_sig and _net_root != null:
+		return
+	_net_sig = sig
+	if _net_root:
+		_net_root.queue_free()
+		_net_root = null
+	var old_it: Node = interactables.get("net_node_" + id)
+	if old_it:
+		kit.interactables.erase("net_node_" + id)
+		interactables.erase("net_node_" + id)
+		old_it.queue_free()
+	if not NetGrid.is_built(id) and not NetGrid.site_unlocked(id):
+		return
+	_net_root = Node3D.new()
+	_net_root.name = "NetSite"
+	add_child(_net_root)
+	var pos: Vector3 = NetSites.site(id)["site"]
+	var metal := _surf("metal", "net_mast", Color(0.55, 0.57, 0.6), 0.45, 0.7)
+	if not NetGrid.is_built(id):
+		var tape := _m("net_tape", Color(1.0, 0.55, 0.1), 0.6)
+		for c in [Vector3(-0.7, 0, -0.7), Vector3(0.7, 0, -0.7), Vector3(-0.7, 0, 0.7), Vector3(0.7, 0, 0.7)]:
+			kit.cyl(_net_root, 0.03, 0.8, pos + c + Vector3(0, 0.4, 0), _surf("wood", "net_stake", Color(0.5, 0.38, 0.22)))
+		kit.box(_net_root, Vector3(1.45, 0.04, 0.04), pos + Vector3(0, 0.7, -0.7), tape)
+		kit.box(_net_root, Vector3(1.45, 0.04, 0.04), pos + Vector3(0, 0.7, 0.7), tape)
+		kit.box(_net_root, Vector3(0.04, 0.04, 1.45), pos + Vector3(-0.7, 0.7, 0), tape)
+		kit.box(_net_root, Vector3(0.04, 0.04, 1.45), pos + Vector3(0.7, 0.7, 0), tape)
+	else:
+		var kind := NetSites.kind_of(id)
+		var h := 9.0 if kind == "relay" else (6.0 if kind == "repeater" else 4.5)
+		kit.box(_net_root, Vector3(1.2, 0.3, 1.2), pos + Vector3(0, 0.15, 0), _surf("concrete", "net_base", Color(0.45, 0.45, 0.45)), true)
+		kit.cyl(_net_root, 0.09, h, pos + Vector3(0, h / 2.0, 0), metal, true, 0.06)
+		kit.cyl(_net_root, 0.035, 1.8, pos + Vector3(0, h + 0.9, 0), _m("net_whip", Color(0.92, 0.92, 0.9), 0.4))
+		kit.box(_net_root, Vector3(0.6, 0.7, 0.35), pos + Vector3(0, 1.3, 0.25), _m("net_box", Color(0.78, 0.78, 0.74), 0.6))
+		var lamp := Color(0.3, 1.0, 0.5)
+		match st:
+			"fault": lamp = Color(1.0, 0.2, 0.15)
+			"power": lamp = Color(0.7, 0.4, 1.0)
+			"isolated", "busy": lamp = Color(1.0, 0.7, 0.2)
+		kit.box(_net_root, Vector3(0.1, 0.1, 0.05), pos + Vector3(0.15, 1.5, 0.44), kit.emissive(lamp, 3.0, true))
+		if NetGrid.power_source(id) == "solar":
+			var panel := kit.box(_net_root, Vector3(1.6, 0.05, 1.0), pos + Vector3(0, h * 0.55, -0.6), _m("rf_panel", Color(0.08, 0.12, 0.25), 0.2, 0.6))
+			panel.rotation.x = -0.6
+	var nm := String(NetSites.site(id)["name"])
+	var it := add_interactable("net_node_" + id, "", pos + Vector3(0, 0, 1.2), 2.0)
+	it.prompt_provider = func() -> String:
+		if not NetGrid.is_built(id):
+			return "Node site: " + nm.to_lower()
+		var f := NetGrid.fault(id)
+		return ("Check the fault: " if f != "" else "Network node: ") + nm.to_lower()
+	it.set_marker(not NetGrid.is_built(id) or NetGrid.fault(id) != "")
 
 # ------------------------------------------------------------ helpers
 
@@ -176,7 +242,7 @@ func _build_ground(root: Node3D) -> void:
 	match data.theme:
 		"residential", "university", "settlement", "tower": kind = "pavers" if data.theme != "settlement" else "concrete"
 		"market", "hospital", "lab": kind = "pavers" if data.theme == "market" else "concrete"
-		"bunker", "substation", "industrial": kind = "concrete"
+		"bunker", "substation", "industrial", "harbor": kind = "concrete"
 	var g := _surf(kind, "ground", data.ground, 0.8)
 	var slab := kit.box(root, Vector3(HALF_W * 2 + 4, 0.2, SOUTH - NORTH + 6), Vector3(0, -0.12, (SOUTH + NORTH) / 2.0), g, true)
 	slab.visible = false
@@ -630,3 +696,44 @@ func _settlement(root: Node3D) -> void:
 	kit.box(root, Vector3(4.05, 1.2, 3.55), Vector3(-15.0, 3.8, -24.0), kit.emissive(Color(1.0, 0.8, 0.5), 0.8))
 	kit.label3d(root, "RAILYARD CAMP · STRANGERS REPORT TO ELENA", Vector3(0, 3.0, 13.6), Color(1.0, 0.75, 0.45), 30, PI, false)
 	_lamp(root, Vector3(9, 0, 6), Color(1.0, 0.75, 0.45), 2.0, true)
+
+func _harbor(root: Node3D) -> void:
+	# Quay edge and dark water along the north side.
+	var water := _m("harbor_water", Color(0.04, 0.09, 0.12), 0.05, 0.3)
+	kit.box(root, Vector3(HALF_W * 2 + 4, 0.05, 4.0), Vector3(0, -0.35, NORTH + 1.0), water)
+	var edge := _surf("concrete", "quay_edge", Color(0.5, 0.48, 0.44))
+	kit.box(root, Vector3(HALF_W * 2, 0.5, 0.6), Vector3(0, 0.1, NORTH + 3.3), edge, true)
+	var bollard := _surf("metal", "bollard", Color(0.12, 0.12, 0.13), 0.5, 0.6)
+	for x in [-16.0, -8.0, 8.0, 16.0]:
+		kit.cyl(root, 0.25, 0.7, Vector3(x, 0.35, NORTH + 4.2), bollard, true)
+	# Two gantry cranes.
+	var yellow := _surf("metal", "crane", Color(0.85, 0.65, 0.12), 0.5, 0.5)
+	for cx in [-13.0, 13.0]:
+		for dx in [-2.5, 2.5]:
+			kit.box(root, Vector3(0.6, 12.0, 0.6), Vector3(cx + dx, 6.0, -15.0), yellow, true)
+		kit.box(root, Vector3(6.2, 0.8, 0.8), Vector3(cx, 12.2, -15.0), yellow)
+		kit.box(root, Vector3(0.8, 0.8, 12.0), Vector3(cx, 12.6, -19.0), yellow)
+		kit.box(root, Vector3(1.4, 1.2, 1.4), Vector3(cx, 11.6, -21.0), yellow)
+		kit.cyl(root, 0.03, 6.0, Vector3(cx, 8.6, -21.0), _m("cable", Color(0.05, 0.05, 0.05), 0.6))
+		var b := kit.omni(root, Vector3(cx, 13.4, -15.0), Color(1.0, 0.25, 0.2), 1.2, 6.0, World.BlinkLight)
+	# Stacked containers.
+	var ship := [Color(0.65, 0.2, 0.15), Color(0.15, 0.35, 0.55), Color(0.2, 0.45, 0.3), Color(0.7, 0.55, 0.2)]
+	for i in 3:
+		kit.box(root, Vector3(6.0, 2.6, 2.4), Vector3(6.0, 1.3, -2.0 - i * 2.6), _surf("shutter", "container%d" % i, ship[i], 0.6, 0.4), true)
+	kit.box(root, Vector3(6.0, 2.6, 2.4), Vector3(6.0, 3.9, -4.6), _surf("shutter", "container3", ship[3], 0.6, 0.4), true)
+	# A trawler up on blocks for repairs.
+	var hull := _surf("metal", "hull", Color(0.75, 0.75, 0.72), 0.5, 0.3)
+	kit.box(root, Vector3(2.8, 1.6, 8.0), Vector3(-5.0, 1.5, -8.0), hull, true)
+	kit.box(root, Vector3(2.85, 0.35, 8.05), Vector3(-5.0, 0.85, -8.0), _m("hull_stripe", Color(0.6, 0.12, 0.1), 0.6))
+	kit.box(root, Vector3(2.2, 1.8, 2.4), Vector3(-5.0, 3.2, -9.5), _surf("plaster", "wheelhouse", Color(0.85, 0.85, 0.82)), true)
+	kit.box(root, Vector3(2.25, 0.5, 2.0), Vector3(-5.0, 3.6, -9.5), _m("glass", Color(0.08, 0.1, 0.14), 0.1, 0.5))
+	kit.cyl(root, 0.06, 4.0, Vector3(-5.0, 6.0, -9.5), bollard)
+	for z in [-11.0, -8.0, -5.0]:
+		kit.box(root, Vector3(1.4, 0.7, 0.6), Vector3(-5.0, 0.35, z), _surf("wood", "blocks", Color(0.35, 0.25, 0.16)))
+	# Nets, buoys and a lamp.
+	for p in [Vector3(-9, 0, 2), Vector3(-8.2, 0, 2.6)]:
+		kit.cyl(root, 0.35, 0.7, p + Vector3(0, 0.35, 0), _m("buoy", Color(1.0, 0.45, 0.1), 0.5), true)
+	kit.box(root, Vector3(2.0, 0.4, 1.4), Vector3(-12.0, 0.2, 4.0), _m("nets", Color(0.2, 0.35, 0.3), 0.95), true)
+	kit.label3d(root, "HARBOR DOCKS · SETTLEMENT PIER 400 M", Vector3(0, 3.0, 13.6), Color(0.6, 0.9, 1.0), 30, PI, false)
+	kit.omni(root, Vector3(0, 4.0, NORTH + 4.0), Color(0.6, 0.85, 1.0), 1.6, 12.0)
+	_lamp(root, Vector3(10, 0, 6), Color(0.8, 0.9, 1.0), 2.0, true)

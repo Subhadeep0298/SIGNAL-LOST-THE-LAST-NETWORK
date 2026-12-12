@@ -230,6 +230,10 @@ func _interact() -> void:
 				_read_district_note(t.id)
 			elif t.id.begins_with("rf_site_"):
 				_investigate_rf(t.id.substr(8))
+			elif t.id.begins_with("net_node_"):
+				var nid: String = t.id.substr(9)
+				NetGrid.inspect(nid)
+				ui.open_panel("netops", {"node": nid})
 			elif LootTables.is_container(t.id):
 				_open_container(t.id)
 

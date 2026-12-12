@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_bywvo"]
+
+[resource]
+script = ExtResource("1_bywvo")
+id = "net_regional"
+title = "A regional radio network"
+client = "sam"
+kind = "network"
+description = "Sam thinks four settlements talking at once would be a real network, not a few lucky links. Prove it."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"yagi_antenna": 1
+}
+},
+"days": 5,
+"label": "Within 5 days",
+"type": "deadline"
+},
+"objectives": [{
+"n": 4,
+"type": "net_count"
+}],
+"rewards": {
+"items": {
+"coax_cable": 2,
+"li_battery_pack": 1,
+"rf_module": 1
+},
+"trust": 12,
+"xp": {
+"communication": 100
+}
+}
+}]
+offer_if = {
+"flag": "net_hub_installed"
+}

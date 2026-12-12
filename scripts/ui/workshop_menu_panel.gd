@@ -20,12 +20,23 @@ func _ready() -> void:
 		row.add_child(UITheme.button("City travel map", func():
 			close_panel()
 			station_requested.emit("travel", {}), 0))
+	var extra := UITheme.hbox(10)
 	if RfManager.has_scanner():
 		var fs := UITheme.button("Field scanner and direction finder", func():
 			close_panel()
 			station_requested.emit("scanner", {}), 0, true)
 		fs.custom_minimum_size.y = 64
-		v.add_child(fs)
+		fs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		extra.add_child(fs)
+	if NetworkManager.tower_repaired():
+		var nb := UITheme.button("Network operations", func():
+			close_panel()
+			station_requested.emit("netops", {}), 0, true)
+		nb.custom_minimum_size.y = 64
+		nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		extra.add_child(nb)
+	if extra.get_child_count() > 0:
+		v.add_child(extra)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 10)

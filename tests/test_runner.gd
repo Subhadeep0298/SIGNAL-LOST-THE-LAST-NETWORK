@@ -24,6 +24,12 @@ func run() -> void:
 	for n in ["Data", "GameState", "InventoryManager", "ResourceManager", "ResearchManager", "WorkshopManager", "SignalSimulator", "NetworkManager", "QuestManager", "DialogueManager", "SaveManager", "Settings", "EventBus"]:
 		A[n] = get_tree().root.get_node(n)
 	# ONLY=rf runs just the newest suite (quick iteration while developing).
+	if OS.get_environment("ONLY") == "net":
+		print("== Communication network (v0.8)")
+		await test_net()
+		print("\nRESULT: %d passed, %d failed" % [passed, failed])
+		finished.emit(1 if failed > 0 else 0)
+		return
 	if OS.get_environment("ONLY") == "rf":
 		print("== Advanced radio investigation (v0.7)")
 		await test_rf()
@@ -50,6 +56,8 @@ func run() -> void:
 	await test_labs()
 	print("== Advanced radio investigation (v0.7)")
 	await test_rf()
+	print("== Communication network (v0.8)")
+	await test_net()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -786,7 +794,7 @@ func test_districts() -> void:
 	var sm = A["SaveManager"]
 	var dm = A["DialogueManager"]
 	# ---- data integrity
-	check(d.districts.size() == 10, "ten districts loaded (%d)" % d.districts.size())
+	check(d.districts.size() == 11, "eleven districts loaded, with the Harbor docks (%d)" % d.districts.size())
 	var ok := true
 	var items_ok := true
 	var themes := {}
@@ -808,7 +816,7 @@ func test_districts() -> void:
 				print("    missing item ", it, " in ", id)
 	check(ok, "every district has a name, description, containers, notes, a stash and a lock hint")
 	check(items_ok, "every district item exists")
-	check(themes.size() == 10 and positions.size() == 10, "ten distinct themes and map positions")
+	check(themes.size() == 11 and positions.size() == 11, "eleven distinct themes and map positions")
 	for id in ["leila", "noor", "elena"]:
 		var c: CharacterData = d.character(id)
 		check(c != null and c.is_survivor() and d.district(c.home) != null and c.recruitable, "%s lives in a district and can join" % id)
@@ -923,7 +931,7 @@ func test_districts() -> void:
 	check(game.world.interactables.has("route_board"), "the street has a city route map")
 	await interact(game, "route_board")
 	var tp = game.ui.current_panel
-	check(tp != null and tp.get_meta("panel_name", "") == "travel" and tp.list.get_child_count() == 10, "the route map opens the travel screen with every district")
+	check(tp != null and tp.get_meta("panel_name", "") == "travel" and tp.list.get_child_count() == 11, "the route map opens the travel screen with every district")
 	await close_ui(game)
 	gs.energy = 100.0
 	await game.travel_to("residential")
@@ -1048,7 +1056,7 @@ func test_labs() -> void:
 	check(r["ok"] and absf(at_tau - 6.32) < 0.25, "solver: an RC circuit reaches 63%% after one time constant (%.2f V)" % at_tau)
 	check(not CircuitTopology.validate([{"id": "R", "type": "R", "n": ["a", "b"], "value": 10.0}])["ok"], "topology: a circuit with no source or ground is rejected before simulating")
 	# ---- data
-	check(d.lab_projects.size() == 10 and d.contracts.size() == 13, "10 lab projects and 13 contract templates load")
+	check(d.lab_projects.size() == 10 and d.contracts.size() == 18, "10 lab projects and 18 contract templates load")
 	var data_ok := true
 	for id in d.lab_projects.keys():
 		var p: LabProjectData = d.lab_projects[id]
@@ -1082,7 +1090,9 @@ func test_labs() -> void:
 			for it in lv.get("rewards", {}).get("items", {}).keys():
 				if d.item(String(it)) == null: c_ok = false
 			for o in lv.get("objectives", []):
-				if not String(o["type"]) in ["lab", "deliver", "build", "visit", "research", "link", "equip"]: c_ok = false
+				if not String(o["type"]) in ["lab", "deliver", "build", "visit", "research", "link", "equip", "net_node", "net_pair", "net_count"]: c_ok = false
+				if String(o["type"]) == "net_node" and not NetSites.SITES.has(String(o["node"])): c_ok = false
+				if String(o["type"]) == "net_pair" and not (NetSites.SITES.has(String(o["a"])) and NetSites.SITES.has(String(o["b"]))): c_ok = false
 				if String(o["type"]) == "lab" and d.lab_projects.get(String(o["project"])) == null: c_ok = false
 				if String(o["type"]) == "deliver" and d.item(String(o["item"])) == null: c_ok = false
 				if String(o["type"]) == "equip" and Labs.equipment(String(o["equipment"])).is_empty(): c_ok = false
@@ -1603,6 +1613,370 @@ func test_rf() -> void:
 	await get_tree().process_frame
 	await create_timer(0.2).timeout
 	check(game.ui.current_panel != null, "the city map draws with bearings on it")
+	await close_ui(game)
+	sm.delete_slot("3")
+	sm.delete_slot("auto")
+	main.queue_free()
+	await get_tree().process_frame
+
+# ------------------------------------------------------------ Milestone 5
+
+const NET_UNLOCK_FLAGS := ["workshop_powered", "bill_radio_working", "met_asha", "read_dn_university_telescope", "tower_online", "chapter1_complete", "visited_underground", "tower_repaired"]
+
+func _net_world_ready() -> void:
+	var gs = A["GameState"]
+	var rm = A["ResourceManager"]
+	for f in NET_UNLOCK_FLAGS:
+		gs.set_flag(f)
+	rm.weather = "clear"
+	rm.battery_wh = 1000.0
+	rm.main_breaker = true
+	rm.circuits["tower"] = true
+	NetGrid._invalidate(true)
+
+func _net_build(id: String) -> bool:
+	var inv = A["InventoryManager"]
+	var cost: Dictionary = NetGrid.build_cost(id)
+	for it in cost.keys():
+		inv.add(String(it), int(cost[it]), false)
+	var d := String(NetSites.site(id)["district"])
+	GameState.world["area"] = "home" if d == "home" else d
+	var ok := bool(NetGrid.build(id)["ok"])
+	GameState.world["area"] = "home"
+	return ok
+
+func _net_at(id: String) -> void:
+	var d := String(NetSites.site(id)["district"])
+	GameState.world["area"] = "home" if d == "home" else d
+
+func test_net() -> void:
+	var d = A["Data"]
+	var gs = A["GameState"]
+	var inv = A["InventoryManager"]
+	var sm = A["SaveManager"]
+	var rm = A["ResourceManager"]
+	sm.reset_all_for_new_game("Net")
+	# ---- data
+	var ok := true
+	for id in NetSites.ORDER:
+		var s := NetSites.site(id)
+		if s.is_empty() or NetSites.kind_def(id).is_empty():
+			ok = false
+			continue
+		if id != "hub":
+			var site: Vector3 = s["site"]
+			if d.district(String(s["district"])) == null or absf(site.x) > DistrictWorld.HALF_W - 2.0 or site.z < DistrictWorld.NORTH + 2.0 or site.z > DistrictWorld.SOUTH - 2.0:
+				ok = false
+		for it in NetGrid.build_cost(id).keys():
+			if d.item(String(it)) == null:
+				ok = false
+		for it in s.get("supply", {}).keys():
+			if d.item(String(it)) == null:
+				ok = false
+		if NetSites.is_settlement(id) and int(s.get("users", 0)) <= 0:
+			ok = false
+	for f in NetSites.FAULTS.keys():
+		for it in NetSites.FAULTS[f]["part"].keys():
+			if d.item(String(it)) == null:
+				ok = false
+	for it in NetSites.SERVICE_COST.keys():
+		if d.item(String(it)) == null:
+			ok = false
+	check(ok and NetSites.ORDER.size() == NetSites.SITES.size(), "every node site has a real district, a place inside it, real parts and supplies")
+	check(NetSites.capacity_for(40.0) > NetSites.capacity_for(20.0) and NetSites.capacity_for(20.0) > NetSites.capacity_for(11.0) and NetSites.capacity_for(5.0) == 0, "a cleaner link carries more voice channels, a bad one carries none")
+	var hd = d.district("harbor")
+	check(hd != null and hd.theme == "harbor" and String(hd.unlock_if.get("flag", "")) == "net_regional" and hd.containers.size() >= 3 and hd.notes.size() >= 1, "the Harbor docks exist and open with a regional network")
+	var net_contracts := 0
+	for cid in ["net_hospital", "net_railyard", "net_emergency", "net_regional", "net_research"]:
+		var t = d.contracts.get(cid)
+		if t != null and t.kind == "network" and d.character(t.client) != null:
+			net_contracts += 1
+	check(net_contracts == 5, "five communication contracts exist with real clients")
+	# ---- locked before the tower
+	check(not NetGrid.site_unlocked("hub") and not NetGrid.build("hub")["ok"] and NetGrid.hub_draw_w() == 0.0, "nothing can be built before the tower is repaired, and the hub draws nothing")
+	var load_before: float = rm.load_watts()
+	_net_world_ready()
+	check(NetGrid.site_unlocked("hub") and not NetGrid.site_unlocked("market"), "the repaired tower opens the hub; other sites wait for it")
+	GameState.world["area"] = "electronics_market"
+	check(not NetGrid.can_build("hub")["ok"] and String(NetGrid.can_build("hub")["reason"]).contains("workshop"), "the hub is installed at the workshop, not in the market")
+	GameState.world["area"] = "home"
+	check(_net_build("hub") and NetGrid.hub_installed and gs.has_flag("net_hub_installed") and NetGrid.online("hub"), "the backbone radio goes in at the workshop and comes online")
+	check(NetGrid.hub_draw_w() > 0.0 and rm.load_watts() > load_before - 0.01, "the hub adds its draw to the tower circuit")
+	check(NetGrid.site_unlocked("market") and NetGrid.site_unlocked("ridge"), "with the hub in, sites in unlocked districts open")
+	GameState.world["area"] = "home"
+	check(not NetGrid.can_build("market")["ok"], "a node has to be built on site")
+	# ---- build everything
+	var built := 0
+	for id in NetSites.ORDER:
+		if id != "hub" and _net_build(id):
+			built += 1
+	check(built == NetSites.ORDER.size() - 1, "every node can be built on site with its parts (%d)" % built)
+	var all_conn := true
+	for sid in NetSites.settlements():
+		if not NetGrid.connected(sid) or NetGrid.service(sid) < 0.99:
+			all_conn = false
+	check(all_conn, "with planned channels every settlement is connected with full service")
+	check(NetGrid.route("research").size() >= 3 and NetGrid.route("research")[0] == "research" and NetGrid.route("research")[-1] == "hub", "far sites route through relays back to the hub (%s)" % str(NetGrid.route("research")))
+	var through_ridge := 0
+	for sid in NetSites.settlements():
+		if NetGrid.route(sid).has("ridge"):
+			through_ridge += 1
+	check(through_ridge >= 3, "the ridge relay carries a big part of the city (%d settlements)" % through_ridge)
+	var cong_ok := true
+	for id in NetSites.ORDER:
+		if id != "hub" and NetGrid.connected(id) and NetGrid.congested(id) != (NetGrid.hop_load(id) > NetGrid.hop_capacity(id)):
+			cong_ok = false
+	check(cong_ok and NetGrid.hop_load("ridge") > 0, "hop loads add up and congestion matches load against capacity")
+	# Knock out two paths: everything squeezes through what's left.
+	NetGrid.nodes["market"]["fault"] = "fuse"
+	NetGrid.nodes["bunker"]["fault"] = "fuse"
+	NetGrid._status_changed()
+	var any_cong := false
+	var svc_low := false
+	for id in NetSites.ORDER:
+		if NetGrid.congested(id):
+			any_cong = true
+	for sid in NetSites.settlements():
+		if NetGrid.connected(sid) and NetGrid.service(sid) < 0.99:
+			svc_low = true
+	check(any_cong and svc_low, "with two nodes down the remaining hop overloads and service drops")
+	NetGrid.nodes["market"]["fault"] = ""
+	NetGrid.nodes["bunker"]["fault"] = ""
+	NetGrid._status_changed()
+	# ---- channel planning and hidden nodes
+	var saved_ch := {}
+	for id in NetGrid.nodes.keys():
+		saved_ch[id] = NetGrid.channel(id)
+		NetGrid.nodes[id]["channel"] = 1
+	NetGrid.hub_channel = 1
+	NetGrid._status_changed()
+	var n_one := NetGrid.connected_settlements().size()
+	var svc_one := 0.0
+	for sid in NetSites.settlements():
+		svc_one += NetGrid.service(sid) if NetGrid.connected(sid) else 0.0
+	svc_one /= float(NetSites.settlements().size())
+	var some_interf := false
+	for id in NetSites.ORDER:
+		for x in NetSites.ORDER:
+			if id != x and String(NetGrid.hop(id, x).get("interferer", "")) != "":
+				some_interf = true
+	check(svc_one < 0.75 and some_interf, "everything on one channel: hidden transmitters wreck the links (%d connected, %d%% average service)" % [n_one, int(svc_one * 100.0)])
+	for id in saved_ch.keys():
+		NetGrid.nodes[id]["channel"] = saved_ch[id]
+	NetGrid._status_changed()
+	check(NetGrid.connected_settlements().size() == NetSites.settlements().size(), "putting the planned channels back restores every link")
+	var h: Dictionary = NetGrid.hop("market", "hub")
+	check(h.has("sinr") and float(h["sinr"]) <= float(h["snr"]) + 0.01, "interference can only lower a link below its noise-only quality")
+	var snr_norm := float(NetGrid.hop("ridge", "university")["snr"])
+	check(NetGrid.can_configure("ridge") and NetGrid.set_power("ridge", "low") and NetGrid.power_level("ridge") == "low", "a connected node can be turned down from the workshop")
+	var snr_low := float(NetGrid.hop("ridge", "university")["snr"])
+	var draw_low: float = NetGrid.draw_w("ridge")
+	NetGrid.set_power("ridge", "normal")
+	check(absf(snr_norm - snr_low - 10.0) < 0.1 and draw_low < NetGrid.draw_w("ridge"), "low power costs the ridge 10 dB on its links but saves battery")
+	check(NetGrid.connected_settlements().size() == NetSites.settlements().size(), "back on normal power every settlement is still connected")
+	check(not NetGrid.set_channel("ridge", 7) and not NetGrid.set_power("ridge", "max"), "only real channels and power levels are accepted")
+	# ---- power over a night
+	var rid := "substation"
+	NetGrid.nodes[rid]["battery_wh"] = NetGrid.battery_capacity(rid)
+	NetGrid.set_power(rid, "high")
+	gs.game_minutes = 13.5 * 60.0 + 3.0 * 1440.0  # 19:30 on a later day
+	NetGrid.last_minutes = gs.game_minutes
+	NetGrid.last_day = gs.day()
+	gs.game_minutes += 10.5 * 60.0
+	NetGrid.simulate()
+	check(bool(NetGrid.node_state(rid)["down"]) and not NetGrid.online(rid), "a solar repeater on high power runs out of battery before dawn")
+	gs.game_minutes += 7.0 * 60.0
+	NetGrid.simulate()
+	check(not bool(NetGrid.node_state(rid)["down"]) and NetGrid.online(rid), "the morning sun charges it back on the air")
+	NetGrid.set_power(rid, "normal")
+	NetGrid.nodes[rid]["battery_wh"] = NetGrid.battery_capacity(rid)
+	var t_night: float = gs.game_minutes - fmod(gs.game_minutes + 360.0, 1440.0) + 1440.0 + 13.5 * 60.0 - 360.0
+	gs.game_minutes = t_night
+	NetGrid.last_minutes = t_night
+	gs.game_minutes += 10.5 * 60.0
+	NetGrid.simulate()
+	check(NetGrid.online(rid) and NetGrid.battery_percent(rid) > 10.0, "on normal power the same repeater lasts the night (%d%% left)" % int(NetGrid.battery_percent(rid)))
+	var cap0: float = NetGrid.solar_capacity_w(rid)
+	inv.add("solar_cell", 1, false)
+	_net_at(rid)
+	check(NetGrid.upgrade(rid, "solar")["ok"] and NetGrid.solar_capacity_w(rid) > cap0, "an extra solar cell raises the panel output")
+	inv.add("li_battery_pack", 1, false)
+	var b0: float = NetGrid.battery_capacity(rid)
+	check(NetGrid.upgrade(rid, "battery")["ok"] and NetGrid.battery_capacity(rid) > b0, "a battery pack adds storage")
+	GameState.world["area"] = "home"
+	check(not NetGrid.upgrade("maple", "solar")["ok"], "a settlement on its own power takes no solar upgrade")
+	# ---- wear, faults, service and repair
+	var fid := "market"
+	NetGrid.nodes[fid]["condition"] = 0.5
+	NetGrid.last_minutes = gs.game_minutes
+	gs.game_minutes += 120.0
+	NetGrid.simulate()
+	check(NetGrid.fault(fid) != "" and not NetGrid.fault_known(fid) and String(NetGrid.status(fid)["state"]) == "fault", "a worn-out node breaks down and nobody knows why yet")
+	check(not NetGrid.connected("maple") or NetGrid.route("maple").find("market") < 0, "traffic stops using the broken node")
+	var r_away: Dictionary = NetGrid.repair(fid)
+	check(not r_away["ok"] and String(r_away["reason"]).begins_with("Go to"), "repairs have to be done on site")
+	_net_at(fid)
+	NetGrid.inspect(fid)
+	check(NetGrid.fault_known(fid), "inspecting the node on site shows the fault")
+	for it in NetGrid.repair_cost(fid).keys():
+		inv.add(String(it), int(NetGrid.repair_cost(fid)[it]), false)
+	check(NetGrid.repair(fid)["ok"] and NetGrid.fault(fid) == "" and NetGrid.condition(fid) >= 60.0 and NetGrid.online(fid), "the right part fixes it")
+	for it in NetSites.SERVICE_COST.keys():
+		inv.add(String(it), int(NetSites.SERVICE_COST[it]), false)
+	NetGrid.nodes[fid]["condition"] = 50.0
+	check(NetGrid.service_node(fid)["ok"] and NetGrid.condition(fid) == 100.0, "a service visit brings the condition back to 100%")
+	GameState.world["area"] = "home"
+	# Wear is faster in storms and on the exposed ridge.
+	NetGrid.nodes["market"]["condition"] = 100.0
+	NetGrid.nodes["ridge"]["condition"] = 100.0
+	rm.weather = "storm"
+	NetGrid.last_minutes = gs.game_minutes
+	gs.game_minutes += 600.0
+	NetGrid.simulate()
+	var wear_m: float = 100.0 - NetGrid.condition("market")
+	var wear_r: float = 100.0 - NetGrid.condition("ridge")
+	rm.weather = "clear"
+	NetGrid.nodes["market"]["condition"] = 100.0
+	NetGrid.last_minutes = gs.game_minutes
+	gs.game_minutes += 600.0
+	NetGrid.simulate()
+	var wear_c: float = 100.0 - NetGrid.condition("market")
+	check(wear_m > wear_c * 2.5 and wear_r > wear_m * 1.4, "storms wear nodes faster, and the exposed ridge fastest (%.1f / %.1f / %.1f)" % [wear_c, wear_m, wear_r])
+	# Sam spots faults at once, Tomas halves the wear and service costs.
+	if not NpcManager.recruited.has("sam"):
+		NpcManager.recruited.append("sam")
+	NetGrid.nodes["maple"]["condition"] = 0.2
+	NetGrid.last_minutes = gs.game_minutes
+	gs.game_minutes += 120.0
+	NetGrid.simulate()
+	check(NpcManager.has_perk("channel_monitor") and NetGrid.fault("maple") != "" and NetGrid.fault_known("maple"), "with Sam on the team a new fault is known straight away")
+	_net_at("maple")
+	for it in NetGrid.repair_cost("maple").keys():
+		inv.add(String(it), int(NetGrid.repair_cost("maple")[it]), false)
+	NetGrid.repair("maple")
+	GameState.world["area"] = "home"
+	NetGrid.nodes["maple"]["condition"] = 100.0
+	# ---- daily supplies and story
+	for sid in NetSites.settlements():
+		NetGrid.nodes[sid]["condition"] = 100.0
+		NetGrid.nodes[sid]["fault"] = ""
+	NetGrid._status_changed()
+	var water0: int = inv.total_count("water_bottle")
+	NetGrid.last_day = gs.day()
+	NetGrid.last_minutes = gs.game_minutes
+	gs.game_minutes += 1440.0
+	NetGrid.simulate()
+	check(inv.total_count("water_bottle") > water0, "connected settlements send supplies once a day (%d to %d water)" % [water0, inv.total_count("water_bottle")])
+	check(gs.has_flag("net_connected_maple") and gs.has_flag("net_connected_hospital") and gs.has_flag("net_carrier_everywhere") and gs.has_flag("net_research_linked"), "connections are remembered and the story notes them")
+	check(gs.has_flag("net_regional") and Travel.unlocked("harbor"), "a regional network opens the Harbor docks on the city map")
+	# ---- contracts
+	var cm = ContractManager
+	check(cm.objective_possible({"type": "net_node", "node": "hospital"}) and not cm.objective_possible({"type": "net_node", "node": "nowhere"}) and cm.objective_possible({"type": "net_count", "n": 4}) and not cm.objective_possible({"type": "net_count", "n": 40}), "network objectives are checked for sense")
+	check(cm._state_done({"type": "net_node", "node": "hospital"}) and cm._state_done({"type": "net_pair", "a": "university", "b": "research"}) and cm._state_done({"type": "net_count", "n": 4}), "a working network fulfils the objectives")
+	check(cm.describe_objective({"type": "net_pair", "a": "bunker", "b": "hospital"}).contains("St. Agnes") and cm.describe_objective({"type": "net_count", "n": 4}).contains("now"), "objectives read in plain words")
+	cm.active = [{"id": "net_railyard", "level": 0, "day": gs.day(), "done": [false], "base": {}, "challenge_ok": true}]
+	check(cm.ready_to_turn_in(cm.active[0]), "with the Railyard on the network the contract can be handed in")
+	var food0: int = inv.total_count("canned_food")
+	check(not cm.turn_in("net_railyard").is_empty() and inv.total_count("canned_food") >= food0 + 3, "handing it in pays out")
+	NetGrid.nodes["railyard"]["fault"] = "fuse"
+	NetGrid._status_changed()
+	check(not cm._state_done({"type": "net_node", "node": "railyard"}), "a broken node no longer counts")
+	NetGrid.nodes["railyard"]["fault"] = ""
+	NetGrid._status_changed()
+	# ---- save and load
+	var snap: Dictionary = NetGrid.get_save_data().duplicate(true)
+	check(sm.save_game("3"), "save with a network")
+	sm.reset_all_for_new_game("Other")
+	check(not NetGrid.hub_installed and NetGrid.nodes.is_empty(), "a new game has no network")
+	check(sm.load_game("3"), "load it back")
+	check(NetGrid.hub_installed and NetGrid.nodes.size() == snap["nodes"].size() and NetGrid.channel("ridge") == int(snap["nodes"]["ridge"]["channel"]) and NetGrid.solar_capacity_w("substation") > NetSites.KINDS["repeater"]["solar_w"], "nodes, channels and upgrades survive a reload")
+	check(NetGrid.connected_settlements().size() == NetSites.settlements().size(), "the network works again after loading")
+	NetGrid.load_save_data({})
+	check(not NetGrid.hub_installed and NetGrid.nodes.is_empty() and NetGrid.hub_draw_w() == 0.0, "an old save without network data starts with none")
+	NetGrid.load_save_data({"hub": true, "hub_channel": 9, "hub_power": "huge", "nodes": {"market": {"condition": 500, "fault": "gremlins", "battery_wh": 99999, "channel": -3, "power": "x", "solar_up": 50}, "atlantis": {}, "maple": "junk"}, "warned": "x"})
+	check(NetGrid.hub_channel == 3 and NetGrid.hub_power == "normal" and NetGrid.nodes.size() == 1 and NetGrid.condition("market") == 100.0 and NetGrid.fault("market") == "fuse" and NetGrid.channel("market") == 1 and NetGrid.battery_wh("market") <= NetGrid.battery_capacity("market") and int(NetGrid.node_state("market")["solar_up"]) == NetSites.MAX_UPGRADES, "damaged network data is cleaned up on load")
+	sm.load_game("3")
+	# ---- in the world
+	var main = load("res://scripts/main.gd").new()
+	get_tree().root.add_child(main)
+	await get_tree().process_frame
+	main.load_slot("3")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var game = main.current
+	for c in game.ui.root.get_children():
+		if c is ChapterCard:
+			c._finish()
+	await create_timer(0.6).timeout
+	await step_dialogues()
+	await close_ui(game)
+	game.ui.open_panel("workshop_menu")
+	await get_tree().process_frame
+	var has_net_btn := false
+	for b in game.ui.current_panel.find_children("*", "Button", true, false):
+		if (b as Button).text.contains("Network operations"):
+			has_net_btn = true
+	check(has_net_btn, "the workshop menu has a Network operations button")
+	await close_ui(game)
+	game.ui.open_panel("netops", {"node": "ridge"})
+	await get_tree().process_frame
+	await create_timer(0.3).timeout
+	var np = game.ui.current_panel
+	check(np != null and np.get_meta("panel_name", "") == "netops", "the network operations screen opens")
+	var small := 0
+	for b in np.find_children("*", "Button", true, false):
+		if (b as Button).visible and (b as Button).size.y < 44.0:
+			small += 1
+	check(small == 0, "every button on the network screen is big enough to tap (%d too small)" % small)
+	await close_ui(game)
+	var crowd_fail: Array = []
+	var phys_fail: Array = []
+	for id in NetSites.ORDER:
+		if id == "hub":
+			continue
+		GameState.world["area"] = "home"
+		gs.energy = 100.0
+		inv.add("canned_food", 2, false)
+		await game.travel_to(String(NetSites.site(id)["district"]))
+		await create_timer(0.25).timeout
+		var key: String = "net_node_" + id
+		if game.district == null or not game.world.interactables.has(key):
+			crowd_fail.append(id + "(missing)")
+			continue
+		var it = game.world.interactables[key]
+		for other in game.district.interactables.keys():
+			if other != key and game.district.interactables[other].position.distance_to(it.position) < 2.5:
+				crowd_fail.append("%s~%s" % [id, other])
+		var site: Vector3 = NetSites.site(id)["site"]
+		var q := PhysicsShapeQueryParameters3D.new()
+		var sph := SphereShape3D.new()
+		sph.radius = 1.2
+		q.shape = sph
+		q.transform = Transform3D(Basis(), DistrictWorld.ORIGIN + site + Vector3(0, 1.6, 0))
+		var hits: Array = game.get_world_3d().direct_space_state.intersect_shape(q, 8)
+		for hres in hits:
+			var col = hres["collider"]
+			var mine := false
+			var pn: Node = col
+			while pn != null:
+				if pn.name == "NetSite":
+					mine = true
+					break
+				pn = pn.get_parent()
+			if not mine and not (col is CharacterBody3D):
+				phys_fail.append("%s:%s" % [id, String(col.name)])
+		if id == "ridge":
+			await interact(game, key)
+			var rp = game.ui.current_panel
+			check(rp != null and rp.get_meta("panel_name", "") == "netops", "walking up to a node opens its screen")
+			await close_ui(game)
+	check(crowd_fail.is_empty(), "every node stands in its district without crowding other things %s" % str(crowd_fail))
+	check(phys_fail.is_empty(), "no node mast overlaps scenery %s" % str(phys_fail))
+	GameState.world["area"] = "home"
+	gs.energy = 100.0
+	await game.travel_to("harbor")
+	await create_timer(0.3).timeout
+	check(game.district != null and game.district.data.id == "harbor" and game.world.interactables.has("d_harbor_harbormaster"), "the Harbor docks can be visited")
 	await close_ui(game)
 	sm.delete_slot("3")
 	sm.delete_slot("auto")
