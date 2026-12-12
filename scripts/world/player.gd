@@ -41,6 +41,31 @@ func _ready() -> void:
 	fill.light_energy = 0.35
 	fill.omni_range = 3.0
 	add_child(fill)
+	# Soft contact shadow so the character sits on the ground even where
+	# real shadows are off (Low quality, indoors).
+	var blob := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1.1, 1.1)
+	blob.mesh = pm
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0.55))
+	g.set_color(1, Color(0, 0, 0, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(0.5, 0.0)
+	gt.width = 64
+	gt.height = 64
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.albedo_texture = gt
+	bm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	blob.material_override = bm
+	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	blob.position.y = 0.025
+	add_child(blob)
 	position = GameState.player_position
 	model.rotation.y = GameState.player_rotation
 

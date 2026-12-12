@@ -25,12 +25,23 @@ var _lightning_t := 8.0
 var _spark: CPUParticles3D
 var _spark_t := 3.0
 var _spark_light: OmniLight3D
+# Premium visuals
+var follow: Node3D                   # the player: rain splashes and dust follow it
+var _splash: CPUParticles3D
+var _dust: CPUParticles3D
+var _dressed: Array = []             # [material, kind] given procedural surfaces
+var _wet_keys := ["asphalt", "sidewalk", "concrete", "marking", "dumpster", "barrel"]
+var _cones_ws: Array = []            # light shafts under workshop lamps (need power)
+var _flicker_cones: Array = []       # [material, light, base alpha]
+var _wet := 0.0
 
 func _ready() -> void:
 	_build_environment()
 	_build_workshop()
 	_build_outside()
 	_build_rain()
+	_build_atmosphere()
+	_dress_surfaces()
 	# Static batching: merge primitives per material and 8 m cell to cut
 	# draw calls while keeping lights local (mobile caps lights per mesh).
 	_merge_static(get_node("Workshop"))
@@ -170,6 +181,8 @@ func _merge_static(root: Node3D, cell := 12.0) -> void:
 			continue
 		if _yagi_node and _yagi_node.is_ancestor_of(mi):
 			continue
+		if mi.is_in_group("no_merge"):
+			continue
 		var gp := mi.global_position
 		var m: Material = mi.material_override
 		var key := "%d_%d_%d" % [m.get_instance_id(), int(floor(gp.x / cell)), int(floor(gp.z / cell))]
@@ -200,21 +213,43 @@ func _merge_static(root: Node3D, cell := 12.0) -> void:
 func _build_environment() -> void:
 	var we := WorldEnvironment.new()
 	env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.035, 0.05, 0.09)
+	# A dark night sky, rarely seen from the camera, gives metal and wet
+	# streets something to reflect.
+	var sky_m := ProceduralSkyMaterial.new()
+	sky_m.sky_top_color = Color(0.02, 0.03, 0.07)
+	sky_m.sky_horizon_color = Color(0.16, 0.2, 0.3)
+	sky_m.ground_horizon_color = Color(0.12, 0.13, 0.18)
+	sky_m.ground_bottom_color = Color(0.02, 0.02, 0.03)
+	sky_m.sky_energy_multiplier = 0.8
+	var sky := Sky.new()
+	sky.sky_material = sky_m
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.32, 0.38, 0.52)
 	env.ambient_light_energy = 0.5
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.1
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# AgX keeps neon and lamps saturated instead of clipping them to white.
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.25
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.16, 0.22, 0.32)
 	env.fog_density = 0.012
-	env.fog_sky_affect = 0.0
+	env.fog_sky_affect = 1.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.7
-	env.glow_bloom = 0.08
-	env.glow_hdr_threshold = 1.0
+	env.glow_intensity = 0.8
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.06
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.glow_hdr_threshold = 0.9
+	env.set_glow_level(1, 1.0)
+	env.set_glow_level(3, 1.0)
+	env.set_glow_level(5, 0.6)
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 1.12
 	we.environment = env
 	add_child(we)
 
@@ -235,6 +270,132 @@ func apply_quality() -> void:
 		rain.amount = [350, 900, 1600][q]
 	get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][q]
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if q < 2 else Viewport.MSAA_2X
+	# Bloom spreads wider on High; Low keeps only the colour grain on surfaces.
+	env.set_glow_level(5, 0.6 if q >= 2 else 0.0)
+	env.adjustment_enabled = q >= 1
+	for d in _dressed:
+		SurfaceKit.dress(d[0], d[1], q >= 1)
+		if _wet_keys.has(d[0].get_meta("surface_key", "")):
+			SurfaceKit.set_wet(d[0], _wet)
+	for c in _cones_ws + _street_cones():
+		c.visible = q >= 1 and (not _cones_ws.has(c) or ResourceManager.circuit_on("lights"))
+	if _splash:
+		_splash.amount = [16, 48, 96][q]
+	if _dust:
+		_dust.visible = q >= 1
+
+func _street_cones() -> Array:
+	return get_tree().get_nodes_in_group("light_cone_street")
+
+## Procedural concrete, brick, asphalt, wood and metal on the shared materials.
+func _dress_surfaces() -> void:
+	for key in _mats.keys():
+		var kind := SurfaceKit.kind_for(key)
+		if kind == "":
+			continue
+		var m: StandardMaterial3D = _mats[key]
+		m.set_meta("surface_key", key)
+		SurfaceKit.dress(m, kind, Settings.graphics_quality >= 1)
+		_dressed.append([m, kind])
+
+## A soft cone of light under a lamp: fakes light scattering in rain and dust.
+func light_cone(parent: Node3D, top: Vector3, height: float, radius: float, color: Color, alpha: float, unique := false) -> MeshInstance3D:
+	var key := "cone_%s_%.2f" % [color.to_html(), alpha]
+	var m: StandardMaterial3D = null if unique else _mats.get(key)
+	if m == null:
+		m = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		m.disable_fog = true
+		m.albedo_color = Color(color.r, color.g, color.b, alpha)
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.35, Color(1, 1, 1, 0.45))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill_from = Vector2(0, 0)
+		gt.fill_to = Vector2(0, 1)
+		gt.width = 4
+		gt.height = 64
+		m.albedo_texture = gt
+		if not unique:
+			_mats[key] = m
+	var cm := CylinderMesh.new()
+	cm.top_radius = radius * 0.08
+	cm.bottom_radius = radius
+	cm.height = height
+	cm.cap_top = false
+	cm.cap_bottom = false
+	cm.radial_segments = 16
+	cm.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = top - Vector3(0, height * 0.5, 0)
+	mi.add_to_group("no_merge")
+	parent.add_child(mi)
+	return mi
+
+## Rain splashes and drifting dust around the player, and wet-street sheen.
+func _build_atmosphere() -> void:
+	_splash = CPUParticles3D.new()
+	_splash.local_coords = false
+	_splash.emitting = false
+	_splash.amount = 48
+	_splash.lifetime = 0.35
+	_splash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_splash.emission_box_extents = Vector3(9, 0, 7)
+	_splash.direction = Vector3.UP
+	_splash.spread = 35
+	_splash.initial_velocity_min = 0.8
+	_splash.initial_velocity_max = 1.8
+	_splash.gravity = Vector3(0, -9.8, 0)
+	# Particle size lives in the quad itself: per-particle scale is not
+	# reliable for billboards on every renderer.
+	_splash.scale_amount_min = 0.6
+	_splash.scale_amount_max = 1.2
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.05, 0.05)
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.albedo_color = Color(0.75, 0.85, 1.0, 0.55)
+	sq.material = sm
+	_splash.mesh = sq
+	add_child(_splash)
+	# Dust motes in the workshop air, lit by the lamps.
+	_dust = CPUParticles3D.new()
+	_dust.position = Vector3(0, 1.8, 0)
+	_dust.amount = 60
+	_dust.lifetime = 9.0
+	_dust.preprocess = 9.0
+	_dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_dust.emission_box_extents = Vector3(7.5, 1.6, 5.5)
+	_dust.direction = Vector3(1, 0.2, 0)
+	_dust.spread = 180
+	_dust.initial_velocity_min = 0.02
+	_dust.initial_velocity_max = 0.08
+	_dust.gravity = Vector3(0, -0.005, 0)
+	_dust.scale_amount_min = 0.6
+	_dust.scale_amount_max = 1.2
+	var dq := QuadMesh.new()
+	dq.size = Vector2(0.02, 0.02)
+	var dm := StandardMaterial3D.new()
+	dm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.albedo_color = Color(1.0, 0.92, 0.8, 0.5)
+	dm.emission_enabled = true
+	dm.emission = Color(1.0, 0.85, 0.6)
+	dm.emission_energy_multiplier = 0.6
+	dq.material = dm
+	_dust.mesh = dq
+	add_child(_dust)
 
 # ---------------------------------------------------------------- workshop
 
@@ -288,6 +449,7 @@ func _build_workshop() -> void:
 		l.flicker_chance = 0.01
 		l.shadow_enabled = false
 		_workshop_lights.append(l)
+		_cones_ws.append(light_cone(ws, lp + Vector3(0, -0.05, 0), 3.3, 1.6, Color(1.0, 0.8, 0.5), 0.07))
 	# Emergency lamp (battery backed, always on, dim orange)
 	_emergency_light = omni(ws, Vector3(6.8, 3.0, -4.8), Color(1.0, 0.45, 0.15), 0.9, 6.0, FlickerLight)
 	box(ws, Vector3(0.3, 0.15, 0.15), Vector3(6.8, 3.2, -5.7), emissive(Color(1.0, 0.4, 0.1), 3.0))
@@ -691,6 +853,9 @@ func _build_street_props(out: Node3D, metal_m: Material, dark_m: Material, concr
 		box(out, Vector3(0.5, 0.12, 0.3), p + Vector3(1.0, 5.95, 0), emissive(Color(1.0, 0.6, 0.25), 3.5))
 		var l := omni(out, p + Vector3(1.0, 5.4, 0), Color(1.0, 0.58, 0.25), 3.4, 13.0, FlickerLight)
 		l.flicker_chance = 0.25 if i == 1 else 0.01
+		var cone := light_cone(out, p + Vector3(1.0, 5.9, 0), 5.9, 1.9, Color(1.0, 0.6, 0.28), 0.055, true)
+		cone.add_to_group("light_cone_street")
+		_flicker_cones.append([cone.material_override, l, 0.055])
 	# Dumpster with scrap
 	var d := Vector3(-18, 0, -28)
 	box(out, Vector3(2.0, 1.3, 1.2), d + Vector3(0, 0.65, 0), mat("dumpster", Color(0.15, 0.35, 0.2), 0.7, 0.3), true)
@@ -724,14 +889,14 @@ func _build_street_props(out: Node3D, metal_m: Material, dark_m: Material, concr
 	_spark.initial_velocity_min = 2.0
 	_spark.initial_velocity_max = 4.5
 	_spark.gravity = Vector3(0, -9.8, 0)
-	_spark.scale_amount_min = 0.03
-	_spark.scale_amount_max = 0.06
+	_spark.scale_amount_min = 0.6
+	_spark.scale_amount_max = 1.2
 	var sq := QuadMesh.new()
-	sq.size = Vector2(1, 1)
+	sq.size = Vector2(0.05, 0.05)
 	var spark_m := StandardMaterial3D.new()
 	spark_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	spark_m.albedo_color = Color(1.0, 0.85, 0.4)
-	spark_m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	spark_m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	sq.material = spark_m
 	_spark.mesh = sq
 	out.add_child(_spark)
@@ -749,14 +914,15 @@ func _build_street_props(out: Node3D, metal_m: Material, dark_m: Material, concr
 	fire.initial_velocity_min = 0.8
 	fire.initial_velocity_max = 1.6
 	fire.gravity = Vector3(0, 0.5, 0)
-	fire.scale_amount_min = 0.15
-	fire.scale_amount_max = 0.3
+	fire.scale_amount_min = 0.6
+	fire.scale_amount_max = 1.2
 	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	fire.emission_sphere_radius = 0.18
 	var fq := QuadMesh.new()
+	fq.size = Vector2(0.25, 0.25)
 	var fm := StandardMaterial3D.new()
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fm.vertex_color_use_as_albedo = true
 	fq.material = fm
@@ -809,6 +975,8 @@ func _refresh_power() -> void:
 			l.enabled_state = lights_on
 		else:
 			l.visible = lights_on
+	for c in _cones_ws:
+		c.visible = lights_on and Settings.graphics_quality >= 1
 	for m in _screens:
 		m.emission_energy_multiplier = 1.6 if powered else 0.0
 		m.albedo_color = m.emission.darkened(0.3) if powered else Color(0.05, 0.06, 0.08)
@@ -844,9 +1012,28 @@ func _on_weather(state: String) -> void:
 		rain.emitting = p["rain"] > 0.0
 		rain.speed_scale = 0.8 + p["rain"] * 0.4
 	env.fog_density = [0.008, 0.012, 0.014][Settings.graphics_quality] * (1.0 + p["rain"] * 0.6)
+	# Streets turn glossy in the rain and dry slowly back to matte.
+	var goal := clampf(0.55 + float(p["rain"]) * 0.45, 0.0, 1.0) if float(p["rain"]) > 0.0 else 0.0
+	var tw := create_tween()
+	tw.tween_method(_set_wet, _wet, goal, 4.0 if goal > _wet else 20.0)
+
+func _set_wet(v: float) -> void:
+	_wet = v
+	for d in _dressed:
+		if _wet_keys.has(d[0].get_meta("surface_key", "")):
+			SurfaceKit.set_wet(d[0], v)
 	# Rain and wind levels are set by the game controller (muffled indoors).
 
 func _process(delta: float) -> void:
+	if follow and _splash:
+		var outside: bool = follow.global_position.z < -6.0
+		_splash.global_position = follow.global_position + Vector3(0, 0.03, -2.0)
+		_splash.emitting = outside and rain.emitting and Settings.graphics_quality >= 1
+	# Light shafts follow their lamp's flicker.
+	for fc in _flicker_cones:
+		var l: OmniLight3D = fc[1]
+		var e := l.light_energy / 3.4 if l.visible else 0.0
+		fc[0].albedo_color.a = fc[2] * clampf(e, 0.0, 1.2)
 	# Lightning during storms
 	if ResourceManager.weather == "storm":
 		_lightning_t -= delta
@@ -866,6 +1053,8 @@ func _process(delta: float) -> void:
 		tw.tween_callback(func(): _spark_light.visible = false)
 
 func _flash() -> void:
+	for p in get_tree().get_nodes_in_group("post_fx"):
+		p.lightning()
 	var tw := create_tween()
 	moon.light_energy = 3.5
 	env.ambient_light_energy = 1.6

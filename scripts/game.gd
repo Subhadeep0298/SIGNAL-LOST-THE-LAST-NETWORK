@@ -13,6 +13,7 @@ var world: World
 var player: Player
 var camera: Camera3D
 var ui: GameUI
+var post_fx: PostFX
 var new_game := false
 var _was_outside := false
 var _passing_out := false
@@ -27,6 +28,10 @@ func _ready() -> void:
 	add_child(camera)
 	camera.target = player
 	camera.snap()
+	world.follow = player
+	post_fx = PostFX.new()
+	post_fx.add_to_group("post_fx")
+	add_child(post_fx)
 	ui = GameUI.new()
 	add_child(ui)
 	ui.hud.player = player

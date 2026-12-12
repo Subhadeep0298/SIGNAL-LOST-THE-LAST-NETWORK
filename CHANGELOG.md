@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0: Premium look (2026-12-12)
+
+Everything new is generated in code or is an open-licensed font, so the game files grow by under 1 MB (the exported game data is about 2.2 MB; an Android install is roughly 30 to 45 MB with the engine).
+
+- Procedural surfaces: concrete, plaster, brick, pavers, asphalt with cracks, wood grain and brushed metal, each with colour variation, bumps (normal maps) and roughness. Generated at load from noise, mapped in world space so every block gets them.
+- Wet streets: rain makes asphalt and pavements glossy with puddle patches that reflect lamps and neon, then they dry slowly when it stops. A dark night sky gives metal and water something to reflect.
+- Lighting: AgX tone mapping keeps neon and sodium lamps rich instead of clipping to white; softer, wider bloom; gentle contrast and saturation.
+- Light shafts under the street lamps and workshop ceiling lamps (they flicker with the lamp and switch off with the power).
+- Screen finish: teal shadows and amber highlights, vignette, fine film grain, a red edge pulse when health is low, a white-blue lift on lightning, and slight lens colour fringing on High.
+- Rain splashes around the player outdoors, dust drifting in the workshop air, a soft contact shadow under the player, and correctly sized sparks and fire.
+- Title screen: night sky gradient, moon, a hazy second skyline that drifts, lightning with distant thunder, and a vignette.
+- UI: Rajdhani display font for headings and buttons, panels with a drop shadow and lit top edge, glowing hover states.
+- Graphics quality still scales it all: Low keeps only the surface colour (no post effects, light shafts or splashes), Medium adds detail and post effects, High adds wider bloom, colour fringing and more splashes.
+- 5 new tests (102 in total).
+
 ## 0.2.0: Fixes and polish (2026-12-12)
 
 Bugs fixed

@@ -8,7 +8,7 @@ godot --headless --path . --script res://tests/run_tests.gd
 
 It prints `PASS`/`FAIL` for each check and ends with `RESULT: N passed, M failed`. The exit code is non-zero if anything fails.
 
-The 97 checks cover:
+The 102 checks cover:
 - **Data**: every resource loads, ids are unique, references resolve (missions to items, blueprints to items, techs to blueprints).
 - **Circuits**: correct builds pass; missing part, wrong part, reversed polarity, open net and short each give the right fault.
 - **Signal**: the tuned Harbor budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, 15 m mast fails), noise floor, quality bands.
@@ -17,6 +17,7 @@ The 97 checks cover:
 - **UI**: every panel opens without errors.
 - **Persistence**: the end-of-chapter save reloads with chapter, link and tower intact.
 - **Fixes (0.2)**: pause stops the clock and survival stats and settings opened from pause return to it; builds charge extra materials exactly once; a mission started by another picks up objectives already met; story items are protected from discarding; the chapter card finishes once; the objective compass finds the marker; low-stat warnings show once.
+- **Visuals (0.3)**: surfaces get procedural textures, rain makes the street glossy and it dries back, Low quality turns post effects and surface detail off and High turns them on.
 
 ## Why the test entry point looks unusual
 

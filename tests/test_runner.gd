@@ -456,6 +456,24 @@ func test_polish() -> void:
 		if String(t.get_meta("text", "")).begins_with("You're getting hungry"):
 			warns += 1
 	check(warns == 1, "hunger warning shown once")
+	# Premium visuals: procedural surfaces, wet streets, post effects by quality.
+	var w = game.world
+	var asphalt: StandardMaterial3D = w._mats["asphalt"]
+	check(w._dressed.size() >= 10 and asphalt.albedo_texture != null and asphalt.uv1_triplanar, "surfaces get procedural textures")
+	var dry: float = asphalt.roughness
+	w._set_wet(1.0)
+	check(asphalt.roughness < dry or dry <= 0.32, "rain makes the street glossy")
+	w._set_wet(0.0)
+	check(is_equal_approx(asphalt.roughness, asphalt.get_meta("base_rough")), "the street dries back to matte")
+	var q0 = A["Settings"].graphics_quality
+	A["Settings"].graphics_quality = 0
+	A["Settings"].changed.emit()
+	check(not game.post_fx.visible and not asphalt.normal_enabled, "Low quality turns off post effects and surface detail")
+	A["Settings"].graphics_quality = 2
+	A["Settings"].changed.emit()
+	check(game.post_fx.visible and asphalt.normal_enabled, "High quality turns them on")
+	A["Settings"].graphics_quality = q0
+	A["Settings"].changed.emit()
 	sm.delete_slot("3")
 	sm.delete_slot("auto")
 	main.queue_free()

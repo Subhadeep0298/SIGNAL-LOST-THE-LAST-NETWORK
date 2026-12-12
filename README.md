@@ -74,12 +74,13 @@ scripts/autoload/             EventBus, Data, Settings, AudioManager, GameState,
 scripts/data/                 Resource classes: ItemData, BlueprintData, MissionData, TechData,
                               CharacterData, DialogueData, LocationData
 scripts/circuit/              CircuitBuilder
-scripts/world/                World builder, player, camera, city map, interactables, loot tables
+scripts/world/                World builder, procedural surfaces (surface_kit.gd), player, camera, city map, interactables, loot tables
 scripts/ui/                   theme, HUD, joystick, all panels (bench, radio, network, power,
                               research, inventory, storage, wardrobe, settings, saves, dialogue)
 data/                         generated .tres resources (items, blueprints, missions, techs,
                               dialogues, characters, locations)
 assets/audio/                 procedurally generated WAV sfx, ambience and music
+assets/fonts/                 Rajdhani display font (SIL Open Font License)
 tools/build_data.gd           regenerates everything in data/
 tools/gen_audio.py            regenerates assets/audio (Python + numpy)
 tools/android/v2sign.py       minimal APK v2 signer used for the debug APK
@@ -93,7 +94,7 @@ docs/                         technical documentation and screenshots
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-97 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and regression checks for the 0.2 fixes (pause, build costs, mission chaining, discard protection, objective compass).
+102 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and regression checks for the 0.2 fixes (pause, build costs, mission chaining, discard protection, objective compass) and the 0.3 visuals (procedural surfaces, wet streets, quality settings).
 
 Screenshots (needs a display or xvfb):
 ```
