@@ -33,6 +33,8 @@ func run() -> void:
 	test_save()
 	print("== Full Chapter 1 playthrough")
 	await test_playthrough()
+	print("== Fixes and polish (v0.2)")
+	await test_polish()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -370,5 +372,91 @@ func test_playthrough() -> void:
 	check(gs.has_flag("chapter1_complete") and nm.link_established("harbor") and nm.yagi_mounted(), "reloaded save keeps chapter, link and tower")
 	A["SaveManager"].delete_slot("2")
 	A["SaveManager"].delete_slot("auto")
+	main.queue_free()
+	await get_tree().process_frame
+
+func test_polish() -> void:
+	var gs = A["GameState"]
+	var qm = A["QuestManager"]
+	var inv = A["InventoryManager"]
+	var wm = A["WorkshopManager"]
+	var d = A["Data"]
+	var sm = A["SaveManager"]
+	# Building checks extra materials too (the Yagi was free without mechanical parts).
+	sm.reset_all_for_new_game("Tester")
+	var yagi = d.blueprint("yagi_antenna")
+	var parts: Dictionary = CircuitBuilder.parts_used(yagi)
+	for k in parts.keys():
+		inv.add_to_storage(k, int(parts[k]))
+	check(not wm.complete_build(yagi, parts), "Yagi build refused without its mechanical parts")
+	check(wm.built_count("yagi_antenna") == 0 and inv.storage_count(parts.keys()[0]) == int(parts[parts.keys()[0]]), "refused build consumes nothing")
+	inv.add_to_storage("mechanical_parts", 2)
+	check(wm.complete_build(yagi, parts) and inv.total_count("mechanical_parts") == 1, "Yagi build consumes exactly one mechanical part")
+	# Missions started by a completion are evaluated straight away.
+	sm.reset_all_for_new_game("Tester")
+	A["ResearchManager"].researched.append("radio_receivers")
+	for it in ["telescopic_antenna", "capacitor_variable", "diode_germanium"]:
+		inv.add_to_storage(it, 1)
+	gs.set_flag("car_salvaged")
+	wm.devices_built["fm_receiver"] = 1
+	A["DialogueManager"].reset()
+	qm.start("m03_parts_run", false)
+	await step_dialogues()
+	check(qm.is_completed("m03_parts_run") and int(qm.progress.get("m04_receiver", 0)) >= 1, "next mission's finished objectives are picked up immediately")
+	# Discard protection knows what the story still needs.
+	sm.reset_all_for_new_game("Tester")
+	check(inv.needed_for("fuse_10a") != "", "fuse is protected before the tower repair (%s)" % inv.needed_for("fuse_10a"))
+	check(inv.needed_for("canned_food") == "", "food is not flagged as a story item")
+	# Pause really pauses the world; settings opened from it return to it.
+	var main = load("res://scripts/main.gd").new()
+	get_tree().root.add_child(main)
+	await get_tree().process_frame
+	main.start_new("3", "Tester")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var game = main.current
+	var cards := [0]
+	for c in game.ui.root.get_children():
+		if c is ChapterCard:
+			c.done.connect(func(): cards[0] += 1)
+			c._finish()
+			c._finish()
+	await create_timer(0.8).timeout
+	check(cards[0] == 1, "chapter card finishes once on a double tap")
+	await step_dialogues()
+	check(not game.ui.is_blocking(), "nothing blocks after the intro")
+	game.ui.open_panel("pause")
+	await get_tree().process_frame
+	check(get_tree().paused, "pause menu pauses the game")
+	var minutes: float = gs.game_minutes
+	var food: float = gs.food
+	await create_timer(0.5).timeout
+	check(is_equal_approx(gs.game_minutes, minutes) and is_equal_approx(gs.food, food), "clock and survival stop while paused")
+	game.ui.current_panel.action.emit("settings")
+	await get_tree().process_frame
+	check(get_tree().paused and game.ui.current_panel.get_meta("panel_name", "") == "settings", "settings from pause keep the game paused")
+	game.ui.current_panel.close_panel()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(game.ui.current_panel != null and game.ui.current_panel.get_meta("panel_name", "") == "pause", "closing settings returns to the pause menu")
+	game.ui.current_panel.close_panel()
+	await get_tree().process_frame
+	check(not get_tree().paused, "closing the pause menu resumes the game")
+	await create_timer(0.3).timeout
+	check(gs.game_minutes > minutes, "clock runs again after resuming")
+	# Objective compass tracks the quest marker.
+	await create_timer(0.7).timeout
+	check(game.ui.hud.compass._target != null, "objective compass found the quest marker")
+	# Low food warning appears once.
+	gs.food = 20.0
+	game.ui.hud._check_low_stats()
+	game.ui.hud._check_low_stats()
+	var warns := 0
+	for t in game.ui.hud.toast_box.get_children():
+		if String(t.get_meta("text", "")).begins_with("You're getting hungry"):
+			warns += 1
+	check(warns == 1, "hunger warning shown once")
+	sm.delete_slot("3")
+	sm.delete_slot("auto")
 	main.queue_free()
 	await get_tree().process_frame

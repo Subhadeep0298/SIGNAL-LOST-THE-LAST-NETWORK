@@ -145,6 +145,30 @@ func use_consumable(id: String) -> bool:
 	EventBus.toast.emit("Used %s" % it.display_name, "item")
 	return true
 
+## Why an item is still important (empty string if it isn't): used to warn
+## before discarding something the story needs, which could soft-lock Chapter 1.
+func needed_for(id: String) -> String:
+	for mid in QuestManager.active:
+		var m: MissionData = Data.mission(mid)
+		if m == null:
+			continue
+		for o in m.objectives:
+			if String(o.get("type", "")) == "item" and String(o.get("target", "")) == id:
+				return m.title
+	for bp_id in Data.blueprints.keys():
+		if WorkshopManager.built_count(bp_id) > 0:
+			continue
+		var bp: BlueprintData = Data.blueprint(bp_id)
+		if CircuitBuilder.parts_used(bp).has(id) or bp.extra_cost.has(id):
+			return bp.display_name
+	if not GameState.has_flag("tower_repaired") and id in ["fuse_10a", "copper_wire"]:
+		return "the cell tower repair"
+	for tech_id in Data.techs.keys():
+		var t: TechData = Data.tech(tech_id)
+		if t.chapter_lock <= GameState.chapter and not ResearchManager.is_researched(tech_id) and t.cost.has(id):
+			return "research: " + t.display_name
+	return ""
+
 func get_save_data() -> Dictionary:
 	return {"bag": bag, "storage": storage}
 

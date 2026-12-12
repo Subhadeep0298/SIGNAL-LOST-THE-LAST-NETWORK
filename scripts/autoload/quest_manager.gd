@@ -61,19 +61,29 @@ func evaluate() -> void:
 		return
 	_evaluating = true
 	var changed := false
-	for id in active.duplicate():
-		var m: MissionData = Data.mission(id)
-		if m == null:
-			continue
-		var idx: int = int(progress.get(id, 0))
-		while idx < m.objectives.size() and objective_done(m.objectives[idx]):
-			idx += 1
-			changed = true
-			if idx < m.objectives.size():
-				AudioManager.play_sfx("beep_ok", -6.0)
-		progress[id] = idx
-		if idx >= m.objectives.size():
-			_complete(id)
+	# Repeat while missions keep completing: a mission started by a completion
+	# may already have its first objectives done (e.g. an item already carried),
+	# and it used to wait for an unrelated event before noticing.
+	var guard := 0
+	var again := true
+	while again and guard < 16:
+		again = false
+		guard += 1
+		for id in active.duplicate():
+			var m: MissionData = Data.mission(id)
+			if m == null:
+				continue
+			var idx: int = int(progress.get(id, 0))
+			while idx < m.objectives.size() and objective_done(m.objectives[idx]):
+				idx += 1
+				changed = true
+				if idx < m.objectives.size():
+					AudioManager.play_sfx("beep_ok", -6.0)
+					EventBus.toast.emit("Objective complete", "objective")
+			progress[id] = idx
+			if idx >= m.objectives.size():
+				_complete(id)
+				again = true
 	_evaluating = false
 	if changed:
 		EventBus.objective_changed.emit()

@@ -11,6 +11,9 @@ var subtitle_label: Label
 var frame: PanelContainer
 var args: Dictionary = {}
 var panel_margin := 28
+## Optional input action that closes this panel again (set by GameUI).
+var toggle_action := ""
+var _closing := false
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -54,11 +57,12 @@ func setup(title: String, subtitle := "") -> void:
 	content = UITheme.vbox(12)
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(content)
-	# Open animation
+	# Open animation: fade in while the window slides up a little.
 	modulate.a = 0.0
-	frame.scale = Vector2(0.97, 0.97)
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(self, "modulate:a", 1.0, 0.15)
+	margin.position.y = 18.0
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "modulate:a", 1.0, 0.16)
+	tw.tween_property(margin, "position:y", 0.0, 0.22)
 	AudioManager.play_sfx("ui_open", -8.0)
 
 ## Override to add buttons next to the title.
@@ -66,11 +70,17 @@ func _add_header_extras(_header: HBoxContainer) -> void:
 	pass
 
 func close_panel() -> void:
+	if _closing:
+		return
+	_closing = true
 	AudioManager.play_sfx("ui_close", -8.0)
 	closed.emit()
 	queue_free()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+	if _closing or event.is_echo():
+		return
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") \
+			or (toggle_action != "" and event.is_action_pressed(toggle_action)):
 		get_viewport().set_input_as_handled()
 		close_panel()
