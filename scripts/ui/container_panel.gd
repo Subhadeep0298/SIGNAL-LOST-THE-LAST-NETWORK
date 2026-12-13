@@ -27,6 +27,7 @@ func _refresh() -> void:
 	var c := LootTables.contents(cid)
 	if c.is_empty():
 		list.add_child(UITheme.label("Empty. You've taken everything useful.", 19, UITheme.DIM))
+		list.add_child(UITheme.label(_restock_text(), 17, UITheme.DIM, true))
 		return
 	for id in c.keys():
 		var it := Data.item(id)
@@ -41,6 +42,16 @@ func _refresh() -> void:
 		h.add_child(v)
 		h.add_child(UITheme.button("Take", func(): _take(id), 120))
 		list.add_child(row)
+
+func _restock_text() -> String:
+	if not Resupply.enabled():
+		return "Supply respawn is off (Settings)."
+	if Resupply.base_items(cid).is_empty():
+		return "Nothing here will turn up again."
+	var m := Resupply.minutes_left(cid)
+	if m < 0.0:
+		return "Supplies turn up here again over time."
+	return "Fresh supplies should turn up here in about %d h %02d min." % [int(m) / 60, int(m) % 60]
 
 func _take(id: String) -> void:
 	var c := LootTables.contents(cid)

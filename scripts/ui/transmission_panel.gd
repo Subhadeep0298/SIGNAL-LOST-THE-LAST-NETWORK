@@ -18,6 +18,8 @@ func _ready() -> void:
 	EventBus.objective_changed.connect(_rebuild)
 	EventBus.rf_changed.connect(_rebuild)
 	NetGrid.changed.connect(_rebuild)
+	EventBus.network_changed.connect(_rebuild)
+	Story.refresh()
 	_rebuild()
 
 func _rebuild() -> void:
@@ -30,10 +32,16 @@ func _rebuild() -> void:
 	_bursts()
 	if QuestManager.is_completed(Story.MISSIONS[0]):
 		_cipher()
-	if Story.decrypted() and (QuestManager.is_active(Story.MISSIONS[2]) or QuestManager.is_completed(Story.MISSIONS[2])):
+	if Story.decrypted() and (QuestManager.is_active(Story.MISSIONS[2]) or QuestManager.is_completed(Story.MISSIONS[2])) and Story.decision() == "":
 		_groups()
 	if QuestManager.is_active(Story.MISSIONS[3]) or Story.decision() != "":
 		_decision()
+	if Story.decision() != "":
+		_aftermath()
+	if QuestManager.is_active("c2_06_node_five") or QuestManager.is_completed("c2_06_node_five"):
+		_cipher5()
+	if QuestManager.is_active("c2_07_east") or QuestManager.is_completed("c2_07_east"):
+		_east()
 
 func _card(title: String, color := UITheme.CYAN) -> VBoxContainer:
 	var card := UITheme.card(UITheme.PANEL_LIGHT, UITheme.BORDER, 14)
@@ -70,7 +78,7 @@ func _status() -> void:
 		if idx < m.objectives.size():
 			v.add_child(UITheme.label(String(m.objectives[idx]["text"]), 17, UITheme.YELLOW, true))
 	elif Story.complete():
-		v.add_child(UITheme.label("Chapter 2 complete. %s" % ("You answered the sync and relinked the city." if Story.relinked() else "You sent HOLD and kept the districts islanded."), 18, UITheme.GOOD, true))
+		v.add_child(UITheme.label("Chapter 2 complete. %s Rivermouth answers in the east and sends a parcel of parts to your storage every morning at 07:00." % ("You answered the sync and relinked the city." if Story.relinked() else "You sent HOLD and kept the districts islanded."), 18, UITheme.GOOD, true))
 	else:
 		v.add_child(UITheme.label("The decision is made.", 18, UITheme.GOOD, true))
 
@@ -98,43 +106,60 @@ func _bursts() -> void:
 # ------------------------------------------------------------ cipher
 
 func _cipher() -> void:
-	var done := Story.decrypted()
-	var v := _card("Decryption" + ("  ·  solved" if done else ""), UITheme.GOOD if done else UITheme.CYAN)
+	_cipher_card("Decryption", Story.decrypted(), "7 3 1 2", Story.PLAINTEXT, Story.ciphertext(), Story.wheels(), Story.preview(), Story.hint(),
+		func(i: int, d: int) -> void:
+			var was := Story.decrypted()
+			Story.set_wheel(i, int(Story.wheels()[i]) + d)
+			_after_turn(was, Story.decrypted()))
+
+func _cipher5() -> void:
+	if not Story.can_decrypt5():
+		var w := _card("The burst from the east")
+		w.add_child(UITheme.label("Record 104.3 with the field scanner (anywhere), or connect a settlement node and its operators log it.", 17, UITheme.DIM, true))
+		if RfManager.has_scanner():
+			w.add_child(_big("Open the field scanner", func():
+				close_panel()
+				station_requested.emit("scanner", {})))
+		return
+	_cipher_card("Node five's message", Story.decrypted5(), "0 3 1 2", Story.plaintext5(), Story.ciphertext5(), Story.wheels5(), Story.preview5(), Story.hint5(),
+		func(i: int, d: int) -> void:
+			var was := Story.decrypted5()
+			Story.set_wheel5(i, int(Story.wheels5()[i]) + d)
+			_after_turn(was, Story.decrypted5()))
+
+func _cipher_card(title: String, done: bool, key_text: String, plain: String, cipher: String, w: Array, preview: String, hint: String, turn: Callable) -> void:
+	var v := _card(title + ("  ·  solved" if done else ""), UITheme.GOOD if done else UITheme.CYAN)
 	if done:
-		v.add_child(UITheme.label("Key 7 3 1 2", 17, UITheme.DIM))
-		v.add_child(UITheme.label(Story.PLAINTEXT, 18, UITheme.GOOD, true))
+		v.add_child(UITheme.label("Key " + key_text, 17, UITheme.DIM))
+		v.add_child(UITheme.label(plain, 18, UITheme.GOOD, true))
 		return
 	v.add_child(UITheme.label("Each wheel shifts every fourth letter back by its number. Turn the wheels until the bursts read as words.", 16, UITheme.DIM, true))
-	v.add_child(UITheme.label(Story.ciphertext(), 17, UITheme.DIM, true))
+	v.add_child(UITheme.label(cipher, 17, UITheme.DIM, true))
 	var row := UITheme.hbox(14)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
-	var w := Story.wheels()
 	for i in 4:
 		var col := UITheme.vbox(4)
 		row.add_child(col)
-		var up := _big("+", func(): _turn(i, 1), false, 72)
-		col.add_child(up)
+		col.add_child(_big("+", func(): AudioManager.play_sfx("tool_use", -10.0); turn.call(i, 1), false, 72))
 		var lab := UITheme.label(str(int(w[i])), 34, UITheme.ORANGE)
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(lab)
-		col.add_child(_big("−", func(): _turn(i, -1), false, 72))
-	v.add_child(UITheme.label(Story.preview(), 18, UITheme.TEXT, true))
+		col.add_child(_big("−", func(): AudioManager.play_sfx("tool_use", -10.0); turn.call(i, -1), false, 72))
+	v.add_child(UITheme.label(preview, 18, UITheme.TEXT, true))
 	var hrow := UITheme.hbox(10)
 	v.add_child(hrow)
 	hrow.add_child(_big("Hide hint" if _hint_open else "Hint", func():
 		_hint_open = not _hint_open
 		_rebuild()))
 	if _hint_open:
-		var hl := UITheme.label(Story.hint(), 16, UITheme.YELLOW, true)
+		var hl := UITheme.label(hint, 16, UITheme.YELLOW, true)
 		hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hrow.add_child(hl)
 
-func _turn(i: int, d: int) -> void:
-	var was := Story.decrypted()
-	AudioManager.play_sfx("tool_use", -10.0)
-	Story.set_wheel(i, int(Story.wheels()[i]) + d)
-	if Story.decrypted() and not was:
+func _after_turn(was: bool, now: bool) -> void:
+	if now and not was:
+		_hint_open = false
 		close_panel()
 		return
 	_rebuild()
@@ -182,3 +207,64 @@ func _decision() -> void:
 		DialogueManager.start("c2_decision"), true)
 	b.disabled = not Story.can_decide()
 	v.add_child(b)
+
+# ------------------------------------------------------------ part two
+
+func _aftermath() -> void:
+	var mid := String(Story.AFTER_MISSION.get(Story.decision(), ""))
+	if not (QuestManager.is_active(mid) or QuestManager.is_completed(mid)):
+		return
+	var done := QuestManager.is_completed(mid)
+	var v := _card("Aftermath" + ("  ·  done" if done else ""), UITheme.GOOD if done else UITheme.ORANGE)
+	if Story.relinked():
+		var weak := Story.weak_nodes()
+		var nodes_txt := "Every network node is at %d%% or better." % int(Story.NODES_OK_PCT)
+		if not weak.is_empty():
+			var names: Array = []
+			for id in weak:
+				names.append("%s %d%%" % [String(NetSites.site(String(id))["name"]), int(NetGrid.condition(String(id)))])
+			nodes_txt = "Below %d%%: %s. Service them in their districts (network console on site)." % [int(Story.NODES_OK_PCT), ", ".join(names)]
+		v.add_child(UITheme.label(nodes_txt, 17, UITheme.GOOD if weak.is_empty() else UITheme.WARN, true))
+	for t in Story.aftermath():
+		var row := UITheme.hbox(10)
+		v.add_child(row)
+		var info := UITheme.vbox(2)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		var g: Dictionary = Story.GROUPS[String(t["g"])]
+		info.add_child(UITheme.label(String(t["what"]), 18, UITheme.TEXT, true))
+		var ok := Story.aftermath_done(t)
+		if ok:
+			info.add_child(UITheme.label("Done.", 15, UITheme.GOOD))
+			continue
+		info.add_child(UITheme.label("Needs %s  ·  %s" % [Labs.cost_text(t["needs"]), String(Story.reach(String(t["g"]))["how"])], 15, UITheme.DIM, true))
+		var b := _big("Talk to %s" % String(g["who"]).get_slice(" ", 0) if not String(g["who"]).begins_with("Dr.") else "Talk to Dr. Okoye", func():
+			close_panel()
+			Story.talk_after(t), true, 200)
+		b.disabled = not Story.can_talk_after(t)
+		row.add_child(b)
+
+func _east() -> void:
+	var done := GameState.has_flag("c2_sent_east")
+	var v := _card("Carrier east" + ("  ·  sent" if done else ""), UITheme.GOOD if done else UITheme.ORANGE)
+	if done:
+		v.add_child(UITheme.label("The carrier went east at dawn, and Rivermouth answered.", 17, UITheme.GOOD, true))
+		return
+	var bearing := int(fposmod(float(NetworkManager.tower_config.get("bearing_deg", 0.0)), 360.0))
+	v.add_child(UITheme.label("Tower: %s  ·  %s  ·  bearing %d°  ·  %s" % [
+		"online" if NetworkManager.tower_online() else "offline",
+		String(NetworkManager.ANTENNAS.get(String(NetworkManager.tower_config.get("antenna", "omni")), {"name": "?"})["name"]),
+		bearing, GameState.clock_string()], 17, UITheme.TEXT, true))
+	var why := Story.east_blocker()
+	v.add_child(UITheme.label(why if why != "" else "Everything is ready. The air is quiet at dawn.", 17, UITheme.WARN if why != "" else UITheme.GOOD, true))
+	var row := UITheme.hbox(10)
+	v.add_child(row)
+	var send := _big("Send the carrier east", func():
+		if Story.send_east():
+			close_panel(), true, 300)
+	send.disabled = why != ""
+	row.add_child(send)
+	if not Story.aimed_east():
+		row.add_child(_big("Open the network console", func():
+			close_panel()
+			station_requested.emit("network", {})))

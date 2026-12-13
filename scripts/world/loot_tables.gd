@@ -58,6 +58,12 @@ static func container_def(id: String) -> Dictionary:
 				return out
 	return {}
 
+## Interaction label: "Search X", or "Empty: X (restocks in 5h)".
+static func search_label(id: String, nm: String) -> String:
+	if not contents(id).is_empty():
+		return "Search " + nm
+	return "Empty: " + nm + Resupply.label_suffix(id)
+
 static func is_container(id: String) -> bool:
 	return not container_def(id).is_empty()
 
@@ -73,4 +79,7 @@ static func contents(id: String) -> Dictionary:
 			all[id] = (def["items"] as Dictionary).duplicate()
 		else:
 			return {}
-	return all[id]
+	var live: Dictionary = all[id]
+	if Resupply.tick(id, live):
+		EventBus.toast.emit("Fresh supplies have turned up: %s." % String(container_def(id).get("name", "container")).to_lower(), "item")
+	return live

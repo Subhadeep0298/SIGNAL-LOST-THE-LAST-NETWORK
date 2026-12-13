@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_urbb8"]
+
+[resource]
+script = ExtResource("1_urbb8")
+id = "c2_05_brownout"
+chapter = 2
+title = "Brownout"
+description = "Every feeder came back at once, and the city is pulling more than the old lines can carry. Keep the network up and protect St. Agnes from the brownouts."
+objectives = [{
+"count": 1,
+"id": "nodes",
+"markers": [],
+"target": "c2_nodes_ok",
+"text": "Bring every network node back to 75% condition or better (service them in their districts)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "backup",
+"markers": [],
+"target": "c2_backup_given",
+"text": "Get a lithium battery pack to St. Agnes (The 104.3 transmission, Aftermath)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"power": 30,
+"repair": 40
+}
+}
+next_missions = Array[String](["c2_06_node_five"])
+complete_dialogue = "c2_aftermath_relink"

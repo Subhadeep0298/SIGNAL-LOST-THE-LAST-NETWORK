@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_kny7n"]
+
+[resource]
+script = ExtResource("1_kny7n")
+id = "c2_five_read"
+lines = [{
+"speaker": "radio",
+"text": "NODE FIVE OF NINE TO NODE FOUR."
+}, {
+"speaker": "player",
+"text": "Node five. Another city, holding out like us."
+}, {
+"speaker": "player",
+"text": "They answered what we sent. And they want the carrier pointed east at dawn, when the air is quiet and the signal carries furthest."
+}, {
+"journal": {
+"body": "Node five asks for our carrier pointed east at dawn. Mount the Yagi on the tower, aim it east (60 to 120 degrees on the network console), and send between 05:00 and 08:00. Resting passes three hours.",
+"id": "c2_east",
+"kind": "clue",
+"title": "Carrier east at dawn"
+},
+"speaker": "player",
+"text": "The tower Yagi can do it. Aim it east, wait for first light, and send."
+}]

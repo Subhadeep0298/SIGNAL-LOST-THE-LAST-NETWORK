@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.12.0: Supply respawn and Chapter 2, part two (2026-12-13)
+
+- Supply respawn: searched containers fill up again. Once a container is empty, fresh parts turn up after 12 in-game hours (rare stashes and caches take twice as long). A refill brings back most of what was there plus sometimes a common component, so building many devices never runs you dry. Containers never pile up if you stay away. Notes, devices and quest items never respawn.
+- Settings, Controls and gameplay: Supply respawn Off, Slow (24 h), Normal (12 h) or Fast (6 h).
+- Empty containers say when they restock, both on the map label and in the container screen, and a short message tells you when fresh supplies have turned up.
+- Chapter 2 now has a second part, "The Other Eight", after the decision:
+  - Brownout (if you relinked): bring every network node back to 75% condition and give Leila a backup battery for St. Agnes.
+  - Holding Out (if you stayed islanded): build the warden a solar charger and send Mara medical supplies and water as a peace offering.
+  - Node Five: record a new burst and crack a second cipher. Its message depends on your decision.
+  - Carrier East: aim the tower Yagi east (60 to 120 degrees) at dawn (05:00 to 08:00) and send the carrier. Rivermouth, node five of nine, answers, with a new character, Ines Varga.
+  - Once Chapter 2 is complete, Rivermouth sends a parcel of parts to workshop storage every morning at 07:00.
+- The 104.3 transmission screen shows the aftermath tasks, the second cipher and the carrier east status, with a button to open the network console.
+- Saves still version 3. A 0.11 save that finished at the decision opens with part two waiting.
+- 54 new checks (684 in total).
+
 ## 0.11.0: Chapter 2, FIRST CONNECTION (2026-12-13)
 
 The eighth milestone of the expansion. An optional storyline that opens after Chapter 1; no Chapter 1 mission, dialogue or outcome changed.

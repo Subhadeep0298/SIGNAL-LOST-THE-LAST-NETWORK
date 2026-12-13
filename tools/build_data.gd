@@ -25,6 +25,7 @@ func _init() -> void:
 	_contracts()
 	_rf_content()
 	_chapter2()
+	_chapter2_part2()
 	print("Data generated.")
 	quit()
 
@@ -1777,5 +1778,100 @@ func _chapter2() -> void:
 		L("leila", "Thank you. Someone from the hospital is bringing you what we can spare."),
 		L("narrator", "The carrier keeps counting, the same four numbers. Somewhere, eight other nodes are still waiting.", {"goto": "end"}),
 		{"label": "end"},
-		L("narrator", "CHAPTER 2 COMPLETE: FIRST CONNECTION", {"flag": "chapter2_complete", "sfx": "quest_complete", "end": true}),
+		L("narrator", "FIRST CONNECTION, PART ONE COMPLETE", {"flag": "c2_part1_complete", "sfx": "quest_complete"}),
+		L("player", "Whatever we sent, people will live with it. Better go and see what it did.", {"end": true}),
 	])
+
+# ------------------------------------------------------------ Chapter 2, part two (0.12)
+
+func _chapter2_part2() -> void:
+	var c := CharacterData.new()
+	c.id = "ines"
+	c.display_name = "Ines Varga"
+	c.role = "Rivermouth relay operator (node five)"
+	c.color = Color(0.55, 0.85, 0.75)
+	c.callsign = "RIVERMOUTH"
+	c.bio = "Runs the old river authority relay at Rivermouth, two valleys east. Has been listening to 104.3 alone since the night of the blackout."
+	_save(c, "characters", c.id)
+
+	_c2_mission("c2_05_brownout", "Brownout", "Every feeder came back at once, and the city is pulling more than the old lines can carry. Keep the network up and protect St. Agnes from the brownouts.", [
+		O("nodes", "Bring every network node back to 75% condition or better (service them in their districts)", "flag", "c2_nodes_ok"),
+		O("backup", "Get a lithium battery pack to St. Agnes (The 104.3 transmission, Aftermath)", "flag", "c2_backup_given"),
+	], ["c2_06_node_five"], "", "c2_aftermath_relink", {"xp": {"repair": 40, "power": 30}})
+	_c2_mission("c2_05_holdout", "Holding Out", "The districts stay apart, so each one has to stand on its own. Help the civil defence desk, and make peace with Harbor.", [
+		O("charger", "Give the civil defence desk a solar charger: 2 solar cells, 2 copper wire, a 9 V battery (The 104.3 transmission, Aftermath)", "flag", "c2_charger_given"),
+		O("peace", "Send Harbor a first aid kit and 2 bottles of water on the coast run (The 104.3 transmission, Aftermath)", "flag", "c2_peace_sent"),
+	], ["c2_06_node_five"], "", "c2_aftermath_island", {"xp": {"power": 30, "exploration": 30}})
+	_c2_mission("c2_06_node_five", "Node Five", "A new burst rides the carrier, longer than the others, and it doesn't come from this city.", [
+		O("record", "Record the new burst on 104.3 with the field scanner (or let a connected settlement log it)", "flag", "c2_burst5"),
+		O("decrypt", "Decrypt it (Workshop menu, The 104.3 transmission)", "flag", "c2_decrypted_5"),
+	], ["c2_07_east"], "c2_five_intro", "c2_five_read", {"xp": {"rf": 40, "electronics": 20}})
+	_c2_mission("c2_07_east", "Carrier East", "Node five asked for the carrier, pointed east at dawn. Your tower and its Yagi can do that.", [
+		O("aim", "Aim the tower Yagi east, 60 to 120 degrees (network console)", "flag", "c2_aimed_east", ["tower"]),
+		O("send", "Send the carrier east between 05:00 and 08:00 (The 104.3 transmission)", "flag", "c2_sent_east"),
+	], [], "", "c2_rivermouth", {"xp": {"rf": 60, "networking": 60}})
+
+	_dlg("c2_aftermath_relink", [
+		L("leila", "The fridges held through the last two brownouts. I didn't want this, but you made it safer. Thank you."),
+		L("player", "The network is back on its feet too. Now we listen again."),
+	])
+	_dlg("c2_aftermath_island", [
+		L("warden", "The charger works. The desk can run on daylight now, whatever the guard does."),
+		L("mara", "Harbor-1. The boat brought your parcel. We're still angry. But we're talking.", {"if": {"flag": "c2_peace_sent"}}),
+		L("player", "Everyone is standing on their own feet. Now we listen again."),
+	])
+	_dlg("c2_leila_backup", [
+		L("leila", "The lights came back, and since then they sink to an orange glow three or four times a night. The vaccine fridges can't take that."),
+		L("player", "A battery pack between the mains and the fridges would carry them through every dip."),
+		L("leila", "", {"choices": [
+			{"text": "Hand over a lithium battery pack.", "if": {"item": ["li_battery_pack", 1]}, "actions": ["take:li_battery_pack:1", "flag:c2_backup_given", "trust:leila:10", "xp:power:25"], "reply": "Then the fridges stay cold whatever the city does. I owe you."},
+			{"text": "I don't have one yet. I'll bring one.", "end": true, "reply": "Please hurry. The power lab can assemble one from four Li-ion cells, if you can find them."},
+		]}),
+		L("narrator", "St. Agnes can ride out the brownouts now."),
+	])
+	_dlg("c2_warden_charger", [
+		L("warden", "Holding the city apart was the right call. But this desk ran on a generator, and the diesel is nearly gone."),
+		L("player", "Two solar cells, some wire and a 9 volt battery as a buffer. It'll keep your radios alive on daylight alone."),
+		L("warden", "", {"choices": [
+			{"text": "Build it and hand it over.", "if": {"items": {"solar_cell": 2, "copper_wire": 2, "battery_9v": 1}}, "actions": ["take:solar_cell:2", "take:copper_wire:2", "take:battery_9v:1", "flag:c2_charger_given", "trust:warden:10", "xp:power:25"], "reply": "Good work. The desk owes you a favour, and I keep a list."},
+			{"text": "I'm short on parts. I'll come back.", "end": true, "reply": "Search the old shops again. Things turn up when you look twice."},
+		]}),
+		L("narrator", "The civil defence desk runs on daylight now."),
+	])
+	_dlg("c2_mara_peace", [
+		L("mara", "Harbor-1. You kept us in the dark. I hope it was worth it."),
+		L("player", "I can't give you the city's power. I can send what Harbor needs most. There's a boat on the coast run tonight."),
+		L("mara", "", {"choices": [
+			{"text": "Send a first aid kit and two bottles of water.", "if": {"items": {"first_aid": 1, "water_bottle": 2}}, "actions": ["take:first_aid:1", "take:water_bottle:2", "flag:c2_peace_sent", "trust:mara:8", "trust:elena:4"], "reply": "...Thank you. That isn't nothing. Tell the boat to blink twice at the breakwater."},
+			{"text": "Not yet. I'll get the supplies together.", "end": true, "reply": "We'll be here. We always are."},
+		]}),
+		L("narrator", "The supplies go out on the coast run."),
+	], true)
+	_dlg("c2_five_intro", [
+		L("narrator", "That night the carrier changes again. A long burst, twice as long as any before it."),
+		L("player", "It doesn't match the city's pattern. It comes in from the east, weak, as if it has crossed the hills."),
+		L("player", "Someone else is out there. I need a clean recording of it.", {"journal": {"id": "c2_long_burst", "title": "A burst from the east", "body": "A new burst on 104.3, twice as long as the others, faint and from the east. Not from this city. Record it with the field scanner, or let a connected settlement log it.", "kind": "clue"}}),
+	])
+	_dlg("c2_five_read", [
+		L("radio", "NODE FIVE OF NINE TO NODE FOUR."),
+		L("player", "Node five. Another city, holding out like us."),
+		L("player", "They answered what we sent. And they want the carrier pointed east at dawn, when the air is quiet and the signal carries furthest."),
+		L("player", "The tower Yagi can do it. Aim it east, wait for first light, and send.", {"journal": {"id": "c2_east", "title": "Carrier east at dawn", "body": "Node five asks for our carrier pointed east at dawn. Mount the Yagi on the tower, aim it east (60 to 120 degrees on the network console), and send between 05:00 and 08:00. Resting passes three hours.", "kind": "clue"}}),
+	])
+	_dlg("c2_rivermouth", [
+		L("narrator", "05:40. The Yagi faces the hills, and the carrier goes out east."),
+		L("narrator", "For a long minute, only the hiss of the empty band."),
+		L("ines", "...node four, node four, this is Rivermouth. Do you read? Please say you read."),
+		L("player", "Rivermouth, this is node four. We read you. Who are you?"),
+		L("ines", "Ines Varga. I run the river authority relay, two valleys east of you. I've been talking to nobody for a month."),
+		L("ines", "You sent SYNC. Your guard listened. Ours didn't: it says our quorum isn't complete, and it keeps us dark. Whatever you did, it worked for you.", {"if": {"flag": "decision_quorum_relink"}}),
+		L("ines", "You sent HOLD. So did we. Since then our guard has stopped asking, and I think it's waiting for every node at once.", {"if": {"flag": "decision_quorum_island"}}),
+		L("ines", "", {"choices": [
+			{"text": "We'll share everything: the cipher, the key, how we built the link.", "actions": ["decision:rivermouth:share", "trust:ines:10"], "reply": "Then we're not alone any more. I'll pass it on to whoever else answers."},
+			{"text": "Careful. We don't know who else is listening on this band.", "actions": ["decision:rivermouth:careful", "trust:ines:4"], "reply": "Fair. We'll use the dawn window only, and say nothing in the clear."},
+		]}),
+		L("ines", "We still have a working depot here. Every morning I'll send a parcel of parts west with the river boat. It's not much, but it's steady."),
+		L("player", "Every morning. We'll be listening."),
+		L("narrator", "Two nodes of nine. Seven still out there.", {"journal": {"id": "c2_rivermouth", "title": "Rivermouth answers", "body": "Ines Varga at Rivermouth (node five) answered our carrier at dawn. She sends a parcel of parts west every morning at 07:00; it arrives in workshop storage. Seven nodes still to find.", "kind": "note"}}),
+		L("narrator", "CHAPTER 2 COMPLETE: FIRST CONNECTION", {"flag": "chapter2_complete", "actions": ["flag:c2_part2_done"], "sfx": "quest_complete", "end": true}),
+	], true)

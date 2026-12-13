@@ -400,7 +400,7 @@ func _build_containers(root: Node3D) -> void:
 		var cid := id
 		var nm := String(c["name"]).to_lower()
 		it.prompt_provider = func() -> String:
-			return ("Search " if not LootTables.contents(cid).is_empty() else "Empty: ") + nm
+			return LootTables.search_label(cid, nm)
 
 func _build_notes(root: Node3D) -> void:
 	for n in data.notes:
@@ -423,7 +423,7 @@ func _build_cache(root: Node3D) -> void:
 	var nm := String(data.cache["name"])
 	var it := add_interactable(cid, nm, pos + Vector3(0, 0, 0.6), 1.5)
 	it.prompt_provider = func() -> String:
-		return ("Search " if not LootTables.contents(cid).is_empty() else "Empty: ") + nm.to_lower()
+		return LootTables.search_label(cid, nm.to_lower())
 	_refresh_cache_marker()
 
 ## With Noor on the crew, the hidden stash is marked until you've searched it.

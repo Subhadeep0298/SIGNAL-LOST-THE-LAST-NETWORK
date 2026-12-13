@@ -64,6 +64,7 @@ func set_tower_config(key: String, value: Variant) -> void:
 	_cache.clear()
 	EventBus.network_changed.emit()
 	EventBus.power_changed.emit()
+	Story.refresh()
 
 func comm_skill_bonus() -> float:
 	var bonus := 0.5 * (GameState.skill_level("communication") - 1)

@@ -174,6 +174,8 @@ static func run_hour(h: int) -> bool:
 		did = sort_once() or did
 	if active("maintenance") and (h + 6) % 24 == MAINT_HOUR:
 		did = maintain_once() or did
+	if Story.hourly(h):
+		did = true
 	return did
 
 static func charge_one() -> bool:

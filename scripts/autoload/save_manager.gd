@@ -149,6 +149,7 @@ func load_game(slot: String) -> bool:
 		m[key].load_save_data(data.get(key, {}))
 	if slot != "auto":
 		current_slot = slot
+	Story.migrate()
 	DialogueManager.reset()
 	EventBus.game_loaded.emit()
 	if used_backup:

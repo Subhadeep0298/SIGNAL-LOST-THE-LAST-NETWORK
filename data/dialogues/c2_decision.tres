@@ -126,9 +126,12 @@ lines = [{
 }, {
 "label": "end"
 }, {
-"end": true,
-"flag": "chapter2_complete",
+"flag": "c2_part1_complete",
 "sfx": "quest_complete",
 "speaker": "narrator",
-"text": "CHAPTER 2 COMPLETE: FIRST CONNECTION"
+"text": "FIRST CONNECTION, PART ONE COMPLETE"
+}, {
+"end": true,
+"speaker": "player",
+"text": "Whatever we sent, people will live with it. Better go and see what it did."
 }]

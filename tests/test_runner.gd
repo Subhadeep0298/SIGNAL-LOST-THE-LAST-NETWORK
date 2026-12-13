@@ -30,6 +30,13 @@ func run() -> void:
 		print("\nRESULT: %d passed, %d failed" % [passed, failed])
 		finished.emit(1 if failed > 0 else 0)
 		return
+	if OS.get_environment("ONLY") == "supply":
+		print("== Supply respawn and Chapter 2 part two (v0.12)")
+		await test_supply()
+		await test_story2()
+		print("\nRESULT: %d passed, %d failed" % [passed, failed])
+		finished.emit(1 if failed > 0 else 0)
+		return
 	if OS.get_environment("ONLY") == "story":
 		print("== Chapter 2: the encrypted transmission (v0.11)")
 		await test_story()
@@ -82,6 +89,9 @@ func run() -> void:
 	await test_auto()
 	print("== Chapter 2: the encrypted transmission (v0.11)")
 	await test_story()
+	print("== Supply respawn and Chapter 2 part two (v0.12)")
+	await test_supply()
+	await test_story2()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -2816,17 +2826,17 @@ func test_story() -> void:
 	var feed0: float = NpcManager.street_feed_watts()
 	var leila0 := int(gs.trust.get("leila", 0))
 	_drive("c2_decision", ["Answer the sync", "Send SYNC."])
-	check(Story.relinked() and Story.complete() and qm.is_completed("c2_04_quorum") and gs.has_flag("decision_quorum_relink"), "answering the sync relinks the city and completes Chapter 2")
+	check(Story.relinked() and Story.part1_complete() and not Story.complete() and qm.is_completed("c2_04_quorum") and gs.has_flag("decision_quorum_relink") and qm.is_active("c2_05_brownout"), "answering the sync relinks the city, closes part one and opens Brownout")
 	check(absf(NetGrid.condition("market") - (cond0 - Story.SURGE_DAMAGE)) < 0.01, "with the substation still damaged every node takes the full surge (%.0f%% to %.0f%%)" % [cond0, NetGrid.condition("market")])
 	check(absf(NpcManager.street_feed_watts() - feed0 - Story.RELINK_FEED_W) < 0.01, "the workshop gets %d W more from the city line" % int(Story.RELINK_FEED_W))
 	check(int(gs.trust.get("leila", 0)) < leila0 and _has_journal("c2_outcome"), "St. Agnes trusts you less, and the journal records the outcome")
 	check(not Story.choose("island")["ok"] and Story.relinked(), "the decision can only be made once")
-	check(Story.free_roam_text().contains("Chapter 2 complete") and Story.wear_mult() == 1.0, "free roam now says Chapter 2 is complete")
+	check(Story.free_roam_text().contains("part two") and Story.wear_mult() == 1.0, "free roam now points to part two")
 	check(await _panel_lines() >= 1, "the screen shows the outcome")
 	sm.save_game("7")
 	sm.reset_all_for_new_game("Other")
 	sm.load_game("7")
-	check(Story.relinked() and Story.complete() and Story.feed_bonus_w() == Story.RELINK_FEED_W and gs.has_flag("c2_card_shown") == false, "the outcome survives a reload")
+	check(Story.relinked() and Story.part1_complete() and qm.is_active("c2_05_brownout") and Story.feed_bonus_w() == Story.RELINK_FEED_W and gs.has_flag("c2_card_shown") == false, "the outcome survives a reload")
 	_quiet()
 	# ---- relink with the substation restored
 	sm.reset_all_for_new_game("Prepared")
@@ -2895,3 +2905,253 @@ func test_story() -> void:
 	check(Story.wheels() == [0, 0, 0, 0] and Story.decision() == "" and Story.available(), "a save from before Chapter 2 loads with Chapter 2 waiting, and bad wheel data is ignored")
 	sm.delete_slot("7")
 	gs.world["area"] = "home"
+
+# ------------------------------------------------------------ v0.12
+
+func test_supply() -> void:
+	var gs = A["GameState"]
+	var inv = A["InventoryManager"]
+	var sm = A["SaveManager"]
+	var st = A["Settings"]
+	var old_setting: int = st.supply_respawn
+	st.supply_respawn = 2
+	sm.reset_all_for_new_game("Supply")
+	LootTables.init_world_state()
+	check(Resupply.enabled() and Resupply.interval_hours() == 12.0, "supply respawn is on by default, every 12 in-game hours")
+	var full: Dictionary = LootTables.contents("dumpster").duplicate()
+	check(not full.is_empty() and Resupply.minutes_left("dumpster") < 0.0, "an untouched container has no timer")
+	var c: Dictionary = LootTables.contents("dumpster")
+	for k in c.keys().duplicate():
+		inv.add_to_storage(String(k), int(c[k]))
+		c.erase(k)
+	check(LootTables.contents("dumpster").is_empty() and absf(Resupply.minutes_left("dumpster") - 720.0) < 0.01, "emptying it starts a 12 hour timer")
+	check(LootTables.search_label("dumpster", "dumpster").contains("restocks in 12h"), "its label says when it restocks")
+	gs.game_minutes += 11.0 * 60.0
+	check(LootTables.contents("dumpster").is_empty(), "nothing comes back early")
+	gs.game_minutes += 61.0
+	var back: Dictionary = LootTables.contents("dumpster")
+	check(not back.is_empty() and Resupply.refills() == 1, "after 12 hours it fills up again")
+	var within := true
+	var base := Resupply.base_items("dumpster")
+	for k in back.keys():
+		if base.has(k) and int(back[k]) > int(base[k]):
+			within = false
+		if not base.has(k) and not Resupply.BONUS_POOL.has(k):
+			within = false
+	check(within, "a refill never holds more than the original stock, plus at most one common component")
+	check(Resupply.roll("dumpster", 1) == Resupply.roll("dumpster", 1) and not Resupply.roll("dumpster", 1).is_empty(), "refills are seeded, so the same save always gets the same items")
+	gs.game_minutes += 24.0 * 60.0 * 5.0
+	var again: Dictionary = LootTables.contents("dumpster")
+	var not_piled := true
+	for k in again.keys():
+		if int(again[k]) > maxi(int(base.get(k, 0)), 1) + 1:
+			not_piled = false
+	check(not_piled, "being away for days brings one refill, not a pile")
+	# rare containers and caches are slower; story items never come back
+	var rare_id := ""
+	for did in A["Data"].districts.keys():
+		var dd = A["Data"].district(did)
+		for cc in dd.containers:
+			if bool(cc.get("rare", false)):
+				rare_id = dd.container_id(cc["key"])
+		if rare_id != "":
+			break
+	check(rare_id != "" and Resupply.interval_for(rare_id) == 24.0, "rare containers restock half as often")
+	check(not Resupply.respawns("keycard_bunker") and not Resupply.respawns("df_kit") and Resupply.respawns("transistor_npn") and Resupply.respawns("copper_wire"), "keycards and finished devices never respawn, parts do")
+	check(Resupply.base_items("car").is_empty() and not Resupply.tick("car", {}), "the wrecked car is salvaged once and never refills")
+	# setting
+	st.supply_respawn = 0
+	var e2: Dictionary = LootTables.contents("rubble_1")
+	for k in e2.keys().duplicate():
+		e2.erase(k)
+	gs.game_minutes += 48.0 * 60.0
+	check(LootTables.contents("rubble_1").is_empty() and Resupply.label_suffix("rubble_1") == "", "with respawn off nothing comes back")
+	st.supply_respawn = 3
+	LootTables.contents("rubble_1")
+	gs.game_minutes += 6.0 * 60.0 + 1.0
+	check(not LootTables.contents("rubble_1").is_empty(), "Fast refills after 6 hours")
+	st.supply_respawn = 2
+	# supply over many builds: a full refill cycle of the street keeps parts coming
+	var got := {}
+	for cycle in 5:
+		for id in LootTables.CONTAINERS.keys():
+			var live: Dictionary = LootTables.contents(String(id))
+			for k in live.keys().duplicate():
+				got[k] = int(got.get(k, 0)) + int(live[k])
+				live.erase(k)
+			LootTables.contents(String(id))
+		gs.game_minutes += 12.0 * 60.0 + 1.0
+	check(int(got.get("copper_wire", 0)) >= 20 and int(got.get("circuit_board_scrap", 0)) >= 10, "five refill cycles on one street give %d copper wire and %d board scraps" % [int(got.get("copper_wire", 0)), int(got.get("circuit_board_scrap", 0))])
+	# save and load keep the timers; an old save without them works
+	var c3: Dictionary = LootTables.contents("van")
+	for k in c3.keys().duplicate():
+		c3.erase(k)
+	LootTables.contents("van")
+	var left: float = Resupply.minutes_left("van")
+	check(sm.save_game("6"), "save with restock timers")
+	sm.reset_all_for_new_game("Other")
+	sm.load_game("6")
+	check(absf(Resupply.minutes_left("van") - left) < 1.0 and LootTables.contents("van").is_empty(), "timers survive a reload")
+	gs.world.erase("restock")
+	check(Resupply.minutes_left("van") < 0.0 and LootTables.contents("van").is_empty() and Resupply.minutes_left("van") > 0.0, "a save from before 0.12 starts the timer the first time an empty container is looked at")
+	# the settings screen offers the choice
+	var sp = load("res://scripts/ui/settings_panel.gd").new()
+	get_tree().root.add_child(sp)
+	await get_tree().process_frame
+	var found := false
+	for n in sp.find_children("*", "Button", true, false):
+		if String((n as Button).text).begins_with("Fast (6 h)"):
+			found = true
+	sp.queue_free()
+	await get_tree().process_frame
+	check(found, "Settings has a supply respawn choice")
+	st.supply_respawn = old_setting
+
+func _c2_to_decision(name: String) -> void:
+	var sm = A["SaveManager"]
+	var gs = A["GameState"]
+	sm.reset_all_for_new_game(name)
+	gs.set_flag("chapter1_complete")
+	_net_world_ready()
+	gs.world["area"] = "home"
+	_net_build("hub")
+	_net_build("market")
+	Story.begin()
+	_quiet()
+	for a in ["home", "residential", "hospital"]:
+		RfManager.save_recording("carrier", 12.0, 104.3, a)
+	_quiet()
+	for i in 4:
+		Story.set_wheel(i, int(Story.KEY[i]))
+	_quiet()
+	gs.set_flag("c2_heard_relink")
+	gs.set_flag("c2_heard_island")
+	_quiet()
+
+func test_story2() -> void:
+	var d = A["Data"]
+	var gs = A["GameState"]
+	var inv = A["InventoryManager"]
+	var sm = A["SaveManager"]
+	var qm = A["QuestManager"]
+	var ok := d.character("ines") != null
+	for id in Story.PART2:
+		var m = d.mission(id)
+		if m == null or m.chapter != 2 or m.objectives.is_empty():
+			ok = false
+	for dl in ["c2_aftermath_relink", "c2_aftermath_island", "c2_leila_backup", "c2_warden_charger", "c2_mara_peace", "c2_five_intro", "c2_five_read", "c2_rivermouth"]:
+		if d.dialogue(dl) == null:
+			ok = false
+	check(ok, "part two: four missions, eight conversations and the Rivermouth operator exist")
+	# ---- the relink path
+	_c2_to_decision("Relink")
+	check(qm.is_active("c2_04_quorum") and Story.can_decide(), "set up at the decision")
+	_drive("c2_decision", ["Answer the sync", "Send SYNC."])
+	_quiet()
+	check(Story.part1_complete() and not Story.complete() and qm.is_active("c2_05_brownout") and not qm.is_active("c2_05_holdout"), "SYNC opens Brownout, not Holding Out")
+	check(not gs.has_flag("c2_nodes_ok") and Story.weak_nodes().has("market"), "the surge left the market node below 75%%")
+	check(await _panel_lines() >= 5, "the transmission screen shows the aftermath")
+	var t: Dictionary = Story.aftermath_task("c2_leila_backup")
+	gs.world["area"] = "hospital"
+	check(Story.can_talk_after(t), "St. Agnes can be visited about the backup battery")
+	_drive("c2_leila_backup")
+	check(not gs.has_flag("c2_backup_given"), "without a battery pack nothing is handed over")
+	inv.add("li_battery_pack", 1)
+	_drive("c2_leila_backup", ["Hand over"])
+	check(gs.has_flag("c2_backup_given") and inv.total_count("li_battery_pack") == 0, "handing over the battery pack takes it")
+	gs.world["area"] = "home"
+	NetGrid.nodes["market"]["condition"] = 80.0
+	NetGrid._status_changed()
+	_quiet()
+	check(gs.has_flag("c2_nodes_ok") and qm.is_completed("c2_05_brownout") and qm.is_active("c2_06_node_five"), "repairing the nodes finishes Brownout and starts Node Five")
+	_quiet()
+	# ---- node five
+	check(not Story.can_decrypt5() and not Story.try_key5([0, 3, 1, 2]), "the new message can't be read before it's recorded")
+	RfManager.save_recording("carrier", 12.0, 104.3, "home")
+	check(gs.has_flag("c2_burst5") and Story.can_decrypt5(), "recording 104.3 catches the burst from the east")
+	check(Story.decrypt(Story.ciphertext5(), Story.KEY5) == Story.plaintext5() and Story.plaintext5().contains("SYNC"), "node five's message answers the SYNC you sent")
+	Story.set_wheel5(0, 7)
+	Story.set_wheel5(1, 3)
+	Story.set_wheel5(2, 1)
+	Story.set_wheel5(3, 2)
+	check(not Story.decrypted5(), "the old key 7 3 1 2 doesn't open the new message")
+	Story.set_wheel5(0, 0)
+	check(Story.decrypted5() and qm.is_completed("c2_06_node_five") and qm.is_active("c2_07_east") and _has_journal("c2_node_five"), "0 3 1 2, the minute it went dark, reads it and starts Carrier East")
+	_quiet()
+	# ---- carrier east
+	gs.set_flag("tower_repaired")
+	gs.set_flag("yagi_mounted")
+	NetworkManager.set_tower_config("antenna", "yagi")
+	NetworkManager.set_tower_config("bearing_deg", 0.0)
+	check(not Story.aimed_east() and Story.east_blocker().contains("east"), "pointing north doesn't count")
+	NetworkManager.set_tower_config("bearing_deg", 90.0)
+	check(Story.aimed_east() and gs.has_flag("c2_aimed_east"), "aiming the Yagi east ticks the objective")
+	gs.game_minutes = 6.0 * 60.0
+	check(not Story.dawn() and Story.east_blocker().contains("dawn") and not Story.send_east(), "at noon it has to wait for dawn")
+	gs.game_minutes = 23.0 * 60.0 + 30.0
+	check(Story.dawn() and Story.hour_now() == 5, "05:30 on the next day is dawn")
+	check(await _panel_lines() >= 5, "the screen shows the carrier east card")
+	check(Story.send_east() and qm.is_completed("c2_07_east"), "sending at dawn completes Carrier East")
+	_drive("c2_rivermouth", ["share everything"])
+	_quiet()
+	check(Story.complete() and gs.has_flag("decision_rivermouth_share") and int(gs.trust.get("ines", 0)) >= 10 and _has_journal("c2_rivermouth"), "Rivermouth answers and Chapter 2 is complete")
+	check(Story.free_roam_text().contains("Rivermouth"), "free roam mentions Rivermouth")
+	# ---- the morning parcel
+	var day_h: int = Automation.hour_index()
+	while posmod(day_h + 6, 24) != Story.PARCEL_HOUR:
+		day_h += 1
+	var before := 0
+	for k in Story.PARCEL_COMMON + Story.PARCEL_RARE:
+		before += inv.storage_count(String(k)) if inv.has_method("storage_count") else inv.total_count(String(k))
+	check(Story.hourly(day_h) and not Story.hourly(day_h), "at 07:00 one parcel arrives, once a day")
+	var after := 0
+	for k in Story.PARCEL_COMMON + Story.PARCEL_RARE:
+		after += inv.storage_count(String(k)) if inv.has_method("storage_count") else inv.total_count(String(k))
+	check(after >= before + 4, "the parcel holds at least four parts (%d)" % (after - before))
+	check(not Story.hourly(day_h + 1) and Story.hourly(day_h + 24), "nothing at 08:00, another parcel the next morning")
+	check(Story.parcel(3) == Story.parcel(3), "each day's parcel is fixed by the day")
+	sm.save_game("6")
+	sm.reset_all_for_new_game("Other")
+	sm.load_game("6")
+	check(Story.complete() and qm.is_completed("c2_07_east") and not qm.is_active("c2_05_brownout"), "a finished Chapter 2 reloads as finished")
+	_quiet()
+	# ---- the island path
+	_c2_to_decision("Island")
+	_drive("c2_decision", ["Send HOLD", "Send HOLD."])
+	_quiet()
+	check(qm.is_active("c2_05_holdout") and not qm.is_active("c2_05_brownout") and Story.aftermath().size() == 2, "HOLD opens Holding Out with two tasks")
+	var wt: Dictionary = Story.aftermath_task("c2_warden_charger")
+	gs.world["area"] = "home"
+	check(not Story.can_talk_after(wt), "the civil defence desk is out of reach from home")
+	gs.world["area"] = "underground"
+	inv.add("solar_cell", 2)
+	inv.add("copper_wire", 2)
+	inv.add("battery_9v", 1)
+	_drive("c2_warden_charger", ["Build it"])
+	check(gs.has_flag("c2_charger_given"), "the solar charger goes to the civil defence desk")
+	gs.world["area"] = "home"
+	NetworkManager.links["tower_harbor"] = {"established": true}
+	var mt: Dictionary = Story.aftermath_task("c2_mara_peace")
+	check(Story.can_talk_after(mt), "Harbor answers over the radio link")
+	inv.add("water_bottle", 2)
+	inv.add("first_aid", 1)
+	_drive("c2_mara_peace", ["Send a first aid kit"])
+	_quiet()
+	check(gs.has_flag("c2_peace_sent") and qm.is_completed("c2_05_holdout") and qm.is_active("c2_06_node_five"), "the peace offering finishes Holding Out and starts Node Five")
+	check(Story.plaintext5().contains("HOLD"), "node five answers the HOLD you sent")
+	_quiet()
+	# ---- a save from 0.11 that finished at the decision
+	_c2_to_decision("Old11")
+	Story.choose("relink")
+	_quiet()
+	# Make it look like 0.11: chapter2_complete set, no part two mission.
+	qm.active.erase("c2_05_brownout")
+	gs.flags.erase("c2_part1_complete")
+	gs.set_flag("chapter2_complete")
+	gs.set_flag("c2_card_shown")
+	sm.save_game("6")
+	sm.reset_all_for_new_game("Other")
+	sm.load_game("6")
+	_quiet()
+	check(not Story.complete() and Story.part1_complete() and qm.is_active("c2_05_brownout"), "a 0.11 save that ended at the decision gets part two")
+	check(Story.free_roam_text().contains("part two"), "and the HUD points to it")

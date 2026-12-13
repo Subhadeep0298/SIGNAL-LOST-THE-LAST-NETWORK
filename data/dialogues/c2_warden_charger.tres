@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_c5fct"]
+
+[resource]
+script = ExtResource("1_c5fct")
+id = "c2_warden_charger"
+lines = [{
+"speaker": "warden",
+"text": "Holding the city apart was the right call. But this desk ran on a generator, and the diesel is nearly gone."
+}, {
+"speaker": "player",
+"text": "Two solar cells, some wire and a 9 volt battery as a buffer. It'll keep your radios alive on daylight alone."
+}, {
+"choices": [{
+"actions": ["take:solar_cell:2", "take:copper_wire:2", "take:battery_9v:1", "flag:c2_charger_given", "trust:warden:10", "xp:power:25"],
+"if": {
+"items": {
+"battery_9v": 1,
+"copper_wire": 2,
+"solar_cell": 2
+}
+},
+"reply": "Good work. The desk owes you a favour, and I keep a list.",
+"text": "Build it and hand it over."
+}, {
+"end": true,
+"reply": "Search the old shops again. Things turn up when you look twice.",
+"text": "I'm short on parts. I'll come back."
+}],
+"speaker": "warden",
+"text": ""
+}, {
+"speaker": "narrator",
+"text": "The civil defence desk runs on daylight now."
+}]

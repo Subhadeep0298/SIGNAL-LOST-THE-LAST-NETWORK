@@ -166,7 +166,7 @@ func _setup_prompts() -> void:
 			var cid: String = id
 			var base: String = it[id].prompt
 			it[id].prompt_provider = func() -> String:
-				return ("Search " if not LootTables.contents(cid).is_empty() else "Empty: ") + base.to_lower()
+				return LootTables.search_label(cid, base.to_lower())
 
 func _interact() -> void:
 	if DialogueManager.is_active() or ui.is_blocking():
@@ -554,11 +554,18 @@ func _on_dialogue_finished(id: String) -> void:
 			_update_audio(true)
 			EventBus.chapter_completed.emit(1)
 			SaveManager.save_game())
-	elif id == "c2_decision" and Story.complete() and not GameState.has_flag("c2_card_shown"):
+	elif id == "c2_decision" and Story.part1_complete() and not GameState.has_flag("c2_card_shown"):
 		GameState.set_flag("c2_card_shown")
 		AudioManager.play_music("music_story")
-		var card2 := ui.show_chapter_card("FIRST CONNECTION", "CHAPTER 2 COMPLETE", _chapter2_text())
+		var card2 := ui.show_chapter_card("FIRST CONNECTION", "PART ONE COMPLETE", _chapter2_text())
 		card2.done.connect(func():
+			_update_audio(true)
+			SaveManager.save_game())
+	elif id == "c2_rivermouth" and Story.complete() and not GameState.has_flag("c2_final_card_shown"):
+		GameState.set_flag("c2_final_card_shown")
+		AudioManager.play_music("music_story")
+		var card3 := ui.show_chapter_card("FIRST CONNECTION", "CHAPTER 2 COMPLETE", _chapter2_final_text())
+		card3.done.connect(func():
 			_update_audio(true)
 			EventBus.chapter_completed.emit(2)
 			SaveManager.save_game())
@@ -569,7 +576,11 @@ func _chapter2_text() -> String:
 		what = "You answered the sync. Every feeder in the city came back at once.\n%s" % ("The restored substation held." if GameState.has_flag("restored_substation") else "The surge ran through the network. Some nodes need repairs.")
 	else:
 		what = "You sent HOLD. The districts stay islanded, the bursts went quiet,\nand the hospital keeps its fridges on its own generator."
-	return "%s\n\nNode four of nine. Eight more are out there, beyond the city.\n\n%s" % [what, _chapter_stats()]
+	return "%s\n\nNode four of nine. Eight more are out there, beyond the city.\nPart two begins: the 104.3 transmission (Workshop menu) shows what's next.\n\n%s" % [what, _chapter_stats()]
+
+func _chapter2_final_text() -> String:
+	var what := "You answered the sync, kept the network standing through the brownouts\nand gave St. Agnes a battery to ride them out." if Story.relinked() else "You held the city apart, gave the civil defence desk its own power\nand made peace with Harbor."
+	return "%s\n\nAt dawn the carrier went east, and Rivermouth answered: node five of nine.\nIt sends a parcel of parts every morning. Seven nodes are still out there.\n\n%s" % [what, _chapter_stats()]
 
 ## One line of end-of-chapter stats for the completion card.
 func _chapter_stats() -> String:

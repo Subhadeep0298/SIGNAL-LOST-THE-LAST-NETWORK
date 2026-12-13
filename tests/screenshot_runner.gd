@@ -58,6 +58,10 @@ func run() -> void:
 	if OS.get_environment("SHOTS") == "story":
 		await _story(game)
 		return
+	if OS.get_environment("SHOTS") == "supply":
+		await _story(game)
+		await _supply(game)
+		return
 	game.ui.open_panel("power")
 	await wait(0.5)
 	await shot("06_power_panel")
@@ -677,3 +681,79 @@ func _story(game) -> void:
 	await wait(2.5)
 	_clear_toasts(game)
 	await shot("75_ch2_complete")
+
+func _skip_dialogue(game) -> void:
+	var dm = A["DialogueManager"]
+	dm.skip_all()
+	dm.reset()
+	NpcManager.take_pending_panel()
+	game.ui.close_panels()
+	for c in game.ui.find_children("*", "", true, false):
+		if c.get_script() != null and String(c.get_script().resource_path).ends_with("chapter_card.gd"):
+			c.queue_free()
+
+func _supply(game) -> void:
+	var gs = A["GameState"]
+	var dm = A["DialogueManager"]
+	var inv = A["InventoryManager"]
+	await wait(1.0)
+	_skip_dialogue(game)
+	# Part two: Brownout
+	await _story_panel(game, "76_ch2_aftermath", 4000)
+	inv.add("li_battery_pack", 1)
+	gs.set_flag("c2_backup_given")
+	gs.set_flag("c2_nodes_ok")
+	await wait(0.3)
+	_skip_dialogue(game)
+	gs.set_flag("c2_burst5")
+	Story.set_wheel5(1, 3)
+	await _story_panel(game, "77_ch2_node_five", 4000)
+	for i in 4:
+		Story.set_wheel5(i, int(Story.KEY5[i]))
+	await wait(0.3)
+	_skip_dialogue(game)
+	gs.set_flag("tower_repaired")
+	gs.set_flag("yagi_mounted")
+	NetworkManager.set_tower_config("antenna", "yagi")
+	NetworkManager.set_tower_config("bearing_deg", 95.0)
+	await _story_panel(game, "78_ch2_carrier_east", 6000)
+	_skip_dialogue(game)
+	while not Story.dawn():
+		gs.game_minutes += 60.0
+	Story.send_east()
+	await wait(0.3)
+	dm.skip_all()
+	dm.reset()
+	dm.start("c2_rivermouth")
+	var guard := 0
+	while dm.is_active() and guard < 60:
+		guard += 1
+		if dm.current_line().has("choices") and not dm.visible_choices().is_empty():
+			dm.choose(0)
+		else:
+			dm.advance()
+	await wait(2.5)
+	_clear_toasts(game)
+	await shot("79_ch2_final_card")
+	await wait(0.5)
+	_skip_dialogue(game)
+	await wait(0.4)
+	# A searched container with its restock timer
+	var live: Dictionary = LootTables.contents("dumpster")
+	for k in live.keys().duplicate():
+		live.erase(k)
+	LootTables.contents("dumpster")
+	gs.game_minutes += 150.0
+	game.ui.open_panel("container", {"id": "dumpster"})
+	await wait(0.6)
+	_clear_toasts(game)
+	await shot("80_container_restock")
+	game.ui.close_panels()
+	game.ui.open_panel("settings", {})
+	await wait(0.6)
+	var sc := game.ui.current_panel.content.get_child(0) as ScrollContainer
+	if sc != null:
+		sc.scroll_vertical = 2000
+		await wait(0.3)
+	_clear_toasts(game)
+	await shot("81_settings_supply")
