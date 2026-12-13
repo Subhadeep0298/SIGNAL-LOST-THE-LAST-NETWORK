@@ -55,6 +55,9 @@ func run() -> void:
 	if OS.get_environment("SHOTS") == "auto":
 		await _auto(game)
 		return
+	if OS.get_environment("SHOTS") == "story":
+		await _story(game)
+		return
 	game.ui.open_panel("power")
 	await wait(0.5)
 	await shot("06_power_panel")
@@ -595,3 +598,82 @@ func _auto(game) -> void:
 	await wait(0.8)
 	_clear_toasts(game)
 	await shot("69_inventory_skills")
+
+func _story_panel(game, name: String, scroll := 0) -> void:
+	game.ui.close_panels()
+	game.ui.open_panel("transmission", {})
+	await wait(0.6)
+	if scroll != 0:
+		var sc: ScrollContainer = game.ui.current_panel.body.get_parent()
+		sc.scroll_vertical = scroll
+		await wait(0.3)
+	_clear_toasts(game)
+	await shot(name)
+
+func _story(game) -> void:
+	var gs = A["GameState"]
+	var dm = A["DialogueManager"]
+	dm.skip_all()
+	dm.reset()
+	game.ui.close_panels()
+	gs.set_flag("chapter1_complete")
+	A["QuestManager"].active.clear()
+	A["QuestManager"].progress.clear()
+	NetworkManager.links["tower_harbor"] = {"established": true}
+	NpcManager.recruit("sam")
+	await _story_panel(game, "70_ch2_start")
+	Story.begin()
+	dm.skip_all()
+	dm.reset()
+	RfManager.save_recording("carrier", 12.0, 104.3, "home")
+	RfManager.save_recording("carrier", 10.0, 104.3, "residential")
+	await _story_panel(game, "71_ch2_bursts")
+	RfManager.save_recording("carrier", 10.0, 104.3, "hospital")
+	dm.skip_all()
+	dm.reset()
+	Story.set_wheel(0, 7)
+	Story.set_wheel(1, 3)
+	await _story_panel(game, "72_ch2_cipher", 220)
+	Story.set_wheel(2, 1)
+	Story.set_wheel(3, 2)
+	dm.skip_all()
+	dm.reset()
+	dm.start("c2_view_mara")
+	dm.skip_all()
+	gs.world["area"] = "hospital"
+	dm.start("c2_view_leila")
+	dm.skip_all()
+	dm.reset()
+	gs.world["area"] = "home"
+	NpcManager.take_pending_panel()
+	await _story_panel(game, "73_ch2_groups_decision", 2000)
+	game.ui.close_panels()
+	dm.start("c2_decision")
+	var guard := 0
+	while dm.is_active() and not dm.current_line().has("choices") and guard < 20:
+		guard += 1
+		dm.advance()
+	await wait(1.5)
+	_clear_toasts(game)
+	await shot("74_ch2_decision")
+	var visA: Array = dm.visible_choices()
+	for i in visA.size():
+		if String(visA[i]["choice"]["text"]).begins_with("Answer"):
+			dm.choose(i)
+			break
+	guard = 0
+	while dm.is_active() and dm.visible_choices().is_empty() and guard < 20:
+		guard += 1
+		dm.advance()
+	var visS: Array = dm.visible_choices()
+	for i in visS.size():
+		if String(visS[i]["choice"]["text"]).begins_with("Send SYNC"):
+			dm.choose(i)
+			break
+	guard = 0
+	while dm.is_active() and guard < 40:
+		guard += 1
+		dm.advance()
+	await wait(2.5)
+	_clear_toasts(game)
+	await shot("75_ch2_complete")

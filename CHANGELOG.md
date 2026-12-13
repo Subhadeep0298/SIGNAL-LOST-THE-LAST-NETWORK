@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.0: Chapter 2, FIRST CONNECTION (2026-12-13)
+
+The eighth milestone of the expansion. An optional storyline that opens after Chapter 1; no Chapter 1 mission, dialogue or outcome changed.
+
+- Four new missions about the encrypted transmission: log the new data bursts on 104.3 in three districts (by recording with the field scanner or through connected settlement nodes), decrypt them with four key wheels, hear the survivor groups, and decide.
+- Survivor groups with different readings of the message: Harbor and the Railyard Camp want the city relinked; St. Agnes Hospital and the civil defence desk (new character Imani Reyes) fear what that would do. Each can be reached by radio, over your network, on your crew or in person.
+- A decision with real effects. Relinking gives the workshop 60 W from the city line but sends a surge through every network node (much smaller with the substation restored). Holding the city islanded slows node wear by a quarter and brings medical supplies. Trust shifts with each group. Earlier choices change what is said.
+- A new screen, The 104.3 transmission, in the Workshop menu, with the burst log, the cipher wheels, the groups and the decision, plus a Chapter 2 completion card.
+- Conversations with many choices now grow upwards and stay on screen on small displays.
+- Saves still version 3, with no new section. Older saves load with Chapter 2 waiting.
+- 56 new checks (630 in total).
+
 ## 0.10.0: Skills and workshop automation (2026-12-13)
 
 The seventh milestone of the expansion. Chapter 1 plays exactly as before, and the old skill levels that contracts, receivers and the backpack use come out the same.

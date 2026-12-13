@@ -30,6 +30,12 @@ func run() -> void:
 		print("\nRESULT: %d passed, %d failed" % [passed, failed])
 		finished.emit(1 if failed > 0 else 0)
 		return
+	if OS.get_environment("ONLY") == "story":
+		print("== Chapter 2: the encrypted transmission (v0.11)")
+		await test_story()
+		print("\nRESULT: %d passed, %d failed" % [passed, failed])
+		finished.emit(1 if failed > 0 else 0)
+		return
 	if OS.get_environment("ONLY") == "auto":
 		print("== Skills and workshop automation (v0.10)")
 		await test_auto()
@@ -74,6 +80,8 @@ func run() -> void:
 	await test_env()
 	print("== Skills and workshop automation (v0.10)")
 	await test_auto()
+	print("== Chapter 2: the encrypted transmission (v0.11)")
+	await test_story()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -2629,3 +2637,261 @@ func test_auto() -> void:
 	sm.delete_slot("auto")
 	main.queue_free()
 	await get_tree().process_frame
+
+# ======================================================================
+# Chapter 2: the encrypted transmission (v0.11, Milestone 8)
+# ======================================================================
+
+## Runs a dialogue by id, picking choices whose text contains each entry of
+## `picks` in turn (otherwise the first choice that ends or goes nowhere).
+func _drive(id: String, picks: Array = []) -> void:
+	var dm = A["DialogueManager"]
+	dm.reset()
+	dm.start(id)
+	var guard := 0
+	while dm.is_active() and guard < 300:
+		guard += 1
+		var line: Dictionary = dm.current_line()
+		if line.has("choices") and not line.get("_chosen", false):
+			var vis: Array = dm.visible_choices(line)
+			var pick := -1
+			if not picks.is_empty():
+				for i in vis.size():
+					if not vis[i]["locked"] and String(vis[i]["choice"]["text"]).contains(String(picks[0])):
+						pick = i
+						break
+				if pick >= 0:
+					picks.pop_front()
+			if pick < 0:
+				for i in vis.size():
+					if not vis[i]["locked"] and (String(vis[i]["choice"].get("goto", "")) == "" or vis[i]["choice"].get("end", false)):
+						pick = i
+						break
+			if pick < 0:
+				dm._finish()
+			else:
+				dm.choose(pick)
+		else:
+			dm.advance()
+
+func _quiet() -> void:
+	A["DialogueManager"].skip_all()
+	A["DialogueManager"].reset()
+
+func _panel_lines() -> int:
+	var p = load("res://scripts/ui/transmission_panel.gd").new()
+	get_tree().root.add_child(p)
+	await get_tree().process_frame
+	var n: int = p.body.get_child_count()
+	p.queue_free()
+	await get_tree().process_frame
+	return n
+
+func _has_journal(id: String) -> bool:
+	for e in A["GameState"].journal:
+		if String(e["id"]) == id:
+			return true
+	return false
+
+func test_story() -> void:
+	var d = A["Data"]
+	var gs = A["GameState"]
+	var inv = A["InventoryManager"]
+	var sm = A["SaveManager"]
+	var qm = A["QuestManager"]
+	var rm = A["ResourceManager"]
+	sm.reset_all_for_new_game("Story")
+	# ---- data, and Chapter 1 left alone
+	var ok := true
+	for id in Story.MISSIONS:
+		var m = d.mission(id)
+		if m == null or m.chapter != 2 or m.is_side or m.objectives.is_empty():
+			ok = false
+	check(ok, "four Chapter 2 missions exist, marked chapter 2")
+	ok = d.character("warden") != null
+	for dl in ["c2_intro", "c2_echoes_done", "c2_plaintext", "c2_view_mara", "c2_view_elena", "c2_view_leila", "c2_view_warden", "c2_decision"]:
+		if d.dialogue(dl) == null:
+			ok = false
+	check(ok, "every Chapter 2 dialogue and the civil defence officer exist")
+	var ch1_ok := true
+	for id in ["m01_silence", "m02_dead_air", "m03_parts_run", "m04_receiver", "m05_voices", "m06_height", "m07_first_connection"]:
+		var m = d.mission(id)
+		if m == null or m.chapter != 1:
+			ch1_ok = false
+	var m7 = d.mission("m07_first_connection")
+	var hc = d.dialogue("harbor_contact")
+	check(ch1_ok and m7.next_missions.is_empty() and m7.objectives.size() == 5 and String(hc.lines[-2].get("flag", "")) == "chapter1_complete", "Chapter 1 missions and the Harbor ending are unchanged and don't chain into Chapter 2")
+	check(Story.PLAINTEXT.to_upper() == Story.PLAINTEXT and Story.KEY == [7, 3, 1, 2], "the message is plain capitals and the key is the carrier's four numbers")
+	# ---- gate
+	check(not Story.available() and not Story.begin() and not qm.is_active("c2_01_echoes"), "Chapter 2 stays closed until Chapter 1 is complete")
+	check(not Story.try_key([7, 3, 1, 2]) and not gs.has_flag("c2_decrypted"), "the key does nothing before the bursts are logged")
+	gs.set_flag("chapter1_complete")
+	check(Story.available() and Story.free_roam_text().contains("Chapter 2"), "after Chapter 1 the free roam line points to the optional Chapter 2")
+	check(inv.total_count("df_kit") == 0, "a player who never met Sam has no field scanner")
+	check(Story.begin() and qm.is_active("c2_01_echoes") and gs.chapter == 2 and inv.total_count("df_kit") == 1, "beginning Chapter 2 starts the first mission, moves to chapter 2 and hands over the field scanner")
+	_quiet()
+	check(not Story.available() and not Story.begin(), "it can only be begun once")
+	var t = d.tech("power_electronics")
+	check(t != null and t.chapter_lock <= gs.chapter, "chapter 2 research (power electronics and the like) opens up")
+	check(await _panel_lines() >= 2, "the transmission screen shows status and the burst log")
+	# ---- bursts
+	RfManager.save_recording("carrier", 12.0, 104.3, "home")
+	check(gs.has_flag("c2_burst_home") and gs.has_flag("c2_bursts_1") and Story.burst_count() == 1, "recording 104.3 logs the burst in that district")
+	RfManager.save_recording("carrier", 14.0, 104.3, "home")
+	RfManager.save_recording("fm_voice", 14.0, 106.7, "residential")
+	check(Story.burst_count() == 1 and not gs.has_flag("c2_bursts_2"), "the same district twice, or another signal, doesn't count")
+	RfManager.save_recording("carrier", 10.0, 104.3, "residential")
+	check(gs.has_flag("c2_bursts_2") and qm.is_active("c2_01_echoes"), "a second district counts")
+	RfManager.save_recording("carrier", 10.0, 104.3, "hospital")
+	check(qm.is_completed("c2_01_echoes") and qm.is_active("c2_02_key"), "three districts complete Echoes in the Carrier and start The Key")
+	_quiet()
+	# ---- cipher
+	var ct := Story.ciphertext()
+	check(ct != Story.PLAINTEXT and ct.length() == Story.PLAINTEXT.length() and Story.decrypt(ct, Story.KEY) == Story.PLAINTEXT, "the bursts are the message shifted by the key, and the key undoes it")
+	var punct_ok := true
+	for i in ct.length():
+		var c := Story.PLAINTEXT.unicode_at(i)
+		if (c < 65 or c > 90) and ct.unicode_at(i) != c:
+			punct_ok = false
+	check(punct_ok, "spaces and full stops stay where they are")
+	var one := Story.decrypt(ct, [7, 0, 0, 0])
+	var right := 0
+	var k := 0
+	var first_ok := true
+	for i in ct.length():
+		var c := Story.PLAINTEXT.unicode_at(i)
+		if c >= 65 and c <= 90:
+			if k % 4 == 0 and one.unicode_at(i) != c:
+				first_ok = false
+			if one.unicode_at(i) == c:
+				right += 1
+			k += 1
+	check(first_ok and right < k, "one right wheel fixes every fourth letter, so progress shows as you go")
+	Story.set_wheel(0, 7)
+	Story.set_wheel(1, 3)
+	Story.set_wheel(2, 1)
+	check(not Story.decrypted() and Story.wheels() == [7, 3, 1, 0], "three right wheels aren't enough")
+	Story.set_wheel(3, 11)
+	check(Story.wheels()[3] == 1 and not Story.decrypted(), "wheels wrap round 0 to 9")
+	Story.set_wheel(3, 2)
+	check(Story.decrypted() and qm.is_completed("c2_02_key") and qm.is_active("c2_03_voices") and _has_journal("c2_plaintext"), "7 3 1 2 decrypts it, notes it in the journal and starts Two Answers")
+	check(Story.preview() == Story.PLAINTEXT, "the preview reads the whole message")
+	_quiet()
+	# ---- survivor groups
+	check(not Story.reach("mara")["ok"], "Harbor can't be called without the radio link")
+	NetworkManager.links["tower_harbor"] = {"established": true}
+	check(Story.reach("mara")["ok"] and Story.can_talk("mara"), "with the Harbor link Mara can be called")
+	gs.world["area"] = "home"
+	check(not Story.reach("leila")["ok"] and String(Story.reach("leila")["how"]).contains("St. Agnes"), "St. Agnes is out of reach from home without a network node, and the screen says what would help")
+	gs.world["area"] = "hospital"
+	check(Story.reach("leila")["ok"] and String(Story.reach("leila")["how"]) == "In person", "travelling to the hospital lets you talk in person")
+	gs.world["area"] = "home"
+	check(not Story.can_decide() and not qm.is_active("c2_04_quorum"), "no decision before hearing both sides")
+	var trust0 := int(gs.trust.get("mara", 0))
+	_drive("c2_view_mara", ["You should know all of it"])
+	check(gs.has_flag("c2_heard_relink") and Story.heard("mara") and String(NpcManager.decisions.get("harbor_told", "")) == "all" and int(gs.trust.get("mara", 0)) > trust0, "Mara wants the city relinked; telling her everything is remembered")
+	check(qm.is_active("c2_03_voices") and not gs.has_flag("c2_heard_island"), "one side alone isn't enough")
+	gs.world["area"] = "underground"
+	check(Story.talk("warden"), "the civil defence desk can be visited")
+	_drive("c2_view_warden")
+	gs.world["area"] = "home"
+	check(gs.has_flag("c2_heard_island") and qm.is_completed("c2_03_voices") and qm.is_active("c2_04_quorum") and _has_journal("c2_drill"), "the civil defence desk fears it; hearing both sides starts Quorum")
+	check(Story.can_decide() and await _panel_lines() >= 5, "the decision opens, and the screen shows every section")
+	# ---- save in the middle of Chapter 2
+	check(sm.save_game("7"), "save during Chapter 2")
+	sm.reset_all_for_new_game("Other")
+	check(sm.load_game("7"), "load it back")
+	check(qm.is_active("c2_04_quorum") and gs.chapter == 2 and Story.decrypted() and Story.wheels() == [7, 3, 1, 2] and String(NpcManager.decisions.get("harbor_told", "")) == "all" and Story.burst_count() >= 3, "the mission, chapter, decrypted message, wheels, choices and burst log come back")
+	_quiet()
+	# ---- the decision
+	_drive("c2_decision")
+	check(Story.decision() == "" and qm.is_active("c2_04_quorum") and not Story.complete(), "'Not yet' leaves the decision open")
+	_drive("c2_decision", ["Answer the sync", "Go back."])
+	check(Story.decision() == "" and not Story.complete(), "the confirmation step lets you go back")
+	_net_world_ready()
+	gs.world["area"] = "home"
+	_net_build("hub")
+	_net_build("market")
+	var cond0: float = NetGrid.condition("market")
+	var feed0: float = NpcManager.street_feed_watts()
+	var leila0 := int(gs.trust.get("leila", 0))
+	_drive("c2_decision", ["Answer the sync", "Send SYNC."])
+	check(Story.relinked() and Story.complete() and qm.is_completed("c2_04_quorum") and gs.has_flag("decision_quorum_relink"), "answering the sync relinks the city and completes Chapter 2")
+	check(absf(NetGrid.condition("market") - (cond0 - Story.SURGE_DAMAGE)) < 0.01, "with the substation still damaged every node takes the full surge (%.0f%% to %.0f%%)" % [cond0, NetGrid.condition("market")])
+	check(absf(NpcManager.street_feed_watts() - feed0 - Story.RELINK_FEED_W) < 0.01, "the workshop gets %d W more from the city line" % int(Story.RELINK_FEED_W))
+	check(int(gs.trust.get("leila", 0)) < leila0 and _has_journal("c2_outcome"), "St. Agnes trusts you less, and the journal records the outcome")
+	check(not Story.choose("island")["ok"] and Story.relinked(), "the decision can only be made once")
+	check(Story.free_roam_text().contains("Chapter 2 complete") and Story.wear_mult() == 1.0, "free roam now says Chapter 2 is complete")
+	check(await _panel_lines() >= 1, "the screen shows the outcome")
+	sm.save_game("7")
+	sm.reset_all_for_new_game("Other")
+	sm.load_game("7")
+	check(Story.relinked() and Story.complete() and Story.feed_bonus_w() == Story.RELINK_FEED_W and gs.has_flag("c2_card_shown") == false, "the outcome survives a reload")
+	_quiet()
+	# ---- relink with the substation restored
+	sm.reset_all_for_new_game("Prepared")
+	gs.set_flag("chapter1_complete")
+	gs.set_flag("restored_substation")
+	_net_world_ready()
+	_net_build("hub")
+	_net_build("market")
+	var c1: float = NetGrid.condition("market")
+	var res: Dictionary = Story.choose("relink")
+	check(res["ok"] and int(res["nodes_hit"]) == 1 and absf(NetGrid.condition("market") - (c1 - Story.SURGE_DAMAGE_PREPARED)) < 0.01, "a restored substation absorbs most of the surge")
+	# ---- holding the city islanded
+	sm.reset_all_for_new_game("Island")
+	gs.set_flag("chapter1_complete")
+	_net_world_ready()
+	_net_build("hub")
+	_net_build("market")
+	rm.weather = "clear"
+	var gm: float = gs.game_minutes
+	NetGrid.nodes["market"]["condition"] = 100.0
+	NetGrid._step(gm, 60.0)
+	var drop_a: float = 100.0 - NetGrid.condition("market")
+	var aid0: int = inv.total_count("first_aid")
+	var elena0 := int(gs.trust.get("elena", 0))
+	res = Story.choose("island")
+	check(res["ok"] and Story.islanded() and inv.total_count("first_aid") == aid0 + 2 and inv.total_count("antibiotics") >= 1, "sending HOLD brings supplies from St. Agnes and the civil defence desk")
+	NetGrid.nodes["market"]["condition"] = 100.0
+	NetGrid._step(gm, 60.0)
+	var drop_b: float = 100.0 - NetGrid.condition("market")
+	check(drop_a > 0.0 and absf(drop_b - drop_a * Story.ISLAND_WEAR) < 0.001, "with the guard quiet the nodes wear more slowly (%.2f vs %.2f per hour)" % [drop_b, drop_a])
+	check(Story.feed_bonus_w() == 0.0 and int(gs.trust.get("elena", 0)) < elena0 and NetGrid.condition("market") > 50.0, "no city power and a cooler Railyard, but no surge either")
+	# ---- the network logs bursts for you
+	sm.reset_all_for_new_game("Network")
+	gs.set_flag("chapter1_complete")
+	_net_world_ready()
+	for id in NetSites.ORDER:
+		_net_build(String(id))
+	check(Story.burst_count() == 0, "before Chapter 2 the network logs nothing")
+	Story.begin()
+	_quiet()
+	var by_net := 0
+	for e in Story.burst_log():
+		if String(e["how"]) == "network":
+			by_net += 1
+	check(by_net >= 3 and qm.is_completed("c2_01_echoes"), "connected settlement nodes log the bursts, %d districts at once" % by_net)
+	gs.world["area"] = "home"
+	check(Story.reach("leila")["ok"] and String(Story.reach("leila")["how"]).contains("network"), "St. Agnes can be reached over the network")
+	_quiet()
+	# ---- Sam offers it too
+	sm.reset_all_for_new_game("Sam")
+	gs.set_flag("chapter1_complete")
+	var sd = d.dialogue("sam_crew")
+	var offered := false
+	for l in sd.lines:
+		for c in l.get("choices", []):
+			if String(c.get("goto", "")) == "c2" and Cond.check(c.get("if")):
+				offered = true
+	check(offered, "Sam brings up the bursts once Chapter 1 is done")
+	_drive("sam_crew", ["something riding on the carrier"])
+	_quiet()
+	check(qm.is_active("c2_01_echoes") or qm.is_completed("c2_01_echoes"), "and talking to him begins Chapter 2")
+	# ---- an old save
+	sm.reset_all_for_new_game("Old")
+	gs.set_flag("chapter1_complete")
+	gs.world["c2_wheels"] = "garbage"
+	check(Story.wheels() == [0, 0, 0, 0] and Story.decision() == "" and Story.available(), "a save from before Chapter 2 loads with Chapter 2 waiting, and bad wheel data is ignored")
+	sm.delete_slot("7")
+	gs.world["area"] = "home"

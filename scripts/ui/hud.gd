@@ -188,7 +188,7 @@ func _refresh_objective() -> void:
 	var o := QuestManager.current_objective()
 	if o.is_empty():
 		objective_title.text = "FREE ROAM" if GameState.has_flag("chapter1_complete") else "NO ACTIVE MISSION"
-		objective_text.text = "Chapter 1 complete. Explore, research and tune your network." if GameState.has_flag("chapter1_complete") else "Explore the workshop."
+		objective_text.text = Story.free_roam_text() if GameState.has_flag("chapter1_complete") else "Explore the workshop."
 		return
 	var m: MissionData = o["mission"]
 	objective_title.text = "CH.%d  %s  (%d/%d)" % [m.chapter, m.title.to_upper(), o["index"] + 1, m.objectives.size()]

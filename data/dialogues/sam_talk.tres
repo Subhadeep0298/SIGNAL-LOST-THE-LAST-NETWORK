@@ -46,6 +46,13 @@ lines = [{
 "show_locked": true,
 "text": "The hash is gone. Anything left?"
 }, {
+"goto": "c2",
+"if": {
+"flag": "chapter1_complete",
+"mission_not_started": "c2_01_echoes"
+},
+"text": "There's something riding on the carrier now."
+}, {
 "end": true,
 "reply": "Seventy-three. Best regards.",
 "text": "Seventy-three, Sam."
@@ -98,6 +105,16 @@ lines = [{
 "goto": "hub",
 "speaker": "sam",
 "text": "Short data bursts on 433.92. Somebody's key fob sits right next to it, so a wide filter mixes them up. Use the narrow filter, and step a few kilohertz off if you have to."
+}, {
+"label": "c2"
+}, {
+"speaker": "sam",
+"text": "Bursts. Between the numbers, ever since your link to Harbor went up. Short, regular, and never quite the same twice."
+}, {
+"actions": ["story:begin"],
+"goto": "hub",
+"speaker": "sam",
+"text": "I think something heard us. Let's find out what it's saying."
 }, {
 "label": "join"
 }, {

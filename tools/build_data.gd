@@ -24,6 +24,7 @@ func _init() -> void:
 	_lab_projects()
 	_contracts()
 	_rf_content()
+	_chapter2()
 	print("Data generated.")
 	quit()
 
@@ -735,6 +736,7 @@ func _survivor_dialogues() -> void:
 			{"text": "Anything odd on the bands besides the carrier?", "if": {"mission_not_started": "s08_hunt_voice"}, "goto": "hunt1"},
 			{"text": "I found the voice. What else is out there?", "if": {"mission_done": "s08_hunt_voice", "mission_not_started": "s09_hunt_hash"}, "goto": "hunt2"},
 			{"text": "The hash is gone. Anything left?", "if": {"mission_done": "s09_hunt_hash", "mission_not_started": "s10_hunt_bursts", "flag": "read_dn_university_telescope"}, "show_locked": true, "goto": "hunt3"},
+			{"text": "There's something riding on the carrier now.", "if": {"flag": "chapter1_complete", "mission_not_started": "c2_01_echoes"}, "goto": "c2"},
 			{"text": "Seventy-three, Sam.", "end": true, "reply": "Seventy-three. Best regards."},
 		]}),
 		{"label": "answer"},
@@ -750,6 +752,9 @@ func _survivor_dialogues() -> void:
 		L("sam", "Up on two metres, around 145, there's a wide hash across half the band. Something electrical, not a transmitter. Find it and switch it off and the band goes quiet again.", {"actions": ["start_mission:s09_hunt_hash"], "goto": "hub"}),
 		{"label": "hunt3"},
 		L("sam", "Short data bursts on 433.92. Somebody's key fob sits right next to it, so a wide filter mixes them up. Use the narrow filter, and step a few kilohertz off if you have to.", {"actions": ["start_mission:s10_hunt_bursts"], "goto": "hub"}),
+		{"label": "c2"},
+		L("sam", "Bursts. Between the numbers, ever since your link to Harbor went up. Short, regular, and never quite the same twice."),
+		L("sam", "I think something heard us. Let's find out what it's saying.", {"actions": ["story:begin"], "goto": "hub"}),
 		{"label": "join"},
 		L("sam", "I'd be honoured. I'll set up my log by the comm lab.", {"actions": ["recruit:sam"]}),
 		L("sam", "I'll keep a watch on every frequency. You'll hear things you'd have missed.", {"end": true}),
@@ -761,6 +766,7 @@ func _survivor_dialogues() -> void:
 			{"text": "Anything odd on the bands besides the carrier?", "if": {"mission_not_started": "s08_hunt_voice"}, "goto": "hunt1"},
 			{"text": "I found the voice. What else is out there?", "if": {"mission_done": "s08_hunt_voice", "mission_not_started": "s09_hunt_hash"}, "goto": "hunt2"},
 			{"text": "The hash is gone. Anything left?", "if": {"mission_done": "s09_hunt_hash", "mission_not_started": "s10_hunt_bursts", "flag": "read_dn_university_telescope"}, "show_locked": true, "goto": "hunt3"},
+			{"text": "There's something riding on the carrier now.", "if": {"flag": "chapter1_complete", "mission_not_started": "c2_01_echoes"}, "goto": "c2"},
 			{"text": "How do I take a good bearing?", "if": {"item": "df_kit"}, "goto": "df_tips"},
 			{"text": "Carry on, Sam.", "end": true, "reply": "Roger."},
 		]}),
@@ -777,6 +783,9 @@ func _survivor_dialogues() -> void:
 		L("sam", "Up on two metres, around 145, there's a wide hash across half the band. Something electrical, not a transmitter. Find it and switch it off and the band goes quiet again.", {"actions": ["start_mission:s09_hunt_hash"], "goto": "hub"}),
 		{"label": "hunt3"},
 		L("sam", "Short data bursts on 433.92. Somebody's key fob sits right next to it, so a wide filter mixes them up. Use the narrow filter, and step a few kilohertz off if you have to.", {"actions": ["start_mission:s10_hunt_bursts"], "goto": "hub"}),
+		{"label": "c2"},
+		L("sam", "Bursts. Between the numbers, ever since your link to Harbor went up. Short, regular, and never quite the same twice."),
+		L("sam", "I think something heard us. Let's find out what it's saying.", {"actions": ["story:begin"], "goto": "hub"}),
 	])
 
 func _survivor_missions() -> void:
@@ -1634,3 +1643,139 @@ func _rf_hunt(id: String, title: String, desc: String, src: String, clean: bool)
 	obj.append(O("loc", "Cross the bearings to locate the transmitter", "flag", "rf_located_" + src))
 	obj.append(O("find", "Travel there and investigate: %s" % String(s["site_name"]), "flag", "rf_found_" + src, ["rf_site_" + src]))
 	_side_mission(id, title, desc, "sam", obj, {"xp": {"communication": 60, "exploration": 30}})
+
+# ======================================================================
+# Chapter 2: FIRST CONNECTION, the encrypted transmission (v0.11, Milestone 8)
+# ======================================================================
+
+func _c2_mission(id: String, title: String, desc: String, objectives: Array, next: Array[String], start_dlg: String, end_dlg: String, rewards: Dictionary) -> void:
+	var m := MissionData.new()
+	m.id = id
+	m.title = title
+	m.description = desc
+	m.chapter = 2
+	m.objectives = objectives
+	m.next_missions = next
+	m.start_dialogue = start_dlg
+	m.complete_dialogue = end_dlg
+	m.rewards = rewards
+	m.is_side = false
+	_save(m, "missions", id)
+
+func _chapter2() -> void:
+	var c := CharacterData.new()
+	c.id = "warden"
+	c.display_name = "Imani Reyes"
+	c.role = "Civil defence duty officer"
+	c.color = Color(0.95, 0.6, 0.45)
+	c.callsign = "CD-DESK"
+	c.bio = "Has kept the civil defence emergency desk in the underground running since the night of the blackout. Knows the grid protection drills by heart."
+	_save(c, "characters", c.id)
+
+	_c2_mission("c2_01_echoes", "Echoes in the Carrier", "Something new rides on the 104.3 carrier: short data bursts. Get copies from three different districts.", [
+		O("b1", "Log the bursts in one district (record 104.3 with the field scanner, or connect a settlement node)", "flag", "c2_bursts_1"),
+		O("b2", "Log the bursts in a second district", "flag", "c2_bursts_2"),
+		O("b3", "Log the bursts in a third district", "flag", "c2_bursts_3"),
+	], ["c2_02_key"], "c2_intro", "c2_echoes_done", {"xp": {"rf": 40, "exploration": 20}})
+	_c2_mission("c2_02_key", "The Key", "The bursts are letters, shifted by a repeating key. Find the key and read them.", [
+		O("decrypt", "Decrypt the bursts (Workshop menu, The 104.3 transmission)", "flag", "c2_decrypted"),
+	], ["c2_03_voices"], "", "c2_plaintext", {"xp": {"electronics": 30, "rf": 30}})
+	_c2_mission("c2_03_voices", "Two Answers", "The message concerns everyone on the city's feeders. Hear what the survivor groups make of it.", [
+		O("relink", "Hear a group that wants the city relinked (Harbor answers the comm lab radio)", "flag", "c2_heard_relink", ["comm_lab"]),
+		O("island", "Hear a group that fears it (St. Agnes Hospital or the civil defence desk)", "flag", "c2_heard_island"),
+	], ["c2_04_quorum"], "", "", {"xp": {"networking": 30, "exploration": 20}})
+	_c2_mission("c2_04_quorum", "Quorum", "Cascade Guard is waiting for an answer. Decide what the city sends back.", [
+		O("decide", "Make the decision (Workshop menu, The 104.3 transmission)", "flag", "c2_decided"),
+	], [], "", "", {"xp": {"rf": 40, "networking": 40}})
+
+	_dlg("c2_intro", [
+		L("narrator", "The day after the call to Harbor. The carrier on 104.3 is still counting, but now something rides on top of it."),
+		L("player", "Short bursts between the numbers. Data. They weren't there before the link went up."),
+		L("sam", "I've had them since midnight. Every burst is a little different, as if something is asking each district its own question.", {"if": {"recruited": "sam"}}),
+		L("player", "If the bursts reach every district the way the carrier does, the copies should match. If they don't, the differences will tell me something."),
+		L("player", "I need copies from three districts. The field scanner can record them, and any settlement on my network can log them for me.", {"journal": {"id": "c2_bursts", "title": "Bursts on the carrier", "body": "Since the Harbor link went up, short data bursts ride on the 104.3 carrier. I need copies from three districts: record 104.3 with the field scanner there, or connect a settlement node and let its operators log them.", "kind": "clue"}}),
+	])
+	_dlg("c2_echoes_done", [
+		L("player", "Three districts, three copies. The bursts are not the same: each district gets its own block, always the same length."),
+		L("player", "Not noise. Letters, scrambled. Shifted like a schoolbook cipher, with four different shifts that repeat."),
+		L("player", "Four shifts. The carrier has counted four numbers since the first night.", {"journal": {"id": "c2_cipher", "title": "A four step cipher", "body": "Every fourth letter of the bursts moves by the same amount. Four shifts, repeating. The carrier has always counted four numbers.", "kind": "clue"}}),
+	])
+	_dlg("c2_plaintext", [
+		L("radio", "CONTINUITY NODE FOUR OF NINE. CITY GRID ISLANDED AT THREE TWELVE BY CASCADE GUARD. HOLDING FOR QUORUM. ANSWER SYNC TO RELINK ALL FEEDERS AT ONCE."),
+		L("player", "Three twelve. The minute the lights went out. Something called Cascade Guard cut the city into islands on purpose."),
+		L("player", "And it is still holding, waiting for enough nodes to answer. If we answer, it switches every feeder back on at once."),
+		L("player", "Node four of nine. There are eight more of these somewhere beyond the city.", {"journal": {"id": "c2_nine", "title": "Node four of nine", "body": "Cascade Guard islanded the city grid at 03:12 and waits for a quorum to relink it. This city is node four of nine. The blackout was never only ours.", "kind": "clue"}}),
+		L("player", "This isn't my call alone. The people who live on those feeders should hear it first."),
+	])
+	_dlg("c2_view_mara", [
+		L("mara", "Harbor-1. You sound like you found something."),
+		L("player", "The bursts are a message. A machine called Cascade Guard switched the grid off at three twelve. It will switch everything back on if we answer it."),
+		L("mara", "Back on. The desalination pump, the cold store, the cranes. Do you know what that means for forty-one people?"),
+		L("mara", "Our harbour master heard the carrier start three seconds before the dark. That thing has been waiting for us to answer ever since. Answer it."),
+		L("mara", "", {"choices": [
+			{"text": "You should know all of it: switching everything on at once could burn out what's left.", "trust": 5, "actions": ["decision:harbor_told:all"], "reply": "Then we take the risk with our eyes open. It's still my answer."},
+			{"text": "It's our best chance. Get the pump ready.", "trust": 2, "actions": ["decision:harbor_told:hope"], "reply": "Ready and waiting. Don't let us down."},
+		]}),
+		L("narrator", "Harbor wants the city relinked.", {"flag": "c2_heard_relink", "actions": ["open:transmission"]}),
+	], true)
+	_dlg("c2_view_elena", [
+		L("elena", "A machine kept the lights off on purpose? Then a machine can put them back."),
+		L("elena", "Give me power on the rail line and I can move water, food and people between districts in an afternoon. Nobody walks for a day with a jerrycan again."),
+		L("player", "And if it trips again, or worse?"),
+		L("elena", "Then we fix it again. We've been fixing things since the night it went dark. Answer it."),
+		L("narrator", "The Railyard Camp wants the city relinked.", {"flag": "c2_heard_relink", "actions": ["open:transmission"]}),
+	])
+	_dlg("c2_view_leila", [
+		L("leila", "Cascade Guard. We had a drill sheet for it on the ward. Nobody ever read past the first line."),
+		L("leila", "It islands the grid when something upstream is failing. Whatever was failing on that night hasn't been fixed. Nobody has touched it."),
+		L("leila", "Switch every feeder on at once into a broken grid and you get the same cascade, only this time into my fridges and my oxygen concentrators."),
+		L("leila", "Insulin, vaccines, three patients on oxygen. Our generator keeps them alive. A surge would not."),
+		L("leila", "Tell it to hold. Please."),
+		L("narrator", "St. Agnes fears relinking the city.", {"flag": "c2_heard_island", "actions": ["open:transmission"]}),
+	])
+	_dlg("c2_view_warden", [
+		L("warden", "Civil defence desk. Reyes. You decoded a Cascade Guard poll? Nobody outside the grid operator was supposed to be able to read those."),
+		L("warden", "Here's the drill. The guard holds the city islanded until enough continuity nodes answer SYNC. Then it closes every breaker in one go."),
+		L("warden", "It was designed to do that after the operator had fixed the fault. There is no operator. Nobody fixed anything."),
+		L("warden", "If the substation is still damaged, the surge goes straight through whatever is plugged in. That includes your radio network."),
+		L("warden", "My advice is to send HOLD and keep the districts apart until someone has walked the feeders. If you do answer, fix the substation first.", {"journal": {"id": "c2_drill", "title": "The Cascade Guard drill", "body": "Imani Reyes, civil defence: the guard closes every breaker at once when it gets a quorum. With the substation still damaged the surge reaches everything connected, network nodes included. Restoring the substation first would absorb most of it.", "kind": "clue"}}),
+		L("narrator", "The civil defence desk fears relinking the city.", {"flag": "c2_heard_island", "actions": ["open:transmission"]}),
+	])
+	_dlg("c2_decision", [
+		L("narrator", "The decoded burst repeats every few minutes: HOLDING FOR QUORUM. ANSWER SYNC TO RELINK ALL FEEDERS AT ONCE."),
+		L("sam", "We said we'd listen first. We have. Whatever you send, I'll key it.", {"if": {"recruited": "sam", "flag": "decision_answer_carrier_wait"}}),
+		L("sam", "You always said we'd answer when we were ready. Are we?", {"if": {"recruited": "sam", "flag": "decision_answer_carrier_answer"}}),
+		L("narrator", "The substation is restored. It should take most of a surge.", {"if": {"flag": "restored_substation"}}),
+		L("narrator", "The substation is still damaged. A relink would send the surge through the network.", {"if": {"not_flag": "restored_substation"}}),
+		L("narrator", "", {"label": "hub", "choices": [
+			{"text": "Answer the sync. Relink the city.", "goto": "relink_check"},
+			{"text": "Send HOLD. Keep the districts islanded.", "goto": "island_check"},
+			{"text": "Not yet. I want to think about it.", "end": true, "reply": "The bursts keep coming. Cascade Guard can wait a little longer."},
+		]}),
+		{"label": "relink_check"},
+		L("narrator", "Harbor and the Railyard get power back. St. Agnes and the civil defence desk warned against it. This cannot be undone."),
+		L("narrator", "", {"choices": [
+			{"text": "Send SYNC.", "actions": ["story:relink"], "goto": "relink"},
+			{"text": "Go back.", "goto": "hub"},
+		]}),
+		{"label": "island_check"},
+		L("narrator", "St. Agnes keeps its generator safe. Harbor and the Railyard stay without city power. This cannot be undone."),
+		L("narrator", "", {"choices": [
+			{"text": "Send HOLD.", "actions": ["story:island"], "goto": "island"},
+			{"text": "Go back.", "goto": "hub"},
+		]}),
+		{"label": "relink"},
+		L("narrator", "Seven three one two, then SYNC. For a long second, nothing."),
+		L("narrator", "Then every streetlight that still has a bulb comes on at once, all across the city."),
+		L("narrator", "The substation hums and holds. Your network barely flickers.", {"if": {"flag": "restored_substation"}}),
+		L("narrator", "Somewhere a transformer bangs. Your network nodes report in, some of them hurt.", {"if": {"not_flag": "restored_substation"}}),
+		L("mara", "Harbor-1... the pump is running. The pump is running!"),
+		L("narrator", "The carrier keeps counting. Now it counts something new: five of nine.", {"goto": "end"}),
+		{"label": "island"},
+		L("narrator", "Seven three one two, then HOLD. The bursts stop mid-word."),
+		L("narrator", "The districts stay dark and apart. In St. Agnes, the generator keeps its steady note."),
+		L("leila", "Thank you. Someone from the hospital is bringing you what we can spare."),
+		L("narrator", "The carrier keeps counting, the same four numbers. Somewhere, eight other nodes are still waiting.", {"goto": "end"}),
+		{"label": "end"},
+		L("narrator", "CHAPTER 2 COMPLETE: FIRST CONNECTION", {"flag": "chapter2_complete", "sfx": "quest_complete", "end": true}),
+	])

@@ -25,6 +25,9 @@ func _ready() -> void:
 	card.anchor_bottom = 1.0
 	card.offset_top = -250
 	card.offset_bottom = -24
+	# Many choices make the box taller: grow upwards so the last ones stay
+	# on screen (and within thumb reach on phones).
+	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(card)
 	var v := UITheme.vbox(6)
@@ -70,6 +73,7 @@ func _on_line(line: Dictionary, d: DialogueData) -> void:
 	text_label.add_theme_color_override("font_color", UITheme.DIM if sp == "narrator" else UITheme.TEXT)
 	UITheme.clear(choices_box)
 	var choices: Array = line.get("choices", [])
+	text_label.visible = _full != "" or choices.is_empty()
 	if not choices.is_empty() and _full == "":
 		_show_choices()
 	hint_label.visible = choices.is_empty()

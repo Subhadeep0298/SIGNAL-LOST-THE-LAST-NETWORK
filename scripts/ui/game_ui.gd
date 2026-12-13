@@ -9,6 +9,7 @@ signal travel_requested(id: String)
 const PANELS := {
 	"inventory": "res://scripts/ui/inventory_panel.gd",
 	"crew": "res://scripts/ui/crew_panel.gd",
+	"transmission": "res://scripts/ui/transmission_panel.gd",
 	"missions": "res://scripts/ui/inventory_panel.gd",
 	"bench": "res://scripts/ui/bench_panel.gd",
 	"radio": "res://scripts/ui/radio_panel.gd",

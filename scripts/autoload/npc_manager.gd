@@ -141,6 +141,8 @@ func take_pending_panel() -> Dictionary:
 ## Dialogue actions owned by this manager. Returns false if unknown.
 func run_action(p: PackedStringArray) -> bool:
 	match p[0]:
+		"story":
+			return Story.run_action(p)
 		"salvage":
 			salvage()
 			return true
@@ -186,9 +188,10 @@ func receiver_bonus_db() -> float:
 	return 1.5 if has_perk("channel_monitor") else 0.0
 
 func street_feed_watts() -> float:
-	if not GameState.has_flag("power_line_repaired"):
-		return 0.0
-	return 90.0 if GameState.has_flag("restored_substation") else 45.0
+	var w := 0.0
+	if GameState.has_flag("power_line_repaired"):
+		w = 90.0 if GameState.has_flag("restored_substation") else 45.0
+	return w + Story.feed_bonus_w()
 
 func first_aid_mult() -> float:
 	return 2.0 if has_perk("field_medic") else 1.0

@@ -400,6 +400,7 @@ func save_recording(id: String, quality: float, f: float, area: String) -> void:
 	if old.is_empty() or quality > float(old.get("quality", -99.0)):
 		recordings[id] = {"quality": snappedf(quality, 0.1), "area": area, "day": GameState.day(), "freq": f}
 	GameState.add_xp("communication", 3)
+	Story.note_recording(id, area)
 	EventBus.rf_changed.emit()
 
 func source_name(id: String) -> String:

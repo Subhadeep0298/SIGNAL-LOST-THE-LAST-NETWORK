@@ -718,6 +718,7 @@ func _step(t0: float, minutes: float) -> bool:
 		rate *= float(NetSites.site(id).get("exposure", 1.0))
 		if NpcManager.has_perk("infrastructure_repair"):
 			rate *= 0.5
+		rate *= Story.wear_mult()
 		n["condition"] = maxf(float(n["condition"]) - rate * hours, 0.0)
 		var cond := float(n["condition"])
 		var watcher := _watcher()
@@ -799,6 +800,18 @@ func _status_changed(geometry := false) -> void:
 	_invalidate(geometry)
 	_story_checks()
 	changed.emit()
+	Story.refresh()
+
+## Chapter 2 relink: every node takes a surge. Returns how many were hit.
+func surge(damage: float) -> int:
+	var hit := 0
+	for id in nodes.keys():
+		var n: Dictionary = nodes[id]
+		n["condition"] = maxf(float(n["condition"]) - damage, 0.0)
+		hit += 1
+	if hit > 0:
+		_status_changed()
+	return hit
 
 func _story_checks() -> void:
 	var sig := ""

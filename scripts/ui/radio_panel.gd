@@ -311,6 +311,10 @@ func _call() -> void:
 		_tune(98.6)
 		close_panel()
 		DialogueManager.start("harbor_contact")
+	elif Story.can_talk("mara") and QuestManager.is_active(Story.MISSIONS[2]) and not Story.heard("mara"):
+		_tune(98.6)
+		close_panel()
+		Story.talk("mara")
 	else:
 		var lines := ["Harbor-1: Still here. The kids drew a map of your tower.", "Harbor-1: No news from the clinic yet. We keep listening.", "Harbor-1: The carrier counted again at noon. Same numbers."]
 		EventBus.toast.emit(lines[randi() % lines.size()], "mission")

@@ -39,4 +39,4 @@ godot --headless --path . --script res://tests/tune_signal.gd
 
 ## Running one suite
 
-Set `ONLY` to run a single newer suite while developing: `ONLY=rf` (radio investigation), `ONLY=net` (communication network), `ONLY=env` (day and night, weather and restoration) or `ONLY=auto` (skills and automation). `SHOTS=labs`, `SHOTS=radio`, `SHOTS=net`, `SHOTS=env` and `SHOTS=auto` render just that milestone's screenshots.
+Set `ONLY` to run a single newer suite while developing: `ONLY=rf` (radio investigation), `ONLY=net` (communication network), `ONLY=env` (day and night, weather and restoration) `ONLY=auto` (skills and automation) or `ONLY=story` (Chapter 2). `SHOTS=labs`, `SHOTS=radio`, `SHOTS=net`, `SHOTS=env`, `SHOTS=auto` and `SHOTS=story` render just that milestone's screenshots.

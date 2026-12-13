@@ -554,6 +554,22 @@ func _on_dialogue_finished(id: String) -> void:
 			_update_audio(true)
 			EventBus.chapter_completed.emit(1)
 			SaveManager.save_game())
+	elif id == "c2_decision" and Story.complete() and not GameState.has_flag("c2_card_shown"):
+		GameState.set_flag("c2_card_shown")
+		AudioManager.play_music("music_story")
+		var card2 := ui.show_chapter_card("FIRST CONNECTION", "CHAPTER 2 COMPLETE", _chapter2_text())
+		card2.done.connect(func():
+			_update_audio(true)
+			EventBus.chapter_completed.emit(2)
+			SaveManager.save_game())
+
+func _chapter2_text() -> String:
+	var what := ""
+	if Story.relinked():
+		what = "You answered the sync. Every feeder in the city came back at once.\n%s" % ("The restored substation held." if GameState.has_flag("restored_substation") else "The surge ran through the network. Some nodes need repairs.")
+	else:
+		what = "You sent HOLD. The districts stay islanded, the bursts went quiet,\nand the hospital keeps its fridges on its own generator."
+	return "%s\n\nNode four of nine. Eight more are out there, beyond the city.\n\n%s" % [what, _chapter_stats()]
 
 ## One line of end-of-chapter stats for the completion card.
 func _chapter_stats() -> String:

@@ -20,7 +20,10 @@ func _ready() -> void:
 		row.add_child(UITheme.button("City travel map", func():
 			close_panel()
 			station_requested.emit("travel", {}), 0))
-	var extra := UITheme.hbox(10)
+	var extra := GridContainer.new()
+	extra.columns = 2
+	extra.add_theme_constant_override("h_separation", 10)
+	extra.add_theme_constant_override("v_separation", 10)
 	if RfManager.has_scanner():
 		var fs := UITheme.button("Field scanner and direction finder", func():
 			close_panel()
@@ -42,6 +45,13 @@ func _ready() -> void:
 		rb.custom_minimum_size.y = 64
 		rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		extra.add_child(rb)
+	if GameState.has_flag("chapter1_complete"):
+		var tb := UITheme.button("The 104.3 transmission" if not Story.available() else "The 104.3 transmission (Chapter 2)", func():
+			close_panel()
+			station_requested.emit("transmission", {}), 0, Story.available() or Story.current_mission() != "")
+		tb.custom_minimum_size.y = 64
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		extra.add_child(tb)
 	if extra.get_child_count() > 0:
 		v.add_child(extra)
 	var grid := GridContainer.new()

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_ldwuf"]
+
+[resource]
+script = ExtResource("1_ldwuf")
+id = "c2_view_warden"
+lines = [{
+"speaker": "warden",
+"text": "Civil defence desk. Reyes. You decoded a Cascade Guard poll? Nobody outside the grid operator was supposed to be able to read those."
+}, {
+"speaker": "warden",
+"text": "Here's the drill. The guard holds the city islanded until enough continuity nodes answer SYNC. Then it closes every breaker in one go."
+}, {
+"speaker": "warden",
+"text": "It was designed to do that after the operator had fixed the fault. There is no operator. Nobody fixed anything."
+}, {
+"speaker": "warden",
+"text": "If the substation is still damaged, the surge goes straight through whatever is plugged in. That includes your radio network."
+}, {
+"journal": {
+"body": "Imani Reyes, civil defence: the guard closes every breaker at once when it gets a quorum. With the substation still damaged the surge reaches everything connected, network nodes included. Restoring the substation first would absorb most of it.",
+"id": "c2_drill",
+"kind": "clue",
+"title": "The Cascade Guard drill"
+},
+"speaker": "warden",
+"text": "My advice is to send HOLD and keep the districts apart until someone has walked the feeders. If you do answer, fix the substation first."
+}, {
+"actions": ["open:transmission"],
+"flag": "c2_heard_island",
+"speaker": "narrator",
+"text": "The civil defence desk fears relinking the city."
+}]

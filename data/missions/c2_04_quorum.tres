@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_rqxrk"]
+
+[resource]
+script = ExtResource("1_rqxrk")
+id = "c2_04_quorum"
+chapter = 2
+title = "Quorum"
+description = "Cascade Guard is waiting for an answer. Decide what the city sends back."
+objectives = [{
+"count": 1,
+"id": "decide",
+"markers": [],
+"target": "c2_decided",
+"text": "Make the decision (Workshop menu, The 104.3 transmission)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"networking": 40,
+"rf": 40
+}
+}
