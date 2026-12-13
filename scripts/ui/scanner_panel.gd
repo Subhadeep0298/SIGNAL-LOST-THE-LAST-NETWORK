@@ -383,6 +383,12 @@ func _sweep() -> void:
 			best = i
 	if float(dial.sweep[best]) <= -10.0:
 		_result("Nothing above the noise in any direction.", false)
+	elif Skills.has("rf_peak"):
+		var pk := RfManager.peak_bearing(_rx(), RfManager.freq())
+		RfManager.set_bearing(pk)
+		dial.set_bearing(RfManager.bearing())
+		_update(false)
+		_result("Peak at %03d°. The antenna is pointed there; take the bearing." % int(pk))
 	else:
 		_result("Strongest near %03d°. Fine-tune with the dial, then take the bearing." % (best * 10))
 

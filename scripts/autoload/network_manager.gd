@@ -146,7 +146,7 @@ func establish_link(loc_id: String) -> Dictionary:
 	links[id] = {"established": true}
 	_cache.clear()
 	AudioManager.play_sfx("signal_lock")
-	GameState.add_xp("communication", 60)
+	GameState.add_xp("networking", 60)
 	GameState.set_flag("link_" + loc_id)
 	EventBus.link_established.emit(id)
 	EventBus.network_changed.emit()

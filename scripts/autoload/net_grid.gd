@@ -505,8 +505,8 @@ func build(id: String) -> Dictionary:
 		nodes[id] = {"condition": 100.0, "fault": "", "fault_known": true, "battery_wh": NetSites.kind_def(id)["battery_wh"] * 0.6,
 			"solar_up": 0, "batt_up": 0, "power": "normal", "channel": _suggest_channel(id), "down": false}
 		GameState.set_flag("net_built_" + id)
-	GameState.add_xp("communication", 40)
-	GameState.add_xp("engineering", 15)
+	GameState.add_xp("networking", 40)
+	GameState.add_xp("repair", 15)
 	AudioManager.play_sfx("build_complete", -4.0)
 	EventBus.toast.emit("%s is up." % NetSites.site(id)["name"], "success")
 	_status_changed()
@@ -565,7 +565,7 @@ func service_node(id: String) -> Dictionary:
 	InventoryManager.consume_all(service_cost())
 	nodes[id]["condition"] = 100.0
 	warned.erase(id)
-	GameState.add_xp("engineering", 10)
+	GameState.add_xp("repair", 10)
 	AudioManager.play_sfx("tool_use", -4.0)
 	_status_changed()
 	return {"ok": true}
@@ -576,9 +576,49 @@ func inspect(id: String) -> void:
 		nodes[id]["fault_known"] = true
 		_status_changed()
 
+const FIELD_FIX_COST := {"mechanical_parts": 2}
+const RESET_CONDITION := 40.0
+
+## The part a repair needs. With field repair (Repair 2) a missing exact
+## part can be replaced by 2 mechanical parts, except for antennas.
 func repair_cost(id: String) -> Dictionary:
 	var f := fault(id)
-	return NetSites.FAULTS[f]["part"] if f != "" else {}
+	if f == "":
+		return {}
+	var exact: Dictionary = NetSites.FAULTS[f]["part"]
+	if not InventoryManager.has_all(exact) and field_fix_ok(id):
+		return FIELD_FIX_COST
+	return exact
+
+func field_fix_ok(id: String) -> bool:
+	return Skills.has("field_fix") and fault(id) != "" and fault(id) != "antenna" and InventoryManager.has_all(FIELD_FIX_COST)
+
+## Networking 3: a burnt relay driver can be bypassed from the workshop, once per
+## node per day. The node comes back worn, so it still wants a service.
+func can_remote_reset(id: String) -> Dictionary:
+	if not Skills.has("remote_reset"):
+		return {"ok": false, "reason": "Needs " + Skills.requirement("remote_reset") + "."}
+	if fault(id) != "board":
+		return {"ok": false, "reason": "Only a burnt relay driver can be bypassed from here."}
+	if not fault_known(id):
+		return {"ok": false, "reason": "Nobody knows what's wrong with it yet."}
+	if not hub_installed:
+		return {"ok": false, "reason": "The workshop hub isn't installed."}
+	if int(nodes[id].get("reset_day", -1)) == GameState.day():
+		return {"ok": false, "reason": "Already switched over today. It needs a visit."}
+	return {"ok": true}
+
+func remote_reset(id: String) -> Dictionary:
+	var c := can_remote_reset(id)
+	if not c["ok"]:
+		return c
+	nodes[id]["fault"] = ""
+	nodes[id]["reset_day"] = GameState.day()
+	nodes[id]["condition"] = maxf(condition(id), RESET_CONDITION)
+	warned.erase(id)
+	GameState.add_xp("networking", 8)
+	_status_changed()
+	return {"ok": true}
 
 func repair(id: String) -> Dictionary:
 	if fault(id) == "":
@@ -598,7 +638,7 @@ func repair(id: String) -> Dictionary:
 		nodes[id]["battery_wh"] = battery_capacity(id) * 0.1
 		nodes[id]["down"] = false
 	warned.erase(id)
-	GameState.add_xp("engineering", 20)
+	GameState.add_xp("repair", 20)
 	GameState.set_flag("net_repaired_once")
 	AudioManager.play_sfx("tool_use", -4.0)
 	_status_changed()
@@ -680,9 +720,10 @@ func _step(t0: float, minutes: float) -> bool:
 			rate *= 0.5
 		n["condition"] = maxf(float(n["condition"]) - rate * hours, 0.0)
 		var cond := float(n["condition"])
-		if NpcManager.has_perk("channel_monitor") and cond < EARLY_WARNING and not warned.has(id) and String(n.get("fault", "")) == "":
+		var watcher := _watcher()
+		if watcher != "" and cond < EARLY_WARNING and not warned.has(id) and String(n.get("fault", "")) == "":
 			warned[id] = true
-			EventBus.toast.emit("Sam: %s is wearing out (%d%%). Worth a service visit." % [NetSites.site(id)["name"], int(cond)], "info")
+			EventBus.toast.emit("%s: %s is wearing out (%d%%). Worth a service visit." % [watcher, NetSites.site(id)["name"], int(cond)], "info")
 		# Faults, rolled once an hour while worn.
 		if hour_crossed and String(n.get("fault", "")) == "" and cond < NetSites.FAULT_BELOW:
 			var p := (NetSites.FAULT_BELOW - cond) / 300.0
@@ -690,10 +731,29 @@ func _step(t0: float, minutes: float) -> bool:
 				p = 1.0
 			if NetSites.roll(id, hour_idx) < p:
 				n["fault"] = _pick_fault(id, hour_idx, weather)
-				n["fault_known"] = NpcManager.has_perk("channel_monitor")
+				n["fault_known"] = NpcManager.has_perk("channel_monitor") or Automation.active("net_watch")
 				any = true
-				EventBus.toast.emit("%s stopped answering." % NetSites.site(id)["name"], "warning")
+				if Automation.active("net_watch"):
+					var f: Dictionary = NetSites.FAULTS[String(n["fault"])]
+					var msg := "%s stopped answering: %s. Needs %s." % [NetSites.site(id)["name"], String(f["name"]).to_lower(), _cost_words(f["part"])]
+					EventBus.toast.emit("%s: %s" % [_watcher(), msg], "warning")
+					Automation.log_line(msg)
+				else:
+					EventBus.toast.emit("%s stopped answering." % NetSites.site(id)["name"], "warning")
 	return any
+
+## Who keeps an eye on the network: whoever is on network monitoring,
+## otherwise Sam if he's on the crew.
+func _watcher() -> String:
+	if Automation.active("net_watch"):
+		return Automation._name(Automation.assigned("net_watch"))
+	return "Sam" if NpcManager.has_perk("channel_monitor") else ""
+
+static func _cost_words(cost: Dictionary) -> String:
+	var parts: Array = []
+	for k in cost.keys():
+		parts.append("%d %s" % [int(cost[k]), Data.item_name(String(k))])
+	return ", ".join(parts)
 
 func connected_before(id: String) -> bool:
 	return GameState.has_flag("net_connected_" + id)
@@ -751,14 +811,14 @@ func _story_checks() -> void:
 	for sid in connected_settlements():
 		if not GameState.has_flag("net_connected_" + sid):
 			GameState.set_flag("net_connected_" + sid)
-			GameState.add_xp("communication", 50)
+			GameState.add_xp("networking", 50)
 			var s := NetSites.site(sid)
 			GameState.add_journal("net_" + sid, "On the network: %s" % String(s["name"]),
 				"%s can talk to the workshop now. They'll send a share of what they find once a day while the link holds." % String(s["serves"]).capitalize(), "note")
 	for id in NetSites.ORDER:
 		if id != "hub" and NetSites.kind_of(id) != "settlement" and connected(id) and not GameState.has_flag("net_connected_" + id):
 			GameState.set_flag("net_connected_" + id)
-			GameState.add_xp("communication", 30)
+			GameState.add_xp("networking", 30)
 	var n_set := connected_settlements().size()
 	var n_nodes := 0
 	for id in NetSites.ORDER:

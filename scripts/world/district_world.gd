@@ -60,6 +60,7 @@ func _ready() -> void:
 	NetGrid.changed.connect(refresh_net_site)
 	EventBus.npcs_changed.connect(refresh_npcs)
 	EventBus.flag_set.connect(_on_flag)
+	EventBus.skills_changed.connect(_refresh_cache_marker)
 
 func _exit_tree() -> void:
 	for id in interactables.keys():
@@ -430,7 +431,7 @@ func _refresh_cache_marker() -> void:
 	var cid := Travel.cache_id(data.id) if data else ""
 	if interactables.has(cid):
 		var it: Interactable = interactables[cid]
-		it.set_marker(NpcManager.has_perk("scout") and not GameState.has_flag("searched_" + cid))
+		it.set_marker((NpcManager.has_perk("scout") or Skills.has("cache_sense")) and not GameState.has_flag("searched_" + cid))
 
 func refresh_markers(targets: Array) -> void:
 	for id in interactables.keys():

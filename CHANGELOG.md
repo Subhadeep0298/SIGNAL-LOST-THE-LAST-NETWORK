@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0: Skills and workshop automation (2026-12-13)
+
+The seventh milestone of the expansion. Chapter 1 plays exactly as before, and the old skill levels that contracts, receivers and the backpack use come out the same.
+
+- Six skill areas instead of three: electronics, RF engineering, power systems, networking, exploration, and repair and maintenance. Each grows from its own kind of work.
+- Levels 2 and 3 of every skill unlock a new capability, never just a bigger number: sorting scrap by hand, a peak finder on the scanner sweep, close-in direction finding, field repairs with spare mechanical parts, a remote bypass for a burnt relay driver, walking through fog at full speed, spotting hidden stashes, and four crew routines.
+- Workshop automation: battery charging, component sorting, power monitoring, network monitoring and equipment maintenance. Each unlocks with its skill and equipment and runs only with a recruited specialist who suits it, one routine per person. Routines run hour by hour on the game clock, catch up after a sleep (up to a day), log what they did and never level your own skills.
+- A Crew and skills screen in the Workshop menu, with every routine's state, who can do it and a live status line, and every skill with what its levels unlock. The character tab lists the six skills.
+- Saves still version 3. Older saves split their old XP across the new skills with every total kept, and start with nobody on a routine.
+- 73 new checks (574 in total).
+
 ## 0.9.0: Day and night, weather and world restoration (2026-12-13)
 
 The sixth milestone of the expansion. Night looks exactly as before and the old weather keeps its effect on solar, signal loss and noise.

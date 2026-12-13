@@ -44,6 +44,8 @@ static func minutes_to(id: String) -> float:
 
 ## Fog slows you down: you keep to streets you can see.
 static func fog_mult() -> float:
+	if Skills.has("fog_sense"):
+		return 1.0
 	return ResourceManager.FOG_TRAVEL_MULT if ResourceManager.fog() >= 0.5 else 1.0
 
 ## Walking in the dark is harder, until the street lights work again.

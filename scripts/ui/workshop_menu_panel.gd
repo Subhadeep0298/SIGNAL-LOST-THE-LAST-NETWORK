@@ -57,6 +57,7 @@ func _ready() -> void:
 		stations.append(["Lab annex", "labs", {}])
 	if ContractManager.board_unlocked():
 		stations.append(["Contract board", "contracts", {}])
+	stations.append(["Crew and skills", "crew", {}])
 	for s in stations:
 		var b := UITheme.button(s[0], func():
 			close_panel()

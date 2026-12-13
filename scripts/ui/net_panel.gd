@@ -273,12 +273,16 @@ func _controls_section(id: String) -> void:
 		_line("Out of reach: go to %s to change its settings." % NetGrid.place_name(id), UITheme.DIM)
 	if id == "hub":
 		return
+	if NetGrid.fault(id) == "board" and Skills.has("remote_reset"):
+		_head("FROM THE WORKSHOP")
+		_action("Switch to the spare driver", func(): _result(NetGrid.remote_reset(id)), NetGrid.can_remote_reset(id), false)
 	if not NetGrid.is_here(id):
 		_line("Go to %s to service, repair or upgrade it." % NetGrid.place_name(id), UITheme.DIM)
 		return
 	_head("ON SITE")
 	if NetGrid.fault(id) != "":
-		_action("Repair: replace the faulty part", func(): _result(NetGrid.repair(id)),
+		var fixing := "Repair: field fix with 2 mechanical parts" if NetGrid.repair_cost(id) == NetGrid.FIELD_FIX_COST else "Repair: replace the faulty part"
+		_action(fixing, func(): _result(NetGrid.repair(id)),
 			{"ok": InventoryManager.has_all(NetGrid.repair_cost(id)), "reason": "Missing parts for the repair."})
 	_action("Service (%s)" % _cost_text(NetGrid.service_cost()), func(): _result(NetGrid.service_node(id)),
 		{"ok": InventoryManager.has_all(NetGrid.service_cost()) and NetGrid.condition(id) < 99.5, "reason": "Nothing to service yet." if NetGrid.condition(id) >= 99.5 else "Missing parts."}, false)

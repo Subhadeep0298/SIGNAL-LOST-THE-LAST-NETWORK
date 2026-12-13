@@ -38,3 +38,5 @@ signal contracts_changed
 signal contract_completed(contract_id: String)
 ## Field scanner state changed (recording, identification, bearings, sources).
 signal rf_changed
+signal skills_changed
+signal crew_changed

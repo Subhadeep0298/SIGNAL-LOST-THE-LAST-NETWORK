@@ -52,6 +52,9 @@ func run() -> void:
 	if OS.get_environment("SHOTS") == "env":
 		await _env(game)
 		return
+	if OS.get_environment("SHOTS") == "auto":
+		await _auto(game)
+		return
 	game.ui.open_panel("power")
 	await wait(0.5)
 	await shot("06_power_panel")
@@ -550,3 +553,45 @@ func _env(game) -> void:
 	await wait(1.2)
 	_clear_toasts(game)
 	await shot("66_restoration_screen")
+
+## 0.10: skills and the crew routines screen, partway through a game.
+func _auto(game) -> void:
+	var gs = A["GameState"]
+	var wm = A["WorkshopManager"]
+	A["DialogueManager"].skip_all()
+	A["DialogueManager"].reset()
+	game.ui.close_panels()
+	for npc in ["asha", "tomas", "sam"]:
+		NpcManager.recruit(npc)
+	gs.add_xp("electronics", 230)
+	gs.add_xp("power", 140)
+	gs.add_xp("rf", 180)
+	gs.add_xp("networking", 120)
+	gs.add_xp("exploration", 160)
+	gs.add_xp("repair", 70)
+	wm.equipment.append("charging_station")
+	wm.equipment.append("sorting_bins")
+	NetGrid.hub_installed = true
+	A["InventoryManager"].add("battery_9v_flat", 3, false)
+	A["InventoryManager"].add("circuit_board_scrap", 6, false)
+	Automation.assign("charging", "tomas")
+	Automation.assign("sorting", "asha")
+	Automation.assign("net_watch", "sam")
+	A["ResourceManager"].battery_wh = A["ResourceManager"].battery_capacity() * 0.9
+	Automation.run_hour(1)
+	Automation.run_hour(4)
+	await wait(0.5)
+	game.ui.open_panel("crew", {})
+	await wait(1.2)
+	_clear_toasts(game)
+	await shot("67_crew_routines")
+	game.ui.current_panel.tab = "skills"
+	game.ui.current_panel._rebuild()
+	await wait(0.6)
+	_clear_toasts(game)
+	await shot("68_skills")
+	game.ui.close_panels()
+	game.ui.open_panel("inventory", {"tab": "character"})
+	await wait(0.8)
+	_clear_toasts(game)
+	await shot("69_inventory_skills")

@@ -475,6 +475,8 @@ func take_bearing() -> Dictionary:
 		return {"ok": false, "text": "The carrier reads the same in every direction. There's no bearing to take."}
 	var s := RfSources.source(id)
 	if not s.is_empty() and String(s.get("district", "")) == Travel.area():
+		if Skills.has("close_df") and s.get("hunt", false):
+			return close_in(id)
 		return {"ok": false, "text": "The signal overloads the receiver from every side here. It's somewhere in this district, but there are too many buildings to search. Take bearings from other districts to pin it down."}
 	var list: Array = bearings.get(id, [])
 	var kept: Array = []
@@ -494,6 +496,42 @@ func take_bearing() -> Dictionary:
 		text += " " + String(est["text"])
 	EventBus.rf_changed.emit()
 	return {"ok": true, "text": text}
+
+## RF engineering 3: inside the transmitter's district, turn the gain down
+## and walk the signal to its building.
+func close_in(id: String) -> Dictionary:
+	var s := RfSources.source(id)
+	if not GameState.has_flag("rf_located_" + id):
+		GameState.set_flag("rf_located_" + id)
+		GameState.add_xp("rf", 15)
+		EventBus.toast.emit("Transmitter located: %s." % area_name(String(s["district"])), "mission")
+		EventBus.rf_changed.emit()
+	return {"ok": true, "text": "You switch in the attenuator and follow the signal street by street. It's coming from somewhere right here in %s. Go and look." % area_name(String(s["district"]))}
+
+## RF engineering 2: the strongest direction from a sweep, refined to 2°.
+## Returns -1 when nothing rises above the noise.
+func peak_bearing(rx: Dictionary, f: float) -> float:
+	var coarse := sweep(rx, f, 10.0)
+	var best := 0
+	for i in coarse.size():
+		if float(coarse[i]) > float(coarse[best]):
+			best = i
+	if float(coarse[best]) <= -10.0:
+		return -1.0
+	var saved := float(rx["antenna"]["bearing_deg"])
+	var top := best * 10.0
+	var top_v := -INF
+	var a := best * 10.0 - 10.0
+	while a <= best * 10.0 + 10.0:
+		rx["antenna"]["bearing_deg"] = fposmod(a, 360.0)
+		var r := reception(rx, f)
+		var v: float = r["eff"] if not r.is_empty() else -10.0
+		if v > top_v:
+			top_v = v
+			top = fposmod(a, 360.0)
+		a += 2.0
+	rx["antenna"]["bearing_deg"] = saved
+	return top
 
 func delete_bearing(id: String, area: String) -> void:
 	var kept: Array = []

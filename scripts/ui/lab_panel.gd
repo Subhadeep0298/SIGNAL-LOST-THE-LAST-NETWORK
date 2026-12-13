@@ -428,7 +428,7 @@ func _build_bench() -> void:
 		var info := UITheme.vbox(2)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(info)
-		var has := WorkshopManager.has_equipment(r[1])
+		var has: bool = WorkshopManager.has_equipment(r[1]) or (r[1] == "sorting_bins" and WorkshopManager.can_sort())
 		info.add_child(UITheme.label(r[0], 18, UITheme.TEXT if has else UITheme.DIM))
 		info.add_child(UITheme.label(r[2] if has else "Needs the %s." % String(Labs.equipment(r[1])["name"]).to_lower(), 15, UITheme.DIM, true))
 		var cb: Callable = r[3]

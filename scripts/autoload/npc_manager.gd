@@ -5,7 +5,7 @@ extends Node
 
 ## What each recruited specialist changes. Checked through has_perk().
 const PERKS := {
-	"bench_assist": "Helps at the electronics bench: builds give 25% more engineering XP, and she can strip circuit board scrap into working parts.",
+	"bench_assist": "Helps at the electronics bench: builds give 25% more electronics XP, and she can strip circuit board scrap into working parts.",
 	"infrastructure_repair": "Repairs damaged infrastructure. Starts with the fallen power line on your street, which then feeds the workshop battery day and night.",
 	"channel_monitor": "Keeps a watch on the radio: every receiver you use gains 1.5 dB of sensitivity.",
 	"field_medic": "Treats you when you rest (health back to full) and makes first aid kits twice as effective.",

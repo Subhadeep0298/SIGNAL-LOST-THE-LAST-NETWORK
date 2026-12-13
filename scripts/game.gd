@@ -331,6 +331,8 @@ func _arrival_hint(d: DistrictData) -> String:
 			return "No daylight down here."
 	if NpcManager.has_perk("scout") and not GameState.has_flag("searched_" + Travel.cache_id(d.id)):
 		return "Noor marked a hiding place."
+	if Skills.has("cache_sense") and not GameState.has_flag("searched_" + Travel.cache_id(d.id)):
+		return "You spot a likely hiding place."
 	return "Search everything; the exit sign leads back to the map."
 
 ## Build or drop the district scene so the world matches the saved area.
@@ -410,7 +412,7 @@ func _car() -> void:
 	AudioManager.play_sfx("solder", -4.0)
 	GameState.world["containers"]["car"] = LootTables.CAR_SALVAGE.duplicate()
 	GameState.set_flag("car_salvaged")
-	GameState.add_xp("engineering", 15)
+	GameState.add_xp("electronics", 15)
 	EventBus.toast.emit("You pry the car radio loose and strip it for parts.", "item")
 	ui.open_panel("container", {"id": "car"})
 
@@ -429,7 +431,7 @@ func _tower() -> void:
 		AudioManager.play_sfx("spark")
 		camera.shake(0.4)
 		GameState.set_flag("tower_repaired")
-		GameState.add_xp("engineering", 40)
+		GameState.add_xp("repair", 40)
 		EventBus.toast.emit("Junction box repaired. Feed line to the workshop restored. Now power the TOWER circuit.", "mission")
 		EventBus.power_changed.emit()
 		EventBus.network_changed.emit()
@@ -442,7 +444,7 @@ func _tower() -> void:
 		NetworkManager.set_tower_config("antenna", "yagi")
 		NetworkManager.set_tower_config("height", 25.0)
 		AudioManager.play_sfx("relay_click")
-		GameState.add_xp("engineering", 30)
+		GameState.add_xp("rf", 30)
 		EventBus.toast.emit("You climb the tower and bolt the Yagi on. Aim it from the network console.", "mission")
 		return
 	var status := "ONLINE" if NetworkManager.tower_online() else "repaired, no power (TOWER circuit off)"

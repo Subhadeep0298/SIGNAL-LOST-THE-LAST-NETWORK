@@ -15,6 +15,12 @@ var projects: Dictionary = {}
 var packs := 0                       # Li-ion packs wired into the bank
 var shed := false                    # energy monitor has switched loads off
 var shed_prev: Dictionary = {}
+## Automation (0.10): task id -> specialist id, last game hour run, a short
+## log and how many times each task has done its job.
+var crew: Dictionary = {}
+var auto_hour: int = Automation.UNSET
+var auto_log: Array = []
+var auto_stats: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 func reset_new_game() -> void:
@@ -27,6 +33,10 @@ func reset_new_game() -> void:
 	packs = 0
 	shed = false
 	shed_prev = {}
+	crew = {}
+	auto_hour = Automation.UNSET
+	auto_log = []
+	auto_stats = {}
 
 func built_count(bp_id: String) -> int:
 	return int(devices_built.get(bp_id, 0))
@@ -72,7 +82,8 @@ func install(slot: String, item_id: String) -> bool:
 func get_save_data() -> Dictionary:
 	return {"built": devices_built, "installed": installed, "assemblies": assemblies,
 		"labs": labs, "equipment": equipment, "projects": projects, "packs": packs,
-		"shed": shed, "shed_prev": shed_prev}
+		"shed": shed, "shed_prev": shed_prev,
+		"crew": crew, "auto_hour": auto_hour, "auto_log": auto_log, "auto_stats": auto_stats}
 
 func load_save_data(d: Dictionary) -> void:
 	reset_new_game()
@@ -96,6 +107,18 @@ func load_save_data(d: Dictionary) -> void:
 	packs = clampi(int(d.get("packs", 0)), 0, Labs.MAX_PACKS)
 	shed = bool(d.get("shed", false))
 	shed_prev = d.get("shed_prev", {})
+	# Automation: saves from before 0.10 have none, so nobody is on a task.
+	var cr: Dictionary = d.get("crew", {})
+	for k in cr.keys():
+		if Automation.TASKS.has(String(k)):
+			crew[String(k)] = String(cr[k])
+	auto_hour = int(d.get("auto_hour", Automation.UNSET))
+	for e in d.get("auto_log", []):
+		if e is Dictionary:
+			auto_log.append({"time": String(e.get("time", "")), "text": String(e.get("text", ""))})
+	var st: Dictionary = d.get("auto_stats", {})
+	for k in st.keys():
+		auto_stats[String(k)] = int(st[k])
 
 # ------------------------------------------------------------ lab annex
 
@@ -199,26 +222,34 @@ func receiver_bonus_db() -> float:
 func max_tx_w() -> float:
 	return 20.0 if has_equipment("rf_amp_bench") else 10.0
 
-## Called every power tick: the energy monitor sheds lights and labs before
-## the battery runs flat, and restores them once it has recovered.
+## Called every power tick: the energy monitor (or a crew member on power
+## watch) sheds lights and labs before the battery runs flat, and restores
+## them once it has recovered. Also runs the hourly automation.
 func energy_monitor_tick() -> void:
-	if not has_equipment("energy_monitor") or not ResourceManager.main_breaker:
+	Automation.tick()
+	var th := Automation.shed_thresholds()
+	if th.is_empty() or not ResourceManager.main_breaker:
 		return
 	var pct := ResourceManager.battery_percent()
-	if not shed and pct < 12.0:
+	var who := "Energy monitor" if not Automation.active("power_watch") else Automation._name(Automation.assigned("power_watch"))
+	if not shed and pct < float(th[0]):
 		shed = true
 		shed_prev = {}
 		for c in ["lights", "labs"]:
 			shed_prev[c] = bool(ResourceManager.circuits.get(c, false))
 			ResourceManager.circuits[c] = false
-		EventBus.toast.emit("Energy monitor: battery low, lights and labs switched off to save power.", "warning")
+		EventBus.toast.emit("%s: battery low, lights and labs switched off to save power." % who, "warning")
+		if Automation.active("power_watch"):
+			Automation.log_line("%s switched off lights and labs at %d%%." % [who, int(pct)])
 		EventBus.power_changed.emit()
-	elif shed and pct > 25.0:
+	elif shed and pct > float(th[1]):
 		shed = false
 		for c in shed_prev.keys():
 			ResourceManager.circuits[c] = bool(shed_prev[c])
 		shed_prev = {}
-		EventBus.toast.emit("Energy monitor: battery recovered, loads restored.", "info")
+		EventBus.toast.emit("%s: battery recovered, loads restored." % who, "info")
+		if Automation.active("power_watch"):
+			Automation.log_line("%s switched the loads back on at %d%%." % [who, int(pct)])
 		EventBus.power_changed.emit()
 
 # ---- bench actions
@@ -246,7 +277,7 @@ func assemble_pack() -> String:
 		return "Needs " + Labs.cost_text(cost) + "."
 	InventoryManager.consume_all(cost)
 	_give("li_battery_pack", 1)
-	GameState.add_xp("engineering", 10)
+	GameState.add_xp("power", 10)
 	return ""
 
 func install_pack() -> String:
@@ -260,8 +291,12 @@ func install_pack() -> String:
 	EventBus.power_changed.emit()
 	return ""
 
-func sort_scrap() -> Array:
-	if not has_equipment("sorting_bins") or not InventoryManager.consume("circuit_board_scrap", 2):
+## Sorting needs the bins, or Electronics 3 to do it by hand.
+func can_sort() -> bool:
+	return has_equipment("sorting_bins") or Skills.has("hand_sort")
+
+func sort_scrap(to_storage := false) -> Array:
+	if not can_sort() or not InventoryManager.consume("circuit_board_scrap", 2):
 		return []
 	var out: Array = []
 	var total := 0
@@ -273,9 +308,13 @@ func sort_scrap() -> Array:
 			r -= int(Labs.SORT_YIELD[k])
 			if r <= 0:
 				out.append(k)
-				_give(k, 1)
+				if to_storage:
+					InventoryManager.add_to_storage(k, 1)
+				else:
+					_give(k, 1)
 				break
-	GameState.add_xp("engineering", 4)
+	if not to_storage:
+		GameState.add_xp("electronics", 4)
 	return out
 
 func etch_pcb() -> String:

@@ -199,22 +199,18 @@ func _build_character() -> void:
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(b)
 	v.add_child(UITheme.label("SKILLS", 16, UITheme.DIM))
-	var skill_info := {
-		"engineering": "Builds and research. Gained by assembling devices.",
-		"exploration": "+2 backpack slots per level. Gained by searching the city.",
-		"communication": "-0.5 dB receiver noise per level. Gained by making contact.",
-	}
-	for sk in ["engineering", "exploration", "communication"]:
+	for sk in Skills.ORDER:
 		var row := UITheme.hbox(12)
-		var l := UITheme.label("%s  Lv %d" % [sk.capitalize(), GameState.skill_level(sk)], 18, UITheme.TEXT)
-		l.custom_minimum_size = Vector2(240, 0)
+		var l := UITheme.label("%s  Lv %d" % [Skills.name_of(sk), GameState.skill_level(sk)], 18, UITheme.TEXT)
+		l.custom_minimum_size = Vector2(300, 0)
 		row.add_child(l)
 		var b := UITheme.bar(UITheme.CYAN, GameState.skill_progress(sk) * 100.0, 14)
-		b.custom_minimum_size = Vector2(240, 14)
+		b.custom_minimum_size = Vector2(200, 14)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(b)
-		row.add_child(UITheme.label(skill_info[sk], 15, UITheme.DIM))
+		row.add_child(UITheme.label(String(Skills.CATS[sk]["about"]).get_slice(".", 0) + ".", 15, UITheme.DIM))
 		v.add_child(row)
+	v.add_child(UITheme.label("What each level unlocks is under Crew and skills in the workshop menu.", 15, UITheme.DIM, true))
 	v.add_child(UITheme.label("Inventory capacity: %d slots   ·   Devices built: %d   ·   Technologies: %d" % [InventoryManager.capacity(), _total_built(), ResearchManager.researched.size()], 17, UITheme.DIM))
 	if GameState.trust.has("mara") and GameState.has_flag("dlg_harbor_contact"):
 		v.add_child(UITheme.label("RELATIONSHIPS", 16, UITheme.DIM))

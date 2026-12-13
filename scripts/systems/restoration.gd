@@ -17,7 +17,7 @@ const PROJECTS := {
 		"about": "The lamps on your street still have their heads, but the control box by the workshop is burned out: two lamps are dead and one flickers. A new fuse, fresh wiring and a relay for the light sensor would bring them all back.",
 		"benefit": "All seven lamps light at dusk and switch off at dawn. Walking at night no longer costs extra energy.",
 		"done_text": "The lamps came on one by one down the street. It looks like somewhere people live.",
-		"xp": {"engineering": 30, "exploration": 10}},
+		"xp": {"power": 30, "exploration": 10}},
 	"broadcast": {"name": "Community radio station", "area": "home",
 		"requires": {"flag": "tower_online"},
 		"requires_text": "Needs the tower on the air first.",
@@ -25,7 +25,7 @@ const PROJECTS := {
 		"about": "With the tower working you could run a small FM station from the workshop: news, the water runs and the list of missing people, read on a loop for anyone with a radio.",
 		"benefit": "Your own station on FM 97.9, and an ON AIR sign over the workshop door.",
 		"done_text": "The loop started. Somewhere out there, someone with a wind-up radio just heard a human voice.",
-		"xp": {"communication": 40}},
+		"xp": {"rf": 40}},
 	"substation": {"name": "Eastside substation feeder", "area": "substation",
 		"requires": {"flag": "power_line_repaired"},
 		"requires_text": "Needs the street power line repaired first, so there is somewhere for the power to go.",
@@ -34,7 +34,7 @@ const PROJECTS := {
 		"about": "One feeder bay at the substation is still sound. With a replacement transformer, new links and fuses it could feed your street properly, and stop the cracked insulators arcing.",
 		"benefit": "The street feed to the workshop doubles to 90 W, the yard lights come on and the insulators stop hissing on VHF.",
 		"done_text": "The breaker closed with a thump and the yard lights buzzed on. The hiss on the scanner is gone.",
-		"xp": {"engineering": 50}},
+		"xp": {"power": 50}},
 	"shelter": {"name": "Maple Row shelter", "area": "residential",
 		"requires": {"flag": "net_connected_maple"},
 		"requires_text": "Needs Maple Row on your radio network first, so the shelter can call for help.",
@@ -43,7 +43,7 @@ const PROJECTS := {
 		"about": "The church hall on Maple Row was the shelter on the first night. With some light and a stocked pantry, people would come back to it.",
 		"benefit": "Lit windows and an open sign on Maple Row, and the pantry shares a meal and water with you once a day.",
 		"done_text": "Two families came in before the lights had warmed up. Someone put the kettle on a camping stove.",
-		"xp": {"exploration": 30, "engineering": 10}},
+		"xp": {"exploration": 30, "repair": 10}},
 }
 
 const PANTRY_GIFT := {"energy_bar": 1, "water_bottle": 1}

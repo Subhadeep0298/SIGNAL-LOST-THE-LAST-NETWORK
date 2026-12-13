@@ -30,6 +30,12 @@ func run() -> void:
 		print("\nRESULT: %d passed, %d failed" % [passed, failed])
 		finished.emit(1 if failed > 0 else 0)
 		return
+	if OS.get_environment("ONLY") == "auto":
+		print("== Skills and workshop automation (v0.10)")
+		await test_auto()
+		print("\nRESULT: %d passed, %d failed" % [passed, failed])
+		finished.emit(1 if failed > 0 else 0)
+		return
 	if OS.get_environment("ONLY") == "env":
 		print("== Day and night, weather and world restoration (v0.9)")
 		await test_env()
@@ -66,6 +72,8 @@ func run() -> void:
 	await test_net()
 	print("== Day and night, weather and world restoration (v0.9)")
 	await test_env()
+	print("== Skills and workshop automation (v0.10)")
+	await test_auto()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -1217,10 +1225,10 @@ func test_labs() -> void:
 	_give_cost(Labs.equipment("pcb_assembly")["cost"])
 	wm.install_equipment("pcb_assembly")
 	_give_cost(reg.parts)
-	var xp0 := int(gs.skills["engineering"])
+	var xp0: int = gs.skill_xp("engineering")
 	res = wm.test_design(reg, _pick_labels(reg, {"R1": "150 Ω"}))
 	check(res["pass"] and wm.project_done("reg_supply") == 1 and gs.has_flag("lab_done_reg_supply"), "the right resistor passes every test")
-	check(int(gs.skills["engineering"]) > xp0 and inv.total_count("psu_module") == 1, "finishing gives XP, and the PCB station keeps the module")
+	check(gs.skill_xp("engineering") > xp0 and inv.total_count("psu_module") == 1, "finishing gives XP, and the PCB station keeps the module")
 	c = cm.get_active("regulated_supply")
 	check(cm.objective_done(c, 0) and cm.ready_to_turn_in(c), "the contract objective ticks off")
 	check(cm.challenge_status(c) == "failed", "the no-overheating bonus is lost after a burnt part")
@@ -2299,6 +2307,324 @@ func test_env() -> void:
 			has_btn = true
 	check(has_btn, "the workshop menu has a City restoration button")
 	await close_ui(game)
+	sm.delete_slot("3")
+	sm.delete_slot("auto")
+	main.queue_free()
+	await get_tree().process_frame
+
+# ======================================================================
+# v0.10 skills, abilities and workshop automation
+# ======================================================================
+
+func _angle_gap(a: float, b: float) -> float:
+	return absf(fposmod(a - b + 180.0, 360.0) - 180.0)
+
+func test_auto() -> void:
+	var d = A["Data"]
+	var gs = A["GameState"]
+	var inv = A["InventoryManager"]
+	var sm = A["SaveManager"]
+	var rm = A["ResourceManager"]
+	var wm = A["WorkshopManager"]
+	sm.reset_all_for_new_game("Auto")
+	# ---- skill data
+	var ids := {}
+	var ok := Skills.ORDER.size() == 6
+	for sk in Skills.ORDER:
+		if not gs.skills.has(sk) or not Skills.CATS.has(sk):
+			ok = false
+		var ab: Dictionary = Skills.CATS[sk]["abilities"]
+		if not ab.has(2) or not ab.has(3):
+			ok = false
+		for lv in ab.keys():
+			ids[String(ab[lv]["id"])] = true
+	check(ok and ids.size() == 12, "six skill categories, each unlocking two different abilities (%d abilities)" % ids.size())
+	check(Skills.ORDER == ["electronics", "rf", "power", "networking", "exploration", "repair"], "electronics, RF, power, networking, exploration, repair")
+	var none := true
+	for a in Skills.abilities():
+		if Skills.has(String(a["id"])):
+			none = false
+	check(none and gs.skill_level("electronics") == 1, "a new game starts at level 1 with nothing unlocked")
+	# ---- old names still work
+	gs.add_xp("engineering", 50)
+	gs.add_xp("communication", 30)
+	check(int(gs.skills["electronics"]) == 50 and int(gs.skills["rf"]) == 30, "XP given under the old names goes to electronics and RF")
+	gs.add_xp("power", 40)
+	gs.add_xp("repair", 20)
+	gs.add_xp("networking", 75)
+	check(gs.skill_xp("engineering") == 110 and gs.skill_level("engineering") == 2, "the old engineering level is electronics + power + repair")
+	check(gs.skill_xp("communication") == 105 and gs.skill_level("communication") == 2, "the old communication level is RF + networking")
+	# ---- migration keeps every total
+	var old := {"engineering": 257, "exploration": 40, "communication": 133}
+	var mg: Dictionary = Skills.migrate(old)
+	check(int(mg["electronics"]) + int(mg["power"]) + int(mg["repair"]) == 257 and int(mg["rf"]) + int(mg["networking"]) == 133 and int(mg["exploration"]) == 40, "splitting old XP keeps every total")
+	check(int(mg["electronics"]) >= int(mg["power"]) and int(mg["rf"]) > int(mg["networking"]), "most of it goes to electronics and RF")
+	# An old save: three skills in the file.
+	sm.reset_all_for_new_game("Old")
+	check(sm.save_game("3"), "save a game to turn into an old one")
+	var doc = JSON.parse_string(FileAccess.get_file_as_string(sm.slot_path("3")))
+	var pl = JSON.parse_string(String(doc["payload"]))
+	pl["game"]["skills"] = old
+	for k in ["crew", "auto_hour", "auto_log", "auto_stats"]:
+		pl["workshop"].erase(k)
+	doc["payload"] = JSON.stringify(pl)
+	doc["checksum"] = String(doc["payload"]).sha256_text()
+	var f := FileAccess.open(sm.slot_path("3"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(doc))
+	f.close()
+	sm.reset_all_for_new_game("Other")
+	check(sm.load_game("3"), "a save from before 0.10 still loads")
+	check(gs.skill_xp("engineering") == 257 and gs.skill_xp("communication") == 133 and gs.skill_xp("exploration") == 40, "its old skill totals come through unchanged")
+	check(gs.skill_level("engineering") == 3 and gs.skill_level("communication") == 2 and inv.capacity() == inv.BASE_CAPACITY, "so do the levels that contracts, receivers and the backpack use")
+	check(ContractManager.max_level() == 2, "contract levels are the same as before")
+	check(wm.crew.is_empty() and wm.auto_log.is_empty(), "nobody is on a routine in an old save")
+	# ---- abilities
+	sm.reset_all_for_new_game("Abilities")
+	check(not wm.can_sort(), "without the sorting bins you can't sort scrap")
+	gs.add_xp("electronics", 200)
+	check(Skills.has("auto_sort") and Skills.has("hand_sort") and wm.can_sort(), "Electronics 3: you can sort scrap by hand")
+	inv.add("circuit_board_scrap", 2, false)
+	check(wm.sort_scrap().size() == 3 and inv.total_count("circuit_board_scrap") == 0, "sorting by hand gives 3 parts for 2 scrap boards")
+	rm.set_weather("fog")
+	var slow: float = Travel.minutes_to("residential")
+	rm.set_weather("clear")
+	var fast: float = Travel.minutes_to("residential")
+	gs.add_xp("exploration", 100)
+	rm.set_weather("fog")
+	check(slow > fast and Travel.minutes_to("residential") == fast, "Exploration 2: fog no longer slows you down")
+	rm.set_weather("clear")
+	check(not Skills.has("cache_sense"), "hidden stashes aren't marked yet")
+	# Field repair and remote bypass.
+	NetGrid.hub_installed = true
+	gs.world["area"] = String(NetSites.site("market")["district"])
+	for it in NetGrid.build_cost("market").keys():
+		inv.add(String(it), int(NetGrid.build_cost("market")[it]) + 1, false)
+	check(NetGrid.build("market")["ok"], "a repeater goes up for the repair tests")
+	NetGrid.nodes["market"]["fault"] = "fuse"
+	NetGrid.nodes["market"]["fault_known"] = true
+	while inv.total_count("fuse_10a") > 0:
+		inv.consume("fuse_10a", 1)
+	while inv.total_count("mechanical_parts") > 0:
+		inv.consume("mechanical_parts", 1)
+	inv.add("mechanical_parts", 2, false)
+	check(not NetGrid.repair("market")["ok"], "without a fuse the blown fuse can't be fixed yet")
+	gs.add_xp("repair", 100)
+	check(NetGrid.repair_cost("market") == NetGrid.FIELD_FIX_COST and NetGrid.repair("market")["ok"] and NetGrid.fault("market") == "" and inv.total_count("mechanical_parts") == 0, "Repair 2: a field fix with 2 mechanical parts")
+	NetGrid.nodes["market"]["fault"] = "antenna"
+	inv.add("mechanical_parts", 2, false)
+	check(NetGrid.repair_cost("market") != NetGrid.FIELD_FIX_COST, "but not for an antenna knocked out of line")
+	NetGrid.nodes["market"]["fault"] = "board"
+	NetGrid.nodes["market"]["fault_known"] = true
+	gs.world["area"] = "home"
+	check(not NetGrid.remote_reset("market")["ok"], "a burnt relay driver needs a visit at first")
+	gs.add_xp("networking", 200)
+	check(NetGrid.remote_reset("market")["ok"] and NetGrid.fault("market") == "" and NetGrid.condition("market") >= NetGrid.RESET_CONDITION, "Networking 3: switch it to the spare driver from the workshop")
+	NetGrid.nodes["market"]["fault"] = "board"
+	check(not NetGrid.remote_reset("market")["ok"], "only once a day per node")
+	NetGrid.nodes["market"]["fault"] = "fuse"
+	NetGrid.nodes["market"]["reset_day"] = -1
+	check(not NetGrid.remote_reset("market")["ok"], "and only for a burnt relay driver")
+	NetGrid.nodes["market"]["fault"] = ""
+	# RF: peak finder and close-in direction finding.
+	QuestManager.start("s08_hunt_voice", false)
+	inv.add("df_kit", 1, false)
+	check(RfManager.is_on("fm_voice"), "a hunt transmitter is on the air")
+	gs.world["area"] = "home"
+	RfManager.set_band("fm")
+	RfManager.set_freq(106.7)
+	var rx := RfManager.scanner_rx()
+	var pk: float = RfManager.peak_bearing(rx, 106.7)
+	var app: float = RfManager.apparent_bearing("fm_voice", "home", rx["pos"], RfSources.source("fm_voice")["pos"])
+	check(pk >= 0.0 and _angle_gap(pk, app) <= 6.0, "the peak finder points within a few degrees of the signal (%d° vs %d°)" % [int(pk), int(app)])
+	check(not Skills.has("rf_peak"), "but the scanner only uses it from RF level 2")
+	var res: Dictionary = _bearing_from("fm_voice", "residential")
+	check(not res["ok"] and not RfManager.located("fm_voice"), "inside its own district the scanner still overloads at first")
+	gs.add_xp("rf", 200)
+	res = _bearing_from("fm_voice", "residential")
+	check(res["ok"] and RfManager.located("fm_voice") and RfManager.sites_in("residential") == ["fm_voice"], "RF 3: walk the signal down to its building in one go")
+	# ---- automation data
+	ok = Automation.ORDER.size() == 5
+	for id in Automation.ORDER:
+		var t := Automation.task(String(id))
+		if Skills.ability(String(t["ability"])).is_empty():
+			ok = false
+		for npc in t["crew"]:
+			var c: CharacterData = d.character(String(npc))
+			if c == null or not c.recruitable:
+				ok = false
+	check(ok, "five routines (charging, sorting, power, network, maintenance), each tied to an ability and to real recruits")
+	sm.reset_all_for_new_game("Crew")
+	check(Automation.unlocked_count() == 0 and Automation.blocker("charging").contains("Power systems level 2"), "routines start locked and say which skill they need")
+	gs.add_xp("power", 100)
+	check(Automation.blocker("charging").contains("charging station"), "then which equipment")
+	wm.equipment.append("charging_station")
+	check(Automation.unlocked("charging"), "with both, charging is unlocked")
+	check(Automation.assign("charging", "asha") != "" and not Automation.active("charging"), "only someone who has joined you can be put on it")
+	NpcManager.recruit("asha")
+	NpcManager.recruit("tomas")
+	check(Automation.assign("charging", "noor") != "", "and only someone suited to the job")
+	check(Automation._name("leila") == "Leila" and Automation._name("asha") == "Asha", "people are called by their first names")
+	check(Automation.assign("charging", "asha") == "" and Automation.active("charging") and wm.crew["charging"] == "asha", "Asha takes on battery charging")
+	# Charging.
+	rm.battery_wh = rm.battery_capacity() * 0.8
+	rm.main_breaker = true
+	inv.add("battery_9v_flat", 3, false)
+	var wh0: float = rm.battery_wh
+	var good0: int = inv.storage_count("battery_9v")
+	check(Automation.run_hour(1) and inv.storage_count("battery_9v") == good0 + 1 and inv.total_count("battery_9v_flat") == 2 and absf(wh0 - rm.battery_wh - Automation.CHARGE_WH) < 0.01, "each hour one flat battery is charged into storage from the bank")
+	check(wm.auto_log.size() > 0 and String(wm.auto_log[-1]["text"]).contains("Asha"), "the log says who did it")
+	rm.battery_wh = rm.battery_capacity() * 0.4
+	check(not Automation.run_hour(2) and inv.total_count("battery_9v_flat") == 2, "she leaves the bank alone below half charge")
+	# Catching up after time passes, capped.
+	rm.battery_wh = rm.battery_capacity()
+	wm.auto_hour = Automation.hour_index() - 2
+	Automation.tick()
+	check(inv.total_count("battery_9v_flat") == 0 and wm.auto_hour == Automation.hour_index(), "hours that passed while you were busy are caught up")
+	wm.auto_hour = Automation.hour_index() - 500
+	inv.add("battery_9v_flat", 40, false)
+	rm.battery_wh = rm.battery_capacity()
+	var flat0: int = inv.total_count("battery_9v_flat")
+	Automation.tick()
+	check(flat0 - inv.total_count("battery_9v_flat") <= Automation.MAX_CATCHUP_HOURS, "a long sleep catches up at most a day")
+	# Sorting, and one person one job.
+	gs.add_xp("electronics", 100)
+	wm.equipment.append("sorting_bins")
+	check(Automation.assign("sorting", "asha") == "" and not Automation.active("charging") and Automation.active("sorting"), "moving Asha to sorting takes her off charging")
+	inv.add("circuit_board_scrap", 4, false)
+	var stored0: int = 0
+	for k in Labs.SORT_YIELD.keys():
+		stored0 += inv.storage_count(String(k))
+	var xp_e: int = gs.skill_xp("electronics")
+	check(not Automation.run_hour(1) and inv.total_count("circuit_board_scrap") == 4, "sorting runs every four hours, not every hour")
+	Automation.run_hour(4)
+	var stored1: int = 0
+	for k in Labs.SORT_YIELD.keys():
+		stored1 += inv.storage_count(String(k))
+	check(inv.total_count("circuit_board_scrap") == 2 and stored1 == stored0 + 3, "a batch of scrap is sorted into storage")
+	check(gs.skill_xp("electronics") == xp_e, "routines don't level up your own skills")
+	# Power watch.
+	check(Automation.shed_thresholds().is_empty(), "with no monitor and nobody watching, nothing sheds loads")
+	gs.add_xp("power", 100)
+	check(Automation.assign("power_watch", "tomas") == "" and Automation.shed_thresholds() == [Automation.WATCH_SHED_PCT, Automation.WATCH_RESTORE_PCT], "Tomas watches the power, without any energy monitor")
+	rm.circuits["lights"] = true
+	rm.circuits["labs"] = true
+	rm.circuits["comms"] = true
+	rm.battery_wh = rm.battery_capacity() * 0.25
+	wm.energy_monitor_tick()
+	check(wm.shed and not rm.circuits["lights"] and not rm.circuits["labs"] and rm.circuits["comms"], "below 30% lights and labs go off, the radio stays on")
+	rm.battery_wh = rm.battery_capacity() * 0.55
+	wm.energy_monitor_tick()
+	check(not wm.shed and rm.circuits["lights"] and rm.circuits["labs"], "above 50% they come back")
+	check(Automation.forecast_text().contains("%"), "a running battery forecast: " + Automation.forecast_text())
+	# Network watch.
+	NetGrid.hub_installed = true
+	gs.world["area"] = String(NetSites.site("market")["district"])
+	for it in NetGrid.build_cost("market").keys():
+		inv.add(String(it), int(NetGrid.build_cost("market")[it]) + 1, false)
+	NetGrid.build("market")
+	gs.world["area"] = "home"
+	gs.add_xp("networking", 100)
+	NpcManager.recruit("noor")
+	check(Automation.assign("net_watch", "noor") == "" and Automation.active("net_watch"), "Noor monitors the network")
+	NetGrid.nodes["market"]["condition"] = 0.0
+	NetGrid._step(55.0, 10.0)
+	check(NetGrid.fault("market") != "" and NetGrid.fault_known("market"), "a fault is known the moment it happens")
+	check(String(wm.auto_log[-1]["text"]).contains("Needs"), "and the log names the part it needs")
+	# Maintenance.
+	NetGrid.nodes["market"]["fault"] = ""
+	NetGrid.nodes["market"]["condition"] = 50.0
+	gs.add_xp("repair", 200)
+	check(Automation.assign("maintenance", "tomas") == "" and not Automation.active("power_watch"), "Tomas moves to maintenance")
+	check(Automation.most_worn() == "market", "the most worn node is next in line")
+	while inv.total_count("mechanical_parts") > 0:
+		inv.consume("mechanical_parts", 1)
+	for k in NetGrid.service_cost().keys():
+		while inv.total_count(String(k)) > 0:
+			inv.consume(String(k), 1)
+	Automation.run_hour(3)
+	check(NetGrid.condition("market") == 50.0 and String(wm.auto_log[-1]["text"]).contains("no service parts"), "without parts he can only report it")
+	for k in NetGrid.service_cost().keys():
+		inv.add_to_storage(String(k), int(NetGrid.service_cost()[k]))
+	check(not Automation.run_hour(5) and NetGrid.condition("market") == 50.0, "maintenance happens once a day, in the morning")
+	check(Automation.run_hour(27) and NetGrid.condition("market") == 100.0 and int(wm.auto_stats.get("maintenance", 0)) == 1, "at 09:00 the node is serviced from storage")
+	# ---- saves
+	var crew0: Dictionary = wm.crew.duplicate()
+	var log0: int = wm.auto_log.size()
+	check(sm.save_game("3"), "save with a crew on routines")
+	sm.reset_all_for_new_game("Other")
+	check(sm.load_game("3") and wm.crew == crew0 and wm.auto_log.size() == log0 and int(wm.auto_stats.get("maintenance", 0)) == 1, "who is on what, the log and the counts survive a reload")
+	check(gs.skill_level("repair") == 3 and Skills.has("auto_maint"), "and so do the six skills")
+	sm.delete_slot("3")
+	# ---- in the world
+	sm.reset_all_for_new_game("World")
+	var main = load("res://scripts/main.gd").new()
+	get_tree().root.add_child(main)
+	await get_tree().process_frame
+	main.start_new("3", "Tester")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var game = main.current
+	for ch in game.ui.root.get_children():
+		if ch is ChapterCard:
+			ch._finish()
+	await create_timer(0.8).timeout
+	await step_dialogues()
+	await close_ui(game)
+	game.ui.open_panel("workshop_menu")
+	await get_tree().process_frame
+	var crew_btn: Button = null
+	for b in game.ui.current_panel.find_children("*", "Button", true, false):
+		if (b as Button).text == "Crew and skills":
+			crew_btn = b
+	check(crew_btn != null, "the workshop menu has a Crew and skills button")
+	crew_btn.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var cp = game.ui.current_panel
+	check(cp != null and cp.get_meta("panel_name", "") == "crew", "it opens the crew screen")
+	var small := 0
+	for b in cp.find_children("*", "Button", true, false):
+		if (b as Button).visible and (b as Button).size.y < 44.0:
+			small += 1
+	check(small == 0, "every button there is big enough to tap (%d too small)" % small)
+	var texts := ""
+	for l in cp.find_children("*", "Label", true, false):
+		texts += (l as Label).text + "\n"
+	check(texts.contains("Battery charging") and texts.contains("Locked") and texts.contains("Power systems level 2"), "routines show what unlocks them")
+	cp.tab = "skills"
+	cp._rebuild()
+	await get_tree().process_frame
+	texts = ""
+	for l in cp.find_children("*", "Label", true, false):
+		texts += (l as Label).text + "\n"
+	check(texts.contains("RF engineering") and texts.contains("Repair and maintenance") and texts.contains("Level 2: Field repair"), "the skills tab lists all six with what each level unlocks")
+	await close_ui(game)
+	game.ui.open_panel("inventory")
+	await get_tree().process_frame
+	texts = ""
+	for l in game.ui.current_panel.find_children("*", "Label", true, false):
+		texts += (l as Label).text + "\n"
+	check(texts.contains("Networking  Lv 1") and texts.contains("Power systems  Lv 1"), "the inventory screen shows the six skills")
+	await close_ui(game)
+	# Eye for hiding places.
+	var dist := ""
+	for id in d.districts.keys():
+		if not d.district(id).cache.is_empty():
+			dist = String(id)
+			break
+	gs.world["area"] = dist
+	game._apply_area()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var cid := Travel.cache_id(dist)
+	var it = game.district.interactables[cid]
+	check(not it.marker.visible, "a district's stash isn't marked at first")
+	gs.add_xp("exploration", 200)
+	await get_tree().process_frame
+	check(it.marker.visible, "Exploration 3: the stash is marked as soon as you level up")
+	gs.world["area"] = "home"
+	game._apply_area()
+	await get_tree().process_frame
 	sm.delete_slot("3")
 	sm.delete_slot("auto")
 	main.queue_free()
