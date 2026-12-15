@@ -1,0 +1,90 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_sv3y7"]
+
+[resource]
+script = ExtResource("1_sv3y7")
+id = "tomas_talk"
+lines = [{
+"if": {
+"mission_active": "s05_tomas_tools"
+},
+"speaker": "tomas",
+"text": "Got my parts?"
+}, {
+"if": {
+"mission_not_started": "s05_tomas_tools",
+"not_flag": "tomas_tools_done"
+},
+"speaker": "tomas",
+"text": "Good to see you."
+}, {
+"if": {
+"flag": "tomas_tools_done"
+},
+"speaker": "tomas",
+"text": "The new kit works. Best tools I've had in years."
+}, {
+"choices": [{
+"goto": "tools_done",
+"if": {
+"items": {
+"copper_wire": 2,
+"mechanical_parts": 3
+},
+"mission_active": "s05_tomas_tools",
+"not_flag": "tomas_tools_done"
+},
+"show_locked": true,
+"text": "Here are the parts and the wire."
+}, {
+"goto": "join",
+"if": {
+"mission_done": "s05_tomas_tools",
+"trust": ["tomas", 25]
+},
+"show_locked": true,
+"text": "Come and work at my workshop."
+}, {
+"goto": "fix",
+"reply": "Plenty.",
+"text": "What could we fix around here?"
+}, {
+"end": true,
+"reply": "Mm.",
+"text": "Later, Tomas."
+}],
+"label": "hub",
+"speaker": "tomas",
+"text": ""
+}, {
+"label": "tools_done"
+}, {
+"actions": ["take:mechanical_parts:3", "take:copper_wire:2", "flag:tomas_tools_done", "trust:tomas:20"],
+"sfx": "solder",
+"speaker": "tomas",
+"text": "Bolts, brackets, good copper. Give me a minute."
+}, {
+"goto": "hub",
+"speaker": "tomas",
+"text": "There. A proper kit. I owe you."
+}, {
+"label": "fix"
+}, {
+"speaker": "tomas",
+"text": "That power line on the corner, for a start. The street feed from the substation still has a little current in it. Splice it into your battery bank and you charge at night too."
+}, {
+"goto": "hub",
+"speaker": "tomas",
+"text": "I'd need a fuse and some copper, and a reason to stay."
+}, {
+"label": "join"
+}, {
+"actions": ["recruit:tomas"],
+"speaker": "tomas",
+"text": "A roof, a bench and people who don't waste things. All right. I'm in."
+}, {
+"end": true,
+"speaker": "tomas",
+"text": "Talk to me at the workshop when you want that line fixed."
+}]

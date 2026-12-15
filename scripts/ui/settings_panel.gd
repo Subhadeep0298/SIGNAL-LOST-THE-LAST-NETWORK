@@ -30,6 +30,19 @@ func _build() -> void:
 	_toggle(v, "Camera shake", Settings.camera_shake, func(x): Settings.camera_shake = x)
 	_slider(v, "Text speed", (Settings.text_speed - 0.5) / 2.5, func(x): Settings.text_speed = 0.5 + x * 2.5)
 	_slider(v, "Autosave interval (1-15 min)", (Settings.autosave_minutes - 1.0) / 14.0, func(x): Settings.autosave_minutes = 1.0 + round(x * 14.0))
+	v.add_child(UITheme.label("Supply respawn: how often searched containers fill up again (in-game hours)", 18))
+	var rs := UITheme.hbox(8)
+	v.add_child(rs)
+	for i in Resupply.INTERVALS.size():
+		var hours := int(Resupply.INTERVALS[i])
+		var txt: String = Resupply.SETTING_NAMES[i] + ("" if hours == 0 else " (%d h)" % hours)
+		var rb := UITheme.button(txt, func():
+			Settings.supply_respawn = i
+			Settings.save_settings()
+			_reload(), 170)
+		rb.toggle_mode = true
+		rb.button_pressed = Settings.supply_respawn == i
+		rs.add_child(rb)
 	v.add_child(UITheme.label("Keyboard: WASD/arrows move, Shift run, E/Space interact, I/Tab bag, M map, Esc menu.", 15, UITheme.DIM, true))
 
 func _reload() -> void:

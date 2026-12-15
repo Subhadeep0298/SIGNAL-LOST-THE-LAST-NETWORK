@@ -1,0 +1,111 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_pmr7b"]
+
+[resource]
+script = ExtResource("1_pmr7b")
+id = "sam_crew"
+lines = [{
+"speaker": "sam",
+"text": "Band's quiet apart from the carrier. Still counting."
+}, {
+"choices": [{
+"goto": "tips",
+"reply": "Always.",
+"text": "Any tips for longer links?"
+}, {
+"goto": "hunt1",
+"if": {
+"mission_not_started": "s08_hunt_voice"
+},
+"text": "Anything odd on the bands besides the carrier?"
+}, {
+"goto": "hunt2",
+"if": {
+"mission_done": "s08_hunt_voice",
+"mission_not_started": "s09_hunt_hash"
+},
+"text": "I found the voice. What else is out there?"
+}, {
+"goto": "hunt3",
+"if": {
+"flag": "read_dn_university_telescope",
+"mission_done": "s09_hunt_hash",
+"mission_not_started": "s10_hunt_bursts"
+},
+"show_locked": true,
+"text": "The hash is gone. Anything left?"
+}, {
+"goto": "c2",
+"if": {
+"flag": "chapter1_complete",
+"mission_not_started": "c2_01_echoes"
+},
+"text": "There's something riding on the carrier now."
+}, {
+"goto": "df_tips",
+"if": {
+"item": "df_kit"
+},
+"text": "How do I take a good bearing?"
+}, {
+"end": true,
+"reply": "Roger.",
+"text": "Carry on, Sam."
+}],
+"label": "hub",
+"speaker": "sam",
+"text": ""
+}, {
+"label": "tips"
+}, {
+"speaker": "sam",
+"text": "Height beats power. Doubling your transmit power buys three decibels. Getting above the rooftops can buy twenty."
+}, {
+"goto": "hub",
+"speaker": "sam",
+"text": "And aim. A Yagi pointed ten degrees off loses more than you'd think."
+}, {
+"label": "df_tips"
+}, {
+"speaker": "sam",
+"text": "Sweep all the way round first. The peak is the transmitter; a smaller bump is usually a reflection off a building."
+}, {
+"goto": "hub",
+"speaker": "sam",
+"text": "Take bearings from places far apart, so the lines cross steeply. Two lines nearly parallel tell you almost nothing."
+}, {
+"label": "hunt1"
+}, {
+"speaker": "sam",
+"text": "There's a voice on 106.7. Weak, someone counting names. It comes and goes."
+}, {
+"actions": ["give:df_kit:1", "start_mission:s08_hunt_voice"],
+"goto": "hub",
+"speaker": "sam",
+"text": "Take my field scanner. It has a little Yagi. Point it, find the loudest direction, write the bearing down, then do it again from another district. Where the lines cross, that's your transmitter."
+}, {
+"label": "hunt2"
+}, {
+"actions": ["start_mission:s09_hunt_hash"],
+"goto": "hub",
+"speaker": "sam",
+"text": "Up on two metres, around 145, there's a wide hash across half the band. Something electrical, not a transmitter. Find it and switch it off and the band goes quiet again."
+}, {
+"label": "hunt3"
+}, {
+"actions": ["start_mission:s10_hunt_bursts"],
+"goto": "hub",
+"speaker": "sam",
+"text": "Short data bursts on 433.92. Somebody's key fob sits right next to it, so a wide filter mixes them up. Use the narrow filter, and step a few kilohertz off if you have to."
+}, {
+"label": "c2"
+}, {
+"speaker": "sam",
+"text": "Bursts. Between the numbers, ever since your link to Harbor went up. Short, regular, and never quite the same twice."
+}, {
+"actions": ["story:begin"],
+"goto": "hub",
+"speaker": "sam",
+"text": "I think something heard us. Let's find out what it's saying."
+}]

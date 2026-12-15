@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_0433v"]
+
+[resource]
+script = ExtResource("1_0433v")
+id = "net_emergency"
+title = "Restore emergency services"
+client = "leila"
+kind = "network"
+description = "If the shelter under the city and the hospital can both reach the workshop, injured people can be moved before the storms."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"repeater_board": 1
+}
+},
+"days": 4,
+"label": "Link both within 4 days",
+"type": "deadline"
+},
+"objectives": [{
+"a": "bunker",
+"b": "hospital",
+"type": "net_pair"
+}],
+"rewards": {
+"items": {
+"medical_supplies": 3,
+"rf_module": 1
+},
+"trust": 12,
+"xp": {
+"communication": 80
+}
+}
+}]
+offer_if = {
+"flag": "net_connected_hospital"
+}

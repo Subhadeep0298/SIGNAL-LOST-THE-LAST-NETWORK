@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_crv4v"]
+
+[resource]
+script = ExtResource("1_crv4v")
+id = "charger_module"
+display_name = "Battery Charger Module"
+description = "Solar-to-battery charger with a blocking diode."
+category = 2
+rarity = 2
+symbol = "device"
+color = Color(0.4, 0.85, 0.7, 1)
+specs = {
+"Current": "0.3–0.6 A"
+}

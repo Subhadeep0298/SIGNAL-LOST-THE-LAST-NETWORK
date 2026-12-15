@@ -10,12 +10,13 @@ Edit `tools/build_data.gd`, run the command above, and commit the regenerated `.
 
 | Folder | Resource class | Count |
 |---|---|---|
-| `data/items` | `ItemData` | 39 (components, materials, consumables, devices, notes) |
+| `data/items` | `ItemData` | 44 (components, materials, consumables, devices, notes) |
 | `data/blueprints` | `BlueprintData` | 3 |
 | `data/techs` | `TechData` | 20, in 5 branches: Electronics, RF Engineering, Energy, Networking, Infrastructure |
-| `data/missions` | `MissionData` | 9 (7 main + 2 side) |
-| `data/dialogues` | `DialogueData` | 9 |
-| `data/characters` | `CharacterData` | 5 |
+| `data/missions` | `MissionData` | 14 (7 main + 7 side) |
+| `data/dialogues` | `DialogueData` | 33 |
+| `data/characters` | `CharacterData` | 13 (5 story voices + 8 survivors) |
+| `data/districts` | `DistrictData` | 10 |
 | `data/locations` | `LocationData` | 5 (Harbor, City Hall EAS, Clinic, Railyard, University) |
 
 ## Adding a mission
@@ -37,3 +38,56 @@ Edit `tools/build_data.gd`, run the command above, and commit the regenerated `.
 ## Chapter 1 mission chain
 
 `m01_silence` → `m02_dead_air` → `m03_parts_run` → `m04_receiver` → `m05_voices` → `m06_height` → `m07_first_connection`. The side missions are `s01_supplies` and `s02_recordings`.
+
+## Survivors (v0.4)
+
+A survivor is a `CharacterData` with a `category` (engineer, radio_operator, medic, mechanic, trader, explorer, leader, survivor). Add one with `_npc({...})` in `_survivors()`:
+
+- Profile: `personality`, `background`, `skills` (name to level), `look` (jacket, pants, skin, scarf, hat, hat_color, height, extra).
+- Place: `home` area, `spot`, `facing`, and `appear_if` (a condition; leave it empty to be there from the start).
+- Talking: `talks` is an ordered list of `{if, dialogue}`; the first one whose condition holds is played. `barks` are short lines said when the player walks past.
+- Recruiting: `recruitable`, `recruit_if` (a condition), `perk` (one of `NpcManager.PERKS`) and `work_spot` in the workshop.
+- Trading and gifts: `stock` (item to count, refreshed daily) and `likes` (gifts worth more trust).
+
+### Conditions
+
+Dialogue lines, choices, `appear_if` and `recruit_if` share one condition format (`scripts/systems/cond.gd`). Every key must hold; unknown keys fail closed.
+
+`flag`, `not_flag`, `trust: [who, min]`, `trust_below`, `item: [id, n]`, `items: {id: n}`, `mission_active`, `mission_done`, `mission_not_started`, `recruited`, `not_recruited`, `researched`, `built`, `chapter`, `decided`, `undecided`, `any: [cond, ...]`.
+
+### Dialogue lines
+
+Besides `speaker`, `text`, `choices`, `flag`, `journal` and `sfx`, a line can have:
+
+- `label` (a jump target), `goto` (jump after this line), `end` (finish after this line).
+- `if`: the line is skipped when the condition fails.
+- `actions`: `give:item:n`, `take:item:n`, `trust:who:n`, `flag:x`, `unflag:x`, `xp:skill:n`, `start_mission:id`, `recruit:id`, `decision:key:value`, `open:panel:arg`, plus survivor actions (`salvage`, `repair_power_line`).
+- A line with no text and no choices is a hidden control line (for a label or a jump).
+
+A choice can have `if` (hidden when it fails, or shown greyed out with the reason when `show_locked` is true), `trust` (goes to the line's speaker unless `who` is set), `flag`, `actions`, `reply`, `goto` and `end`. In a hub, every choice must have `goto` or `end`; a test checks this.
+
+## Districts (v0.5)
+
+A district is a `DistrictData` made with `_district({...})` in `_districts()`:
+
+- `id`, `display_name`, `theme` (picks the builder in `scripts/world/district_world.gd`), `map_pos` on the 2000 by 2000 city map, `description` and `locked_hint`.
+- `unlock_if`: a condition; empty means open from the start. Visiting sets `visited_<id>`.
+- `hazard`: `electric`, `wind` or `dark` (or empty). `ground`, `accent` and `facade` colours.
+- `containers`: `{key, name, pos, items, note, rare}`. Contents are filled the first time you open one and kept in the save.
+- `notes`: `{key, pos, title, body}`. Reading one sets `read_dn_<district>_<key>` and adds a journal entry.
+- `cache`: the hidden stash `{pos, name, items, hint}`; the scout perk marks it.
+- `missions`: side jobs found here.
+
+Travel rules live in `scripts/systems/travel.gd`: 40 m a game minute (at least 15 minutes), energy 4 plus 1 per 120 m. A survivor's `home` can be a district id.
+
+## Lab projects and contracts (v0.6)
+
+Lab projects come from `_proj({...})` and contracts from `_contract(...)` in `tools/build_data.gd`; rooms and equipment live in `scripts/systems/labs.gd`. The formats and the solver are described in `docs/labs-and-contracts.md`. After adding a project, add its passing and failing choices to `test_labs`, so the calibration is checked.
+
+## Radio sources and hunts (v0.7)
+
+Radio sources live in `SOURCES` and `HUNTS` in `scripts/systems/rf_sources.gd` (band, frequency, bandwidth, mode, power, height, gain, map position, the flag that turns it on, and for hunts the district site and rewards). Hunt missions are generated by `_rf_hunt(...)` in `tools/build_data.gd`. After adding a source, check its SINR from a few districts with `RfManager.reception`, and add its hunt to `test_rf`. See `docs/radio-investigation.md`.
+
+## Network sites and contracts (v0.8)
+
+Network node kinds and sites live in `KINDS` and `SITES` in `scripts/systems/net_sites.gd` (kind, district, map position, height, the spot in the district, users and daily supply for settlements). Add a new site to `ORDER` too. Communication contracts use the objective types `net_node`, `net_pair` and `net_count` in `_contract(...)`. After adding a site, run `ONLY=net`: it checks the site against its district's scenery and other interactables. See `docs/communication-network.md`.

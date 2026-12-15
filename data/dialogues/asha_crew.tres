@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_1d521"]
+
+[resource]
+script = ExtResource("1_1d521")
+id = "asha_crew"
+lines = [{
+"speaker": "asha",
+"text": "Bench is warm, soldering iron is hot. What do you need?"
+}, {
+"choices": [{
+"actions": ["salvage"],
+"goto": "hub",
+"if": {
+"item": ["circuit_board_scrap", 2]
+},
+"reply": "Desoldering. Give me a second... there.",
+"show_locked": true,
+"text": "Strip some scrap boards for parts. (2 circuit board scrap)"
+}, {
+"goto": "carrier",
+"if": {
+"flag": "heard_carrier"
+},
+"reply": "Honestly? It scares me a bit.",
+"text": "What do you make of the carrier?"
+}, {
+"end": true,
+"reply": "Anytime.",
+"text": "Thanks, Asha."
+}],
+"label": "hub",
+"speaker": "asha",
+"text": ""
+}, {
+"label": "carrier"
+}, {
+"goto": "hub",
+"speaker": "asha",
+"text": "A real transmitter has a direction. Signal strength falls with distance. This doesn't. Either there are thousands of transmitters, or it isn't coming through the air the way ours do."
+}]

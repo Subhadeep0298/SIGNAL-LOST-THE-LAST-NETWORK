@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_6g67r"]
+
+[resource]
+script = ExtResource("1_6g67r")
+id = "salvage_run"
+title = "Parts run"
+client = "ravi"
+kind = "salvage"
+description = "Ravi's shelves are bare. Bring back salvage from out in the city and he'll trade generously."
+levels = [{
+"challenge": {
+"bonus": {
+"credit": 10
+},
+"days": 1,
+"label": "Back within a day",
+"type": "deadline"
+},
+"objectives": [{
+"district": "industrial",
+"type": "visit"
+}, {
+"item": "semiconductor_salvage",
+"n": 2,
+"type": "deliver"
+}],
+"rewards": {
+"credit": 15,
+"items": {
+"resistor_10k": 2
+},
+"xp": {
+"exploration": 25
+}
+}
+}, {
+"challenge": {
+"bonus": {
+"items": {
+"rf_module": 1
+}
+},
+"days": 1,
+"label": "Back within a day",
+"type": "deadline"
+},
+"objectives": [{
+"district": "electronics_market",
+"type": "visit"
+}, {
+"item": "circuit_board_scrap",
+"n": 3,
+"type": "deliver"
+}, {
+"item": "copper_wire",
+"n": 3,
+"type": "deliver"
+}],
+"rewards": {
+"credit": 25,
+"items": {
+"mosfet": 1,
+"opamp": 1
+},
+"xp": {
+"exploration": 35
+}
+}
+}]

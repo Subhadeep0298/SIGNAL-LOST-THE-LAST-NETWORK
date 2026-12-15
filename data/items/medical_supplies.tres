@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_4a5pk"]
+
+[resource]
+script = ExtResource("1_4a5pk")
+id = "medical_supplies"
+display_name = "Medical Supplies"
+description = "Bandages, saline and gloves. The hospital and settlements always need them."
+category = 3
+rarity = 1
+max_stack = 6
+symbol = "medkit"
+color = Color(0.85, 0.4, 0.4, 1)

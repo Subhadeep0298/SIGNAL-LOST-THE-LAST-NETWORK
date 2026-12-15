@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_lqbae"]
+
+[resource]
+script = ExtResource("1_lqbae")
+id = "c2_aftermath_island"
+lines = [{
+"speaker": "warden",
+"text": "The charger works. The desk can run on daylight now, whatever the guard does."
+}, {
+"if": {
+"flag": "c2_peace_sent"
+},
+"speaker": "mara",
+"text": "Harbor-1. The boat brought your parcel. We're still angry. But we're talking."
+}, {
+"speaker": "player",
+"text": "Everyone is standing on their own feet. Now we listen again."
+}]

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_8l4u0"]
+
+[resource]
+script = ExtResource("1_8l4u0")
+id = "rf_amp_module"
+display_name = "RF Amplifier Stage"
+description = "Biased class-A RF stage with an emitter resistor for stability."
+category = 2
+rarity = 2
+symbol = "device"
+color = Color(0.4, 0.85, 0.7, 1)

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_cxjqs"]
+
+[resource]
+script = ExtResource("1_cxjqs")
+id = "military_radio_board"
+display_name = "Military Radio Board"
+description = "A frequency-hopping transceiver board with a hardened front end. It survived whatever burned everything else."
+category = 1
+rarity = 3
+max_stack = 1
+symbol = "ic"
+color = Color(0.3, 0.45, 0.25, 1)
+specs = {
+"Band": "30-512 MHz"
+}

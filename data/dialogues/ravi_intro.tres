@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_1lrr8"]
+
+[resource]
+script = ExtResource("1_1lrr8")
+id = "ravi_intro"
+lines = [{
+"speaker": "ravi",
+"text": "Easy, easy. I'm only warming my hands. You must be the one with the lights."
+}, {
+"speaker": "player",
+"text": "And you are?"
+}, {
+"speaker": "ravi",
+"text": "Ravi Menon. That store with the broken window was mine. Still is, if anyone asks."
+}, {
+"choices": [{
+"reply": "Ha! You read it. I took the generators to Harbor. They needed them more than my stock did.",
+"text": "You're 'R.' from the note on the till.",
+"trust": 6
+}, {
+"reply": "Good. Better they work in your hands than rot on a shelf. Next time, you pay. In trade.",
+"text": "That store saved my life. I took parts from it.",
+"trust": 3
+}],
+"speaker": "ravi",
+"text": ""
+}, {
+"speaker": "ravi",
+"text": "I come back every few days for salvage. Food, wire, components. Bring me things I can sell at Harbor and I'll give you things you can build with."
+}, {
+"journal": {
+"body": "The store owner, 'R.' from the note. Trades food, wire and components at the burn barrel on my street. Prices improve as he trusts me.",
+"id": "people_ravi",
+"kind": "note",
+"title": "Ravi Menon, trader"
+},
+"speaker": "ravi",
+"text": "Fair prices. Fairer for friends."
+}]

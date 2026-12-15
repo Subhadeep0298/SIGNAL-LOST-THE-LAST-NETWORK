@@ -19,6 +19,15 @@ const TITLE_SIZE := 30
 const BUTTON_MIN_H := 56
 
 static var _theme: Theme
+static var _display: Font
+static var _display_semi: Font
+
+## Rajdhani (SIL Open Font License, assets/fonts): titles and buttons.
+static func display_font(semi := false) -> Font:
+	if _display == null:
+		_display = load("res://assets/fonts/Rajdhani-Bold.ttf")
+		_display_semi = load("res://assets/fonts/Rajdhani-SemiBold.ttf")
+	return _display_semi if semi else _display
 
 static func sb(bg: Color, border := Color(0, 0, 0, 0), radius := 10, border_w := 0, margin := 12) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -41,18 +50,20 @@ static func get_theme() -> Theme:
 	t.set_color("font_color", "Label", TEXT)
 	# Buttons
 	t.set_stylebox("normal", "Button", sb(Color(0.1, 0.16, 0.25), BORDER, 10, 1, 16))
-	t.set_stylebox("hover", "Button", sb(Color(0.13, 0.22, 0.34), CYAN, 10, 2, 16))
+	t.set_stylebox("hover", "Button", _glow(sb(Color(0.13, 0.22, 0.34), CYAN, 10, 2, 16), CYAN))
 	t.set_stylebox("pressed", "Button", sb(Color(0.2, 0.32, 0.45), CYAN, 10, 2, 16))
 	t.set_stylebox("disabled", "Button", sb(Color(0.07, 0.09, 0.13), Color(0.3, 0.35, 0.45, 0.4), 10, 1, 16))
 	t.set_stylebox("focus", "Button", sb(Color(0, 0, 0, 0), Color(1.0, 0.62, 0.22, 0.8), 10, 2, 16))
+	t.set_font("font", "Button", display_font(true))
+	t.set_font_size("font_size", "Button", 24)
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_pressed_color", "Button", Color.WHITE)
 	t.set_color("font_disabled_color", "Button", Color(0.45, 0.5, 0.58))
 	t.set_constant("h_separation", "Button", 8)
 	# Panels
-	t.set_stylebox("panel", "PanelContainer", sb(PANEL, BORDER, 14, 1, 18))
-	t.set_stylebox("panel", "Panel", sb(PANEL, BORDER, 14, 1, 18))
+	t.set_stylebox("panel", "PanelContainer", _lifted(sb(PANEL, BORDER, 14, 1, 18)))
+	t.set_stylebox("panel", "Panel", _lifted(sb(PANEL, BORDER, 14, 1, 18)))
 	# Progress bars
 	t.set_stylebox("background", "ProgressBar", sb(Color(0.1, 0.12, 0.18), Color(0, 0, 0, 0), 6, 0, 0))
 	t.set_stylebox("fill", "ProgressBar", sb(CYAN, Color(0, 0, 0, 0), 6, 0, 0))
@@ -95,6 +106,20 @@ static func get_theme() -> Theme:
 	_theme = t
 	return t
 
+## Drop shadow and a faint top highlight: panels float above the scene.
+static func _lifted(s: StyleBoxFlat) -> StyleBoxFlat:
+	s.shadow_color = Color(0, 0, 0, 0.45)
+	s.shadow_size = 14
+	s.shadow_offset = Vector2(0, 6)
+	s.border_width_top = 2
+	s.border_color = BORDER
+	return s
+
+static func _glow(s: StyleBoxFlat, c: Color) -> StyleBoxFlat:
+	s.shadow_color = Color(c.r, c.g, c.b, 0.25)
+	s.shadow_size = 8
+	return s
+
 static func _circle_tex(size: int, c: Color) -> ImageTexture:
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	var r := size / 2.0
@@ -110,6 +135,10 @@ static func _circle_tex(size: int, c: Color) -> ImageTexture:
 static func label(text: String, size := FONT_SIZE, color := TEXT, wrap := false) -> Label:
 	var l := Label.new()
 	l.text = text
+	if size >= 26:
+		# Display face for headings; it runs small, so scale it up a little.
+		l.add_theme_font_override("font", display_font())
+		size = int(size * 1.12)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	if wrap:
@@ -123,7 +152,8 @@ static func button(text: String, cb: Callable, min_w := 0, accent := false) -> B
 	b.focus_mode = Control.FOCUS_NONE
 	if accent:
 		b.add_theme_stylebox_override("normal", sb(Color(0.45, 0.25, 0.08), ORANGE, 10, 2, 16))
-		b.add_theme_stylebox_override("hover", sb(Color(0.55, 0.3, 0.1), YELLOW, 10, 2, 16))
+		b.add_theme_stylebox_override("normal", _glow(sb(Color(0.45, 0.25, 0.08), ORANGE, 10, 2, 16), ORANGE))
+		b.add_theme_stylebox_override("hover", _glow(sb(Color(0.55, 0.3, 0.1), YELLOW, 10, 2, 16), YELLOW))
 		b.add_theme_stylebox_override("pressed", sb(Color(0.65, 0.38, 0.12), YELLOW, 10, 2, 16))
 	b.pressed.connect(func():
 		AudioManager.play_sfx("ui_click", -6.0, 0.05)

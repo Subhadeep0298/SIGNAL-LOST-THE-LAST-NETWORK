@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_n7ewb"]
+
+[resource]
+script = ExtResource("1_n7ewb")
+id = "receiver_board"
+display_name = "Repaired Receiver Board"
+description = "Regulated receiver front end and audio buffer, back in working order."
+category = 2
+rarity = 2
+symbol = "device"
+color = Color(0.4, 0.85, 0.7, 1)

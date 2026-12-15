@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_hawyx"]
+
+[resource]
+script = ExtResource("1_hawyx")
+id = "c2_06_node_five"
+chapter = 2
+title = "Node Five"
+description = "A new burst rides the carrier, longer than the others, and it doesn't come from this city."
+objectives = [{
+"count": 1,
+"id": "record",
+"markers": [],
+"target": "c2_burst5",
+"text": "Record the new burst on 104.3 with the field scanner (or let a connected settlement log it)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "decrypt",
+"markers": [],
+"target": "c2_decrypted_5",
+"text": "Decrypt it (Workshop menu, The 104.3 transmission)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"electronics": 20,
+"rf": 40
+}
+}
+next_missions = Array[String](["c2_07_east"])
+start_dialogue = "c2_five_intro"
+complete_dialogue = "c2_five_read"

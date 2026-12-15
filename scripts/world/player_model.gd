@@ -16,12 +16,17 @@ var beanie: MeshInstance3D
 var jacket_mat := StandardMaterial3D.new()
 var scarf_mat := StandardMaterial3D.new()
 var _phase := 0.0
+## Overridden by survivor models (NpcModel) before _ready.
+var skin_color := Color(0.78, 0.6, 0.47)
+var pants_color := Color(0.2, 0.22, 0.25)
+## Headlamp and backpack radio: the player's gear.
+var gear := true
 
 func _ready() -> void:
 	body = Node3D.new()
 	add_child(body)
-	var pants := _mat(Color(0.2, 0.22, 0.25))
-	var skin := _mat(Color(0.78, 0.6, 0.47))
+	var pants := _mat(pants_color)
+	var skin := _mat(skin_color)
 	var boots := _mat(Color(0.12, 0.1, 0.09))
 	var pack := _mat(Color(0.25, 0.28, 0.22))
 	leg_l = _limb(Vector3(-0.13, 0.9, 0), 0.09, 0.85, pants, boots)
@@ -60,6 +65,9 @@ func _ready() -> void:
 	beanie.material_override = _mat(Color(0.15, 0.17, 0.2))
 	beanie.position = Vector3(0, 1.88, 0)
 	body.add_child(beanie)
+	if not gear:
+		apply_cosmetics()
+		return
 	# Headlamp
 	var lamp := MeshInstance3D.new()
 	var lb := BoxMesh.new()
@@ -103,6 +111,21 @@ func _ready() -> void:
 	body.add_child(tip)
 	apply_cosmetics()
 	EventBus.cosmetics_changed.connect(apply_cosmetics)
+
+## Adds a primitive mesh to the body (used for survivor accessories).
+func add_part(mesh: Mesh, color: Color, pos: Vector3, rot := Vector3.ZERO, emissive := false) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	var m := _mat(color)
+	if emissive:
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = 2.0
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation = rot
+	body.add_child(mi)
+	return mi
 
 func apply_cosmetics() -> void:
 	var c := GameState.cosmetics

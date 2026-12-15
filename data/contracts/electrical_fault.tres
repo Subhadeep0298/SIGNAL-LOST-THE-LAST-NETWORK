@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_31v52"]
+
+[resource]
+script = ExtResource("1_31v52")
+id = "electrical_fault"
+title = "Silent amplifier"
+client = "tomas"
+description = "The depot's PA amplifier died during the last storm. Tomas needs it to call the night shifts."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"relay": 1
+}
+},
+"label": "First replacement is the right one",
+"type": "first_try"
+},
+"objectives": [{
+"project": "amp_repair",
+"type": "lab"
+}],
+"rewards": {
+"items": {
+"mechanical_parts": 2,
+"transistor_npn": 1
+},
+"trust": 5,
+"xp": {
+"engineering": 20
+}
+}
+}, {
+"challenge": {
+"bonus": {
+"items": {
+"mosfet": 1
+}
+},
+"label": "Find the fault with 3 readings or fewer",
+"max": 3,
+"type": "probes"
+},
+"objectives": [{
+"project": "amp_repair",
+"type": "lab"
+}, {
+"item": "audio_amp_board",
+"n": 1,
+"type": "deliver"
+}],
+"rewards": {
+"items": {
+"mechanical_parts": 3,
+"speaker": 1
+},
+"trust": 8,
+"xp": {
+"engineering": 35
+}
+}
+}]

@@ -140,7 +140,10 @@ func use_consumable(id: String) -> bool:
 	if it == null or it.category != ItemData.Category.CONSUMABLE or count(id) <= 0:
 		return false
 	remove(id, 1)
-	ResourceManager.apply_effects(it.effects)
+	var fx := it.effects.duplicate()
+	if fx.has("health"):
+		fx["health"] = float(fx["health"]) * NpcManager.first_aid_mult()
+	ResourceManager.apply_effects(fx)
 	AudioManager.play_sfx("pickup", -6.0, 0.1)
 	EventBus.toast.emit("Used %s" % it.display_name, "item")
 	return true

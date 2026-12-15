@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_x1pt8"]
+
+[resource]
+script = ExtResource("1_x1pt8")
+id = "noor"
+display_name = "Noor Haddad"
+role = "Urban explorer and climber"
+color = Color(0.75, 0.95, 0.45, 1)
+category = "explorer"
+personality = "Quick, curious and fearless about heights. Bored by anything with a fence around it."
+background = "Geography postgraduate who mapped the city's rooftops for fun. She knows every shortcut, every service tunnel and every unlocked fire door."
+skills = {
+"Climbing": 5,
+"Navigation": 5,
+"Scavenging": 4
+}
+home = "university"
+spot = Vector3(2.2, 0, -4.5)
+facing = 2.8
+talks = [{
+"dialogue": "noor_intro",
+"if": {
+"not_flag": "dlg_noor_intro"
+}
+}, {
+"dialogue": "noor_crew",
+"if": {
+"recruited": "noor"
+}
+}, {
+"dialogue": "noor_talk"
+}]
+barks = [{
+"text": "There's a way onto the physics roof if you don't mind ladders."
+}, {
+"if": {
+"recruited": "noor"
+},
+"text": "I marked a few hiding places on your map."
+}]
+recruitable = true
+recruit_if = {
+"mission_done": "s07_telescope",
+"trust": ["noor", 25]
+}
+perk = "scout"
+work_spot = Vector3(-3.4, 0, 2.6)
+likes = ["energy_bar", "aluminum_rod", "first_aid"]
+look = {
+"extra": "satchel",
+"hat": "beanie",
+"hat_color": Color(0.2, 0.2, 0.22, 1),
+"height": 0.98,
+"jacket": Color(0.55, 0.65, 0.2, 1),
+"pants": Color(0.25, 0.25, 0.28, 1),
+"scarf": Color(0.15, 0.15, 0.15, 1),
+"skin": Color(0.68, 0.5, 0.38, 1)
+}

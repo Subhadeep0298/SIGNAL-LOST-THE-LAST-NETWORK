@@ -1,0 +1,104 @@
+[gd_resource type="Resource" script_class="LabProjectData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/lab_project_data.gd" id="1_5w3xc"]
+
+[resource]
+script = ExtResource("1_5w3xc")
+id = "reg_supply"
+title = "Regulated 5 V supply"
+brief = "Ravi's radios want a steady 5 V from a 12 V battery that sags as it drains. A zener diode holds the voltage; you choose the series resistor R1. Too small and parts cook, too large and the voltage collapses under load."
+lesson = "R1 has to carry the load current plus enough zener current to keep it in breakdown, even with a tired battery. The zener soaks up whatever the load doesn't use, so with the radio switched off it takes the full current: that sets the upper limit on R1's current."
+netlist = [{
+"id": "V1",
+"label": "12 V battery",
+"n": ["bat", "0"],
+"r": 0.05,
+"type": "V",
+"value": 12.0
+}, {
+"id": "R1",
+"item": "resistor_220",
+"label": "R1",
+"n": ["bat", "out"],
+"rating": 0.5,
+"type": "R",
+"value": 47.0
+}, {
+"id": "Z1",
+"item": "zener_diode",
+"label": "Z1 5.1 V",
+"n": ["0", "out"],
+"rating": 0.5,
+"type": "Z",
+"vz": 5.1
+}, {
+"id": "RL",
+"label": "Radio 220 Ω",
+"n": ["out", "0"],
+"type": "R",
+"value": 220.0
+}]
+layout = {
+"grounds": [Vector2(5, 6)],
+"nodes": {
+"bat": Vector2(1.6, 1),
+"out": Vector2(8, 1)
+},
+"parts": {
+"R1": [Vector2(2.5, 1), Vector2(5, 1)],
+"RL": [Vector2(9, 2), Vector2(9, 5)],
+"V1": [Vector2(1, 2), Vector2(1, 5)],
+"Z1": [Vector2(7, 5), Vector2(7, 2)]
+},
+"wires": [[Vector2(1, 2), Vector2(1, 1), Vector2(2.5, 1)], [Vector2(5, 1), Vector2(9, 1), Vector2(9, 2)], [Vector2(7, 1), Vector2(7, 2)], [Vector2(1, 5), Vector2(1, 6), Vector2(9, 6), Vector2(9, 5)], [Vector2(7, 5), Vector2(7, 6)]]
+}
+choices = [{
+"field": "value",
+"id": "R1",
+"label": "Series resistor R1",
+"labels": ["47 Ω", "68 Ω", "100 Ω", "150 Ω", "220 Ω", "470 Ω"],
+"options": [47.0, 68.0, 100.0, 150.0, 220.0, 470.0],
+"start": 0
+}]
+tests = [{
+"checks": [{
+"label": "Output",
+"max": 5.3,
+"min": 4.9,
+"node": "out",
+"what": "v"
+}],
+"label": "Radio on, battery full"
+}, {
+"checks": [{
+"label": "Output",
+"max": 5.3,
+"min": 4.8,
+"node": "out",
+"what": "v"
+}],
+"label": "Battery low (10.5 V)",
+"set": {
+"V1": {
+"value": 10.5
+}
+}
+}, {
+"checks": [{
+"label": "Output",
+"max": 5.4,
+"node": "out",
+"what": "v"
+}],
+"label": "Radio switched off",
+"set": {
+"RL": {
+"value": 1000000.0
+}
+}
+}]
+parts = {
+"resistor_220": 1,
+"zener_diode": 1
+}
+reward_item = "psu_module"

@@ -129,6 +129,10 @@ func _build_radio() -> void:
 		tune.add_child(UITheme.button(d[1], func(): _tune(freq + d[0]), 110))
 	tune.add_child(UITheme.button("SCAN >", _scan, 140, true))
 	tune.add_child(UITheme.spacer())
+	if RfManager.has_scanner():
+		tune.add_child(UITheme.button("WIDEBAND", func():
+			close_panel()
+			UIManager.open("scanner", {"lab": true}), 150))
 	call_btn = UITheme.button("CALL HARBOR", _call, 200, true)
 	call_btn.visible = NetworkManager.link_established("harbor")
 	tune.add_child(call_btn)
@@ -223,6 +227,7 @@ func _update_reception() -> void:
 		elif _current["id"] == "harbor" and not GameState.has_flag("heard_harbor"):
 			nm = "Unidentified voice"
 		station_label.text = nm
+		RfManager.note_reception(_current)
 	var weather_note := ""
 	if ResourceManager.weather == "storm":
 		weather_note = "  Storm static is raising the noise floor."
@@ -268,7 +273,7 @@ func _update_transcript() -> void:
 	var key: String = _current["id"]
 	if key == "harbor" and NetworkManager.link_established("harbor"):
 		key = "harbor_linked"
-	var full: String = TRANSCRIPTS.get(key, "")
+	var full: String = TRANSCRIPTS.get(key, RfManager.transcript(key))
 	if full == "":
 		transcript.text = "(unmodulated carrier)"
 		return
@@ -306,6 +311,10 @@ func _call() -> void:
 		_tune(98.6)
 		close_panel()
 		DialogueManager.start("harbor_contact")
+	elif Story.can_talk("mara") and QuestManager.is_active(Story.MISSIONS[2]) and not Story.heard("mara"):
+		_tune(98.6)
+		close_panel()
+		Story.talk("mara")
 	else:
 		var lines := ["Harbor-1: Still here. The kids drew a map of your tower.", "Harbor-1: No news from the clinic yet. We keep listening.", "Harbor-1: The carrier counted again at noon. Same numbers."]
 		EventBus.toast.emit(lines[randi() % lines.size()], "mission")
@@ -361,7 +370,7 @@ func _feed_audio(_delta: float) -> void:
 					acc += CARRIER_PATTERN[k]
 				_phase = fmod(_phase + 820.0 * dt, 1.0)
 				s += (sin(_phase * TAU) * sig_amp) if on else 0.0
-			"harbor", "eas":
+			"harbor", "eas", "fm_voice":
 				# Voice-like buzz with a syllable envelope.
 				if randf() < 0.0006:
 					_env_target = randf_range(0.2, 1.0) if _env_target < 0.1 else 0.0

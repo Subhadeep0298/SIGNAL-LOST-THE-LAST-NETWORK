@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_uu2k1"]
+
+[resource]
+script = ExtResource("1_uu2k1")
+id = "tomas_intro"
+lines = [{
+"speaker": "tomas",
+"text": "You're the one with the inverter. I could hear it humming from two blocks away."
+}, {
+"speaker": "player",
+"text": "And you are?"
+}, {
+"speaker": "tomas",
+"text": "Tomas. I fixed buses at the depot until the fire took it. Now I fix whatever is left."
+}, {
+"choices": [{
+"reply": "Maybe. I don't work without tools, and mine burned.",
+"text": "I could use a mechanic. Want to work with me?",
+"trust": 5
+}, {
+"reply": "Thanks. Fifteen years of tools. Gone in one night.",
+"text": "Sorry about your garage.",
+"trust": 8
+}],
+"speaker": "tomas",
+"text": ""
+}, {
+"actions": ["start_mission:s05_tomas_tools"],
+"speaker": "tomas",
+"text": "Bring me three sets of mechanical parts and two lengths of copper wire. I'll make a kit, and then we'll see what we can fix together."
+}]

@@ -27,3 +27,16 @@ signal interact_target_changed(target: Node)
 signal game_loaded
 signal chapter_completed(chapter: int)
 signal cosmetics_changed
+signal npcs_changed
+signal npc_recruited(npc_id: String)
+## Lab annex (0.6).
+signal labs_changed
+signal lab_project_completed(project_id: String, stats: Dictionary)
+signal module_made(item_id: String)
+signal area_entered(area_id: String)
+signal contracts_changed
+signal contract_completed(contract_id: String)
+## Field scanner state changed (recording, identification, bearings, sources).
+signal rf_changed
+signal skills_changed
+signal crew_changed

@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_1spp2"]
+
+[resource]
+script = ExtResource("1_1spp2")
+id = "noor_talk"
+lines = [{
+"speaker": "noor",
+"text": "Found anything interesting?"
+}, {
+"choices": [{
+"flag": "noor_told_log",
+"goto": "log",
+"if": {
+"flag": "read_dn_university_telescope",
+"not_flag": "noor_told_log"
+},
+"text": "The log says the carrier came from above. Many sources, moving.",
+"trust": 15
+}, {
+"goto": "join",
+"if": {
+"mission_done": "s07_telescope",
+"trust": ["noor", 25]
+},
+"show_locked": true,
+"text": "Explore with me. You'd find things I walk straight past."
+}, {
+"goto": "tips",
+"reply": "Always.",
+"text": "Any shortcuts I should know?"
+}, {
+"end": true,
+"reply": "Look up sometimes!",
+"text": "See you, Noor."
+}],
+"label": "hub",
+"speaker": "noor",
+"text": ""
+}, {
+"label": "log"
+}, {
+"speaker": "noor",
+"text": "Moving sources overhead. Satellites, then. A lot of them. That's... huge. And kind of terrifying."
+}, {
+"goto": "hub",
+"speaker": "noor",
+"text": "There's a government annex behind the campus with its own antenna farm. Fences, cameras, the lot. I've always wanted a reason to get in."
+}, {
+"label": "tips"
+}, {
+"goto": "hub",
+"speaker": "noor",
+"text": "Every district has one hiding place the looters missed. Look for things people hide in a hurry: floorboards, lockers, desk drawers."
+}, {
+"label": "join"
+}, {
+"actions": ["recruit:noor"],
+"end": true,
+"speaker": "noor",
+"text": "Thought you'd never ask. I'll mark the hiding places I spot on your map."
+}]

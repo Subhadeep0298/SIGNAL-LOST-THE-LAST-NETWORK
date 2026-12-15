@@ -1,0 +1,137 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_s5e62"]
+
+[resource]
+script = ExtResource("1_s5e62")
+id = "c2_decision"
+lines = [{
+"speaker": "narrator",
+"text": "The decoded burst repeats every few minutes: HOLDING FOR QUORUM. ANSWER SYNC TO RELINK ALL FEEDERS AT ONCE."
+}, {
+"if": {
+"flag": "decision_answer_carrier_wait",
+"recruited": "sam"
+},
+"speaker": "sam",
+"text": "We said we'd listen first. We have. Whatever you send, I'll key it."
+}, {
+"if": {
+"flag": "decision_answer_carrier_answer",
+"recruited": "sam"
+},
+"speaker": "sam",
+"text": "You always said we'd answer when we were ready. Are we?"
+}, {
+"if": {
+"flag": "restored_substation"
+},
+"speaker": "narrator",
+"text": "The substation is restored. It should take most of a surge."
+}, {
+"if": {
+"not_flag": "restored_substation"
+},
+"speaker": "narrator",
+"text": "The substation is still damaged. A relink would send the surge through the network."
+}, {
+"choices": [{
+"goto": "relink_check",
+"text": "Answer the sync. Relink the city."
+}, {
+"goto": "island_check",
+"text": "Send HOLD. Keep the districts islanded."
+}, {
+"end": true,
+"reply": "The bursts keep coming. Cascade Guard can wait a little longer.",
+"text": "Not yet. I want to think about it."
+}],
+"label": "hub",
+"speaker": "narrator",
+"text": ""
+}, {
+"label": "relink_check"
+}, {
+"speaker": "narrator",
+"text": "Harbor and the Railyard get power back. St. Agnes and the civil defence desk warned against it. This cannot be undone."
+}, {
+"choices": [{
+"actions": ["story:relink"],
+"goto": "relink",
+"text": "Send SYNC."
+}, {
+"goto": "hub",
+"text": "Go back."
+}],
+"speaker": "narrator",
+"text": ""
+}, {
+"label": "island_check"
+}, {
+"speaker": "narrator",
+"text": "St. Agnes keeps its generator safe. Harbor and the Railyard stay without city power. This cannot be undone."
+}, {
+"choices": [{
+"actions": ["story:island"],
+"goto": "island",
+"text": "Send HOLD."
+}, {
+"goto": "hub",
+"text": "Go back."
+}],
+"speaker": "narrator",
+"text": ""
+}, {
+"label": "relink"
+}, {
+"speaker": "narrator",
+"text": "Seven three one two, then SYNC. For a long second, nothing."
+}, {
+"speaker": "narrator",
+"text": "Then every streetlight that still has a bulb comes on at once, all across the city."
+}, {
+"if": {
+"flag": "restored_substation"
+},
+"speaker": "narrator",
+"text": "The substation hums and holds. Your network barely flickers."
+}, {
+"if": {
+"not_flag": "restored_substation"
+},
+"speaker": "narrator",
+"text": "Somewhere a transformer bangs. Your network nodes report in, some of them hurt."
+}, {
+"speaker": "mara",
+"text": "Harbor-1... the pump is running. The pump is running!"
+}, {
+"goto": "end",
+"speaker": "narrator",
+"text": "The carrier keeps counting. Now it counts something new: five of nine."
+}, {
+"label": "island"
+}, {
+"speaker": "narrator",
+"text": "Seven three one two, then HOLD. The bursts stop mid-word."
+}, {
+"speaker": "narrator",
+"text": "The districts stay dark and apart. In St. Agnes, the generator keeps its steady note."
+}, {
+"speaker": "leila",
+"text": "Thank you. Someone from the hospital is bringing you what we can spare."
+}, {
+"goto": "end",
+"speaker": "narrator",
+"text": "The carrier keeps counting, the same four numbers. Somewhere, eight other nodes are still waiting."
+}, {
+"label": "end"
+}, {
+"flag": "c2_part1_complete",
+"sfx": "quest_complete",
+"speaker": "narrator",
+"text": "FIRST CONNECTION, PART ONE COMPLETE"
+}, {
+"end": true,
+"speaker": "player",
+"text": "Whatever we sent, people will live with it. Better go and see what it did."
+}]

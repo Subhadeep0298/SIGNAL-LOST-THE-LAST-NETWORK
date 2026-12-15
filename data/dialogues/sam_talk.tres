@@ -1,0 +1,128 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_dtg0m"]
+
+[resource]
+script = ExtResource("1_dtg0m")
+id = "sam_talk"
+lines = [{
+"speaker": "sam",
+"text": "5N-SAM, listening."
+}, {
+"choices": [{
+"goto": "join",
+"if": {
+"trust": ["sam", 20]
+},
+"show_locked": true,
+"text": "Join the station. Keep watch on the band with me."
+}, {
+"goto": "answer",
+"if": {
+"undecided": "answer_carrier"
+},
+"reply": "Good question.",
+"text": "Should we answer the carrier?"
+}, {
+"goto": "hunt1",
+"if": {
+"mission_not_started": "s08_hunt_voice"
+},
+"text": "Anything odd on the bands besides the carrier?"
+}, {
+"goto": "hunt2",
+"if": {
+"mission_done": "s08_hunt_voice",
+"mission_not_started": "s09_hunt_hash"
+},
+"text": "I found the voice. What else is out there?"
+}, {
+"goto": "hunt3",
+"if": {
+"flag": "read_dn_university_telescope",
+"mission_done": "s09_hunt_hash",
+"mission_not_started": "s10_hunt_bursts"
+},
+"show_locked": true,
+"text": "The hash is gone. Anything left?"
+}, {
+"goto": "c2",
+"if": {
+"flag": "chapter1_complete",
+"mission_not_started": "c2_01_echoes"
+},
+"text": "There's something riding on the carrier now."
+}, {
+"end": true,
+"reply": "Seventy-three. Best regards.",
+"text": "Seventy-three, Sam."
+}],
+"label": "hub",
+"speaker": "sam",
+"text": ""
+}, {
+"label": "answer"
+}, {
+"speaker": "sam",
+"text": "Transmitting back tells whoever runs it exactly where we are. Not answering means we never learn who they are."
+}, {
+"choices": [{
+"actions": ["decision:answer_carrier:wait"],
+"goto": "hub",
+"reply": "Agreed. Listen, log, learn.",
+"text": "We listen first. Nobody transmits on 104.3 yet.",
+"trust": 5
+}, {
+"actions": ["decision:answer_carrier:answer"],
+"goto": "hub",
+"reply": "Then let's be ready.",
+"text": "When we're ready, we answer.",
+"trust": 5
+}],
+"speaker": "sam",
+"text": ""
+}, {
+"label": "hunt1"
+}, {
+"speaker": "sam",
+"text": "There's a voice on 106.7. Weak, someone counting names. It comes and goes."
+}, {
+"actions": ["give:df_kit:1", "start_mission:s08_hunt_voice"],
+"goto": "hub",
+"speaker": "sam",
+"text": "Take my field scanner. It has a little Yagi. Point it, find the loudest direction, write the bearing down, then do it again from another district. Where the lines cross, that's your transmitter."
+}, {
+"label": "hunt2"
+}, {
+"actions": ["start_mission:s09_hunt_hash"],
+"goto": "hub",
+"speaker": "sam",
+"text": "Up on two metres, around 145, there's a wide hash across half the band. Something electrical, not a transmitter. Find it and switch it off and the band goes quiet again."
+}, {
+"label": "hunt3"
+}, {
+"actions": ["start_mission:s10_hunt_bursts"],
+"goto": "hub",
+"speaker": "sam",
+"text": "Short data bursts on 433.92. Somebody's key fob sits right next to it, so a wide filter mixes them up. Use the narrow filter, and step a few kilohertz off if you have to."
+}, {
+"label": "c2"
+}, {
+"speaker": "sam",
+"text": "Bursts. Between the numbers, ever since your link to Harbor went up. Short, regular, and never quite the same twice."
+}, {
+"actions": ["story:begin"],
+"goto": "hub",
+"speaker": "sam",
+"text": "I think something heard us. Let's find out what it's saying."
+}, {
+"label": "join"
+}, {
+"actions": ["recruit:sam"],
+"speaker": "sam",
+"text": "I'd be honoured. I'll set up my log by the comm lab."
+}, {
+"end": true,
+"speaker": "sam",
+"text": "I'll keep a watch on every frequency. You'll hear things you'd have missed."
+}]

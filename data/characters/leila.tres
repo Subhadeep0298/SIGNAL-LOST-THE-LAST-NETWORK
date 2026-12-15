@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_tb5nt"]
+
+[resource]
+script = ExtResource("1_tb5nt")
+id = "leila"
+display_name = "Dr. Leila Okoye"
+role = "Night doctor at St. Agnes"
+color = Color(1, 0.55, 0.55, 1)
+category = "medic"
+personality = "Loud, warm and exhausted. Laughs at the worst moments, works through all of them."
+background = "Bill's daughter. A junior doctor who has run the hospital's night shift since the blackout, with four staff and no power."
+skills = {
+"Logistics": 3,
+"Medicine": 5,
+"Triage": 5
+}
+home = "hospital"
+spot = Vector3(-2.5, 0, -6.5)
+facing = 0.4
+talks = [{
+"dialogue": "leila_intro",
+"if": {
+"not_flag": "dlg_leila_intro"
+}
+}, {
+"dialogue": "leila_crew",
+"if": {
+"recruited": "leila"
+}
+}, {
+"dialogue": "leila_talk"
+}]
+barks = [{
+"if": {
+"not_recruited": "leila"
+},
+"text": "Sixty-three patients and one torch. Mind the cables."
+}, {
+"if": {
+"flag": "told_bill_leila"
+},
+"text": "Dad's really all right? Bless that stubborn man."
+}]
+recruitable = true
+recruit_if = {
+"flag": "told_bill_leila",
+"trust": ["leila", 30]
+}
+perk = "field_medic"
+work_spot = Vector3(4.2, 0, 3.2)
+likes = ["medical_supplies", "antibiotics", "first_aid", "energy_bar"]
+look = {
+"extra": "coat",
+"hat": "none",
+"height": 0.93,
+"jacket": Color(0.85, 0.88, 0.9, 1),
+"pants": Color(0.25, 0.4, 0.55, 1),
+"scarf": Color(0.3, 0.6, 0.65, 1),
+"skin": Color(0.38, 0.25, 0.18, 1)
+}

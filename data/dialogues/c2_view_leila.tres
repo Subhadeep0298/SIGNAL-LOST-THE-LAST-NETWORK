@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_os6yh"]
+
+[resource]
+script = ExtResource("1_os6yh")
+id = "c2_view_leila"
+lines = [{
+"speaker": "leila",
+"text": "Cascade Guard. We had a drill sheet for it on the ward. Nobody ever read past the first line."
+}, {
+"speaker": "leila",
+"text": "It islands the grid when something upstream is failing. Whatever was failing on that night hasn't been fixed. Nobody has touched it."
+}, {
+"speaker": "leila",
+"text": "Switch every feeder on at once into a broken grid and you get the same cascade, only this time into my fridges and my oxygen concentrators."
+}, {
+"speaker": "leila",
+"text": "Insulin, vaccines, three patients on oxygen. Our generator keeps them alive. A surge would not."
+}, {
+"speaker": "leila",
+"text": "Tell it to hold. Please."
+}, {
+"actions": ["open:transmission"],
+"flag": "c2_heard_island",
+"speaker": "narrator",
+"text": "St. Agnes fears relinking the city."
+}]

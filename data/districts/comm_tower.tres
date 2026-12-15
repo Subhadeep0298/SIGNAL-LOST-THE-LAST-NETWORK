@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_80800"]
+
+[resource]
+script = ExtResource("1_80800")
+id = "comm_tower"
+display_name = "Kestrel Ridge Relay"
+theme = "tower"
+map_pos = Vector2(1030, 800)
+description = "A 60 m broadcast mast on the ridge between you and the harbour. If it ever worked again, half the city would hear you."
+locked_hint = "Reach the Harbor first; Mara says the ridge relay is the key to the rest of the city."
+unlock_if = {
+"flag": "chapter1_complete"
+}
+hazard = "wind"
+ground = Color(0.22, 0.26, 0.2, 1)
+accent = Color(1, 0.25, 0.2, 1)
+facade = [Color(0.5, 0.5, 0.48, 1)]
+containers = [{
+"items": {
+"coax_cable": 3,
+"relay": 1,
+"rf_connector": 4
+},
+"key": "shed",
+"name": "Equipment shed",
+"pos": Vector3(-9, 0, -6)
+}, {
+"items": {
+"mosfet": 2,
+"rf_module": 1,
+"transformer": 1
+},
+"key": "rack",
+"name": "Transmitter rack",
+"pos": Vector3(8, 0, -12),
+"rare": true
+}, {
+"items": {
+"fuel_can": 2,
+"mechanical_parts": 2
+},
+"key": "genset",
+"name": "Generator housing",
+"pos": Vector3(-10, 0, -18)
+}]
+notes = [{
+"body": "Day 2: power out, mast fine. Day 4: lightning took the feeder. Day 6: heard the 104.3 carrier on the mast's own monitor even with the antennas disconnected. Leaving for the Harbor.",
+"key": "logbook",
+"pos": Vector3(3, 0, -5),
+"title": "Relay site logbook"
+}]
+cache = {
+"hint": "Hanging from the first platform of the mast.",
+"items": {
+"aluminum_rod": 4,
+"first_aid": 1,
+"military_radio_board": 1
+},
+"name": "Climber's bag",
+"pos": Vector3(16, 0, -22)
+}

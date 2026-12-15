@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_hit71"]
+
+[resource]
+script = ExtResource("1_hit71")
+id = "asha_talk"
+lines = [{
+"speaker": "asha",
+"text": "Hey! What are we building today?"
+}, {
+"choices": [{
+"goto": "join",
+"if": {
+"researched": "semiconductor_tech",
+"trust": ["asha", 30]
+},
+"show_locked": true,
+"text": "Join me at the workshop. We'd build more together."
+}, {
+"goto": "lc",
+"text": "Explain LC resonance to me like I'm tired.",
+"trust": 3
+}, {
+"goto": "uni",
+"reply": "Weird.",
+"text": "What's the university like now?"
+}, {
+"end": true,
+"reply": "Bye! Don't touch the high-voltage side without me.",
+"text": "See you, Asha."
+}],
+"label": "hub",
+"speaker": "asha",
+"text": ""
+}, {
+"label": "lc"
+}, {
+"speaker": "asha",
+"text": "A coil stores energy in a magnetic field, a capacitor stores it in an electric field. They pass it back and forth like a swing."
+}, {
+"goto": "hub",
+"speaker": "asha",
+"text": "The swing has one natural speed: f equals one over two pi root LC. Change C and you change the station."
+}, {
+"label": "uni"
+}, {
+"goto": "hub",
+"journal": {
+"body": "Asha says the university's physics department had a radio telescope on the roof. Nobody has checked it since the blackout.",
+"id": "clue_telescope",
+"kind": "clue",
+"title": "Radio telescope"
+},
+"speaker": "asha",
+"text": "Empty halls, a few students camping in the library. The physics department had a radio telescope on the roof. Nobody has been up there since the blackout."
+}, {
+"label": "join"
+}, {
+"actions": ["recruit:asha"],
+"speaker": "asha",
+"text": "Yes! Okay. I'm bringing my multimeter. It's better than yours."
+}, {
+"end": true,
+"speaker": "asha",
+"text": "Bring me circuit board scrap and I'll strip it for parts. Two boards per part, usually."
+}]

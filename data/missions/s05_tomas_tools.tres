@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_6tarl"]
+
+[resource]
+script = ExtResource("1_6tarl")
+id = "s05_tomas_tools"
+title = "Tools of the Trade"
+description = "Tomas lost his tools in a fire. Help him put together a new kit."
+objectives = [{
+"count": 3,
+"id": "parts",
+"markers": [],
+"target": "mechanical_parts",
+"text": "Collect 3 mechanical parts",
+"type": "item"
+}, {
+"count": 2,
+"id": "wire",
+"markers": [],
+"target": "copper_wire",
+"text": "Collect 2 copper wire",
+"type": "item"
+}, {
+"count": 1,
+"id": "give",
+"markers": ["npc_tomas"],
+"target": "tomas_tools_done",
+"text": "Give them to Tomas by the van",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"engineering": 30
+}
+}
+is_side = true
+giver = "tomas"

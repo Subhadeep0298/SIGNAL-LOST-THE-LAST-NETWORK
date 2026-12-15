@@ -1,0 +1,112 @@
+[gd_resource type="Resource" script_class="LabProjectData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/lab_project_data.gd" id="1_r2r5o"]
+
+[resource]
+script = ExtResource("1_r2r5o")
+id = "amp_repair"
+title = "Repair a damaged amplifier"
+kind = "repair"
+brief = "A public-address amplifier from the railyard has gone silent. One part in its transistor stage has failed. Measure the voltages, work out which part it is, and replace it."
+lesson = "A healthy stage sits with the collector near half the supply and the emitter just under a volt. A dead bias resistor turns the transistor fully off or fully on; a shorted emitter resistor removes the feedback that keeps the current in check."
+netlist = [{
+"id": "V1",
+"label": "9 V supply",
+"n": ["vcc", "0"],
+"type": "V",
+"value": 9.0
+}, {
+"id": "R1",
+"item": "resistor_10k",
+"label": "R1 47 kΩ",
+"n": ["vcc", "b"],
+"type": "R",
+"value": 47000.0
+}, {
+"id": "R2",
+"item": "resistor_10k",
+"label": "R2 10 kΩ",
+"n": ["b", "0"],
+"type": "R",
+"value": 10000.0
+}, {
+"id": "RC",
+"item": "resistor_10k",
+"label": "RC 2.2 kΩ",
+"n": ["vcc", "c"],
+"type": "R",
+"value": 2200.0
+}, {
+"id": "RE",
+"item": "resistor_220",
+"label": "RE 470 Ω",
+"n": ["e", "0"],
+"type": "R",
+"value": 470.0
+}, {
+"beta": 150.0,
+"id": "Q1",
+"item": "transistor_npn",
+"label": "Q1",
+"n": ["c", "b", "e"],
+"type": "Q"
+}]
+layout = {
+"grounds": [Vector2(4.5, 7)],
+"nodes": {
+"b": Vector2(3.7, 4),
+"c": Vector2(6, 3),
+"e": Vector2(6, 5),
+"vcc": Vector2(2, 1)
+},
+"parts": {
+"Q1": Vector2(5.4, 4),
+"R1": [Vector2(3, 1), Vector2(3, 4)],
+"R2": [Vector2(3, 4), Vector2(3, 7)],
+"RC": [Vector2(6, 1), Vector2(6, 3)],
+"RE": [Vector2(6, 5), Vector2(6, 7)],
+"V1": [Vector2(1, 1.5), Vector2(1, 6.5)]
+},
+"wires": [[Vector2(1, 1.5), Vector2(1, 1), Vector2(6, 1)], [Vector2(3, 4), Vector2(4.4, 4)], [Vector2(1, 6.5), Vector2(1, 7), Vector2(6, 7)]]
+}
+tests = [{
+"checks": [{
+"label": "Collector",
+"max": 6.5,
+"min": 3.5,
+"node": "c",
+"what": "v"
+}, {
+"label": "Emitter",
+"max": 1.2,
+"min": 0.5,
+"node": "e",
+"what": "v"
+}],
+"label": "Bias check"
+}]
+faults = [{
+"id": "R1",
+"kind": "open",
+"pin": 0
+}, {
+"id": "R2",
+"kind": "open",
+"pin": 0
+}, {
+"id": "RC",
+"kind": "open",
+"pin": 1
+}, {
+"id": "RE",
+"kind": "short"
+}, {
+"id": "Q1",
+"kind": "open",
+"pin": 1
+}]
+parts = {
+"circuit_board_scrap": 1
+}
+reward_item = "audio_amp_board"
+xp = 45

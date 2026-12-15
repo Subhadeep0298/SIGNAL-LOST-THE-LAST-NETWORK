@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_2djys"]
+
+[resource]
+script = ExtResource("1_2djys")
+id = "diagnose_interference"
+title = "Phantom keying"
+client = "mara"
+kind = "radio"
+description = "Harbor's repeater keeps its transmitter on long after the caller stops, and the relay driver keeps dying. Mara asks you to design a proper one."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"rf_module": 1
+}
+},
+"label": "Get it right first time",
+"type": "first_try"
+},
+"objectives": [{
+"project": "repeater_relay",
+"type": "lab"
+}],
+"rewards": {
+"items": {
+"rectifier_diode": 2,
+"relay": 2
+},
+"trust": 8,
+"xp": {
+"communication": 45
+}
+}
+}, {
+"challenge": {
+"bonus": {
+"items": {
+"yagi_antenna": 1
+}
+},
+"days": 3,
+"label": "Deliver within 3 days",
+"type": "deadline"
+},
+"objectives": [{
+"project": "repeater_relay",
+"type": "lab"
+}, {
+"item": "repeater_board",
+"n": 1,
+"type": "deliver"
+}],
+"rewards": {
+"items": {
+"military_radio_board": 1,
+"rf_module": 1
+},
+"trust": 12,
+"xp": {
+"communication": 70
+}
+}
+}]
+offer_if = {
+"flag": "heard_harbor"
+}
