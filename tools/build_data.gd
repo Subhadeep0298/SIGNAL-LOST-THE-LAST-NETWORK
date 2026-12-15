@@ -1176,7 +1176,7 @@ func _district_people() -> void:
 		L("elena", "Well. You are what Mara said you were. Thank you.", {"goto": "hub"}),
 		{"label": "join"},
 		L("elena", "This camp can run itself for a while. If you can link the settlements, I'll make sure people actually work together. Count me in."),
-		L("elena", "", {"actions": ["recruit:elena"], "end": true}),
+		L("elena", "I'll pack a radio and come to the workshop. Don't make me regret it.", {"actions": ["recruit:elena"], "end": true}),
 	])
 	_dlg("elena_crew", [
 		L("elena", "Report."),

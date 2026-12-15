@@ -49,6 +49,7 @@ func _ready() -> void:
 	card.gui_input.connect(_on_input)
 	DialogueManager.line_shown.connect(_on_line)
 	DialogueManager.finished.connect(func(_id): visible = false)
+	DialogueManager.cleared.connect(func(): visible = false)
 
 func _on_line(line: Dictionary, d: DialogueData) -> void:
 	visible = true
@@ -91,11 +92,33 @@ func _show_choices() -> void:
 		var text := String(vis[i]["choice"]["text"])
 		if vis[i]["locked"]:
 			text += "   (needs %s)" % vis[i]["why"]
-		var b := UITheme.button(key + text, func(): DialogueManager.choose(i), 0)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = vis[i]["locked"]
-		choices_box.add_child(b)
+		choices_box.add_child(_choice_button(key + text, i, vis[i]["locked"]))
+
+## A reply button whose words wrap onto more lines on narrow screens.
+## A Button that wraps its own text measures itself before it knows its
+## width and grows into a tall empty box, so the words go in a Label inside
+## the button, and the button takes the label's height.
+func _choice_button(text: String, i: int, locked: bool) -> Button:
+	var b := UITheme.button("", func(): DialogueManager.choose(i), 0)
+	b.disabled = locked
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var l := UITheme.label(text, 20, UITheme.DIM if locked else UITheme.TEXT, true)
+	l.name = "Words"
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.offset_left = 16
+	l.offset_right = -16
+	l.offset_top = 8
+	l.offset_bottom = -8
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	b.add_child(l)
+	var fit := func():
+		var h := l.get_combined_minimum_size().y + 16.0
+		b.custom_minimum_size.y = maxf(UITheme.BUTTON_MIN_H, h)
+	l.minimum_size_changed.connect(fit)
+	b.resized.connect(fit)
+	fit.call()
+	return b
 
 func _process(delta: float) -> void:
 	if not visible:

@@ -58,6 +58,9 @@ func run() -> void:
 	if OS.get_environment("SHOTS") == "story":
 		await _story(game)
 		return
+	if OS.get_environment("SHOTS") == "dlg":
+		await _dlg(game)
+		return
 	if OS.get_environment("SHOTS") == "supply":
 		await _story(game)
 		await _supply(game)
@@ -757,3 +760,25 @@ func _supply(game) -> void:
 		await wait(0.3)
 	_clear_toasts(game)
 	await shot("81_settings_supply")
+
+## The Harbor call as the phone shows it (touch controls on), line by line,
+## including the reply choices.
+func _dlg(game) -> void:
+	get_tree().root.get_node("Settings").show_touch_controls = true
+	var dm = A["DialogueManager"]
+	game.ui.open_panel("radio")
+	await wait(0.6)
+	game.ui.close_panels()
+	dm.start("harbor_contact")
+	for i in 3:
+		await wait(2.5)
+		await shot("dlg_harbor_%02d" % i)
+		if dm.current == null:
+			break
+		var line: Dictionary = dm.current_line()
+		if line.has("choices") and not line.get("_chosen", false):
+			dm.choose(0)
+		else:
+			game.ui.dialogue._advance()
+			game.ui.dialogue._advance()
+	dm.skip_all()

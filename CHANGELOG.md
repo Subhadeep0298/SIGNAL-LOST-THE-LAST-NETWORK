@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.1: Fix for empty conversation boxes (2026-12-15)
+
+- Fixed: when a conversation offered replies (the Harbor radio call, talking to survivors), the box could grow far taller than the screen and show up empty, because long reply buttons measured themselves before they knew their width. Replies now wrap inside buttons of normal height.
+- Fixed: Elena's last line when she joins you was empty. She now says something, and any line with no words is skipped instead of showing an empty box.
+- Starting a new game or loading a save in the middle of a conversation now closes the box.
+- A new test plays every conversation down each branch in four game states and checks the real box on screen.
+- 8 new checks (692 in total).
+
 ## 0.12.0: Supply respawn and Chapter 2, part two (2026-12-13)
 
 - Supply respawn: searched containers fill up again. Once a container is empty, fresh parts turn up after 12 in-game hours (rare stashes and caches take twice as long). A refill brings back most of what was there plus sometimes a common component, so building many devices never runs you dry. Containers never pile up if you stay away. Notes, devices and quest items never respawn.

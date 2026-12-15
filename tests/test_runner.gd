@@ -30,6 +30,11 @@ func run() -> void:
 		print("\nRESULT: %d passed, %d failed" % [passed, failed])
 		finished.emit(1 if failed > 0 else 0)
 		return
+	if OS.get_environment("ONLY") == "dlg":
+		await test_dialogue_walk()
+		print("\nRESULT: %d passed, %d failed" % [passed, failed])
+		finished.emit(1 if failed > 0 else 0)
+		return
 	if OS.get_environment("ONLY") == "supply":
 		print("== Supply respawn and Chapter 2 part two (v0.12)")
 		await test_supply()
@@ -92,6 +97,8 @@ func run() -> void:
 	print("== Supply respawn and Chapter 2 part two (v0.12)")
 	await test_supply()
 	await test_story2()
+	print("== Every conversation, every branch: no empty boxes (0.12.1)")
+	await test_dialogue_walk()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
 
@@ -3155,3 +3162,155 @@ func test_story2() -> void:
 	_quiet()
 	check(not Story.complete() and Story.part1_complete() and qm.is_active("c2_05_brownout"), "a 0.11 save that ended at the decision gets part two")
 	check(Story.free_roam_text().contains("part two"), "and the HUD points to it")
+
+# ------------------------------------------------------------ 0.12.1 dialogue walk
+
+## Game states the walk plays every conversation in: a new game, the end of
+## Chapter 1 with full bags and trust, and both Chapter 2 decisions.
+func _walk_state(kind: String) -> void:
+	var gs = A["GameState"]
+	var sm = A["SaveManager"]
+	var inv = A["InventoryManager"]
+	if kind == "new":
+		sm.reset_all_for_new_game("Walk")
+		return
+	if kind == "relink" or kind == "island":
+		_c2_to_decision("Walk")
+		Story.choose(kind)
+		_quiet()
+	else:
+		sm.reset_all_for_new_game("Walk")
+		gs.set_flag("chapter1_complete")
+	var dir := DirAccess.open("res://data/items")
+	for f in dir.get_files():
+		if f.ends_with(".tres"):
+			inv.add_to_storage(f.get_basename(), 20)
+			inv.add(f.get_basename(), 5)
+	for c in ["mara", "bill", "sam", "elena", "leila", "warden", "ines", "reyes"]:
+		gs.trust[c] = 90
+
+## Plays one conversation, taking the choices in path in order (and the
+## first open one after that). Returns the choice points it met beyond path
+## as [count of open choices], and the blank lines it showed.
+func _walk_once(id: String, path: Array) -> Dictionary:
+	var dm = A["DialogueManager"]
+	var blanks: Array = []
+	var branch: Array = []
+	var seen := func(line: Dictionary, d):
+		var t := String(line.get("text", "")).strip_edges()
+		if t == "" and dm.visible_choices(line).is_empty():
+			blanks.append("%s: %s" % [d.id, str(line)])
+	dm.line_shown.connect(seen)
+	dm.start(id)
+	var step := 0
+	var k := 0
+	while dm.current != null and step < 300:
+		step += 1
+		var line: Dictionary = dm.current_line()
+		if line.has("choices") and not line.get("_chosen", false):
+			var vis: Array = dm.visible_choices(line)
+			var open: Array = []
+			for i in vis.size():
+				if not vis[i]["locked"]:
+					open.append(i)
+			if open.is_empty():
+				blanks.append("%s: no open choice %s" % [dm.current.id, str(line)])
+				break
+			var pick: int = open[0]
+			if k < path.size():
+				pick = open[mini(int(path[k]), open.size() - 1)]
+			else:
+				branch.append(open.size())
+			k += 1
+			dm.choose(pick)
+		else:
+			dm.advance()
+	dm.line_shown.disconnect(seen)
+	dm.reset()
+	return {"blanks": blanks, "branch": branch}
+
+func test_dialogue_walk():
+	var dm = A["DialogueManager"]
+	var ids: Array = []
+	var dir := DirAccess.open("res://data/dialogues")
+	for f in dir.get_files():
+		if f.ends_with(".tres"):
+			ids.append(f.get_basename())
+	ids.sort()
+	var blanks: Array = []
+	var runs := 0
+	for kind in ["new", "ch1", "relink", "island"]:
+		for id in ids:
+			# Breadth first over choice paths, a few levels deep.
+			var queue: Array = [[]]
+			var tried := 0
+			while not queue.is_empty() and tried < 60:
+				var path: Array = queue.pop_front()
+				tried += 1
+				_walk_state(kind)
+				var r := _walk_once(id, path)
+				runs += 1
+				for b in r["blanks"]:
+					if not blanks.has(b):
+						blanks.append(b)
+				# Branch at every later choice point the run went through.
+				for j in r["branch"].size():
+					if path.size() + j >= 5:
+						break
+					for i in range(1, int(r["branch"][j])):
+						var p2: Array = path.duplicate()
+						for z in j:
+							p2.append(0)
+						p2.append(i)
+						queue.append(p2)
+	for b in blanks:
+		print("    blank: ", b)
+	check(runs > ids.size() * 4, "every conversation was played in four game states, down each branch (%d runs)" % runs)
+	check(blanks.is_empty(), "no conversation shows an empty box (%d found)" % blanks.size())
+	# Runtime-built scenes (notes, transmitter finds) never show an empty box either.
+	var dd := DialogueData.new()
+	dd.id = "note_walk"
+	dd.lines = [{"speaker": "narrator", "text": ""}, {"speaker": "narrator", "text": "Body"}]
+	var shown: Array = []
+	var f := func(line: Dictionary, _d): shown.append(String(line.get("text", "")))
+	dm.line_shown.connect(f)
+	dm.start_data(dd)
+	dm.skip_all()
+	dm.line_shown.disconnect(f)
+	dm.reset()
+	check(not shown.has(""), "a line with no words is skipped rather than shown empty")
+	await _dialogue_box_checks()
+
+## The real conversation box at a phone-sized width: long replies wrap inside
+## buttons of a sensible height and every button shows its words.
+func _dialogue_box_checks() -> void:
+	var dm = A["DialogueManager"]
+	A["SaveManager"].reset_all_for_new_game("Box")
+	var box := DialogueBox.new()
+	box.size = Vector2(900, 400)
+	get_tree().root.add_child(box)
+	await get_tree().process_frame
+	dm.start("harbor_contact")
+	await get_tree().process_frame
+	dm.advance()
+	for i in 4:
+		await get_tree().process_frame
+	var buttons: Array = box.choices_box.get_children()
+	var ok := buttons.size() == 2 and box.visible
+	var tallest := 0.0
+	for b in buttons:
+		var w: Label = b.get_node_or_null("Words")
+		if w == null or w.text.strip_edges() == "" or not w.visible:
+			ok = false
+		tallest = maxf(tallest, b.size.y)
+	check(ok, "the Harbor call shows both replies with their words")
+	check(tallest > 0.0 and tallest < 140.0, "a long reply wraps in a button of normal height (%.0f px), not a tall empty box" % tallest)
+	check(box.card.size.y < 400.0, "the conversation box stays on screen (%.0f px tall)" % box.card.size.y)
+	dm.choose(0)
+	await get_tree().process_frame
+	check(box.choices_box.get_child_count() == 0 and box._full != "", "after a reply the next line has words")
+	dm.reset()
+	await get_tree().process_frame
+	check(not box.visible, "a dropped conversation (new game or load) hides the box")
+	box.queue_free()
+	await get_tree().process_frame

@@ -9,11 +9,13 @@
 ##   actions: ["verb:arg"]  run when the line is shown (see _run_action)
 ##   choices: [{text, reply?, reply_speaker?, trust?, who?, flag?,
 ##              if?, show_locked?, actions?, goto?, end?}]
-## A line with only label/goto/if/actions and no text is not shown.
+## A line with only label/goto/if/actions and no words is not shown.
 extends Node
 
 signal line_shown(line: Dictionary, dialogue: DialogueData)
 signal finished(dialogue_id: String)
+## The conversation was dropped without finishing (a new game or a load).
+signal cleared
 
 var current: DialogueData
 var index: int = 0
@@ -54,8 +56,12 @@ func _label_index(label: String) -> int:
 	push_warning("Dialogue %s has no label %s" % [current.id, label])
 	return current.lines.size()
 
+## Control lines are never shown. A line with no words and no choices is
+## one too, so it can never appear as an empty box.
 func _is_hidden(l: Dictionary) -> bool:
-	return not l.has("text") and not l.has("choices")
+	if l.has("choices"):
+		return false
+	return String(l.get("text", "")).strip_edges() == ""
 
 func advance() -> void:
 	if current == null:
@@ -229,3 +235,4 @@ func skip_all() -> void:
 func reset() -> void:
 	current = null
 	_queue.clear()
+	cleared.emit()
