@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_thur0"]
+
+[resource]
+script = ExtResource("1_thur0")
+id = "c6_halden_talk"
+lines = [{
+"speaker": "halden",
+"text": "The rack is by the window. Mind the cable, it bites."
+}, {
+"speaker": "halden",
+"text": "It'll want a roll call first, then the key. Not the one it's been reading out. That's the one that locked it. I made the other so that I'd never forget it, and nobody would ever guess it was so simple."
+}]

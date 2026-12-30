@@ -17,12 +17,28 @@ var text_speed: float = 1.0
 var autosave_minutes: float = 3.0
 ## Supply respawn: 0 Off, 1 Slow (24 h), 2 Normal (12 h), 3 Fast (6 h).
 var supply_respawn: int = 2
+## 0 = street view behind the shoulder, 1 = the original overhead view.
+var camera_style: int = 0
+var camera_sensitivity: float = 1.0
+var camera_invert_x: bool = false
+var camera_invert_y: bool = false
+## The view drifts round behind you while you walk.
+var camera_follow_turn: bool = true
+var camera_collision: bool = true
+## 30 saves battery and heat; 60 is smoother.
+var fps_limit: int = 60
 
 func _ready() -> void:
 	load_settings()
 	if not _file_existed:
 		# First launch: hide touch controls on desktop by default.
 		show_touch_controls = OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+
+	apply_fps_limit()
+	changed.connect(apply_fps_limit)
+
+func apply_fps_limit() -> void:
+	Engine.max_fps = fps_limit
 
 var _file_existed := false
 
@@ -41,6 +57,12 @@ func load_settings() -> void:
 	text_speed = clampf(cfg.get_value("gameplay", "text_speed", text_speed), 0.5, 3.0)
 	autosave_minutes = clampf(cfg.get_value("gameplay", "autosave_minutes", autosave_minutes), 1.0, 15.0)
 	supply_respawn = clampi(cfg.get_value("gameplay", "supply_respawn", supply_respawn), 0, 3)
+	camera_style = clampi(cfg.get_value("camera", "style", camera_style), 0, 1)
+	camera_sensitivity = clampf(cfg.get_value("camera", "sensitivity", camera_sensitivity), 0.25, 3.0)
+	camera_invert_x = cfg.get_value("camera", "invert_x", camera_invert_x)
+	camera_invert_y = cfg.get_value("camera", "invert_y", camera_invert_y)
+	camera_follow_turn = cfg.get_value("camera", "follow_turn", camera_follow_turn)
+	fps_limit = 30 if int(cfg.get_value("video", "fps_limit", fps_limit)) <= 30 else 60
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -54,6 +76,12 @@ func save_settings() -> void:
 	cfg.set_value("gameplay", "text_speed", text_speed)
 	cfg.set_value("gameplay", "autosave_minutes", autosave_minutes)
 	cfg.set_value("gameplay", "supply_respawn", supply_respawn)
+	cfg.set_value("camera", "style", camera_style)
+	cfg.set_value("camera", "sensitivity", camera_sensitivity)
+	cfg.set_value("camera", "invert_x", camera_invert_x)
+	cfg.set_value("camera", "invert_y", camera_invert_y)
+	cfg.set_value("camera", "follow_turn", camera_follow_turn)
+	cfg.set_value("video", "fps_limit", fps_limit)
 	cfg.save(PATH)
 	changed.emit()
 

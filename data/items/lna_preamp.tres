@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_gnom3"]
+
+[resource]
+script = ExtResource("1_gnom3")
+id = "lna_preamp"
+display_name = "Low-Noise Preamplifier"
+description = "One quiet transistor right at the antenna. Makes a deaf dish hear satellites again."
+category = 5
+rarity = 2
+max_stack = 1
+symbol = "device"
+color = Color(0.4, 0.9, 1, 1)
+specs = {
+"Gain": "18 dB",
+"Noise figure": "1.2 dB"
+}

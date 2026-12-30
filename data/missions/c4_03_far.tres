@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_kjrgw"]
+
+[resource]
+script = ExtResource("1_kjrgw")
+id = "c4_03_far"
+chapter = 4
+title = "Over the Horizon"
+description = "The other nodes are hundreds of miles away. Only short wave reaches that far, and only when the sky allows it."
+objectives = [{
+"count": 1,
+"id": "research",
+"markers": ["research_station"],
+"target": "digital_comm",
+"text": "Research Digital Communication",
+"type": "research"
+}, {
+"count": 1,
+"id": "build",
+"markers": ["electronics_bench"],
+"target": "hf_transceiver",
+"text": "Build the short wave transceiver at the electronics bench",
+"type": "build"
+}, {
+"count": 1,
+"id": "first",
+"markers": ["comm_lab"],
+"target": "c4_first_contact",
+"text": "Reach another city on short wave (The Lantern file, or the communication lab)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "five",
+"markers": ["comm_lab"],
+"target": "c4_nodes_5",
+"text": "Bring five of the nine nodes together",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"microcontroller": 1
+},
+"xp": {
+"networking": 40,
+"rf": 60
+}
+}
+next_missions = Array[String](["c4_04_charter"])

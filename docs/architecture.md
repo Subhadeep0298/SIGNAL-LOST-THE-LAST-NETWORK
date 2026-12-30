@@ -61,3 +61,7 @@ Panels rebuild only when the data they show changes (signature checks), not ever
 - About 350 draw calls in the street at Medium quality (measured on a software renderer).
 - Interior meshes do not cast shadows. The ground is tiled because the Compatibility renderer caps lights per object. Emissive materials are shared.
 - The Low quality setting disables shadows and particles.
+
+## Chapters 3 to 6
+
+`Saga` (`scripts/systems/saga.gd`) is a static class that holds the chapter flow, puzzles and endings, with no state of its own. `SatPass` and `HfBand` are the satellite and short wave models. `game.gd` opens the matching screen when the player uses a story site, and `DistrictWorld.refresh_story_sites` places those sites.

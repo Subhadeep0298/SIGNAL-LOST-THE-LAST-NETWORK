@@ -44,7 +44,7 @@ func reset_new_game(player_name_in := "Kai") -> void:
 	skills = {"electronics": 0, "rf": 0, "power": 0, "networking": 0, "exploration": 0, "repair": 0}
 	cosmetics = {"jacket": 0, "beanie": true, "scarf": 1}
 	player_position = Vector3(5.2, 0, 3.6)
-	player_rotation = PI
+	player_rotation = 0.0  # back to the camera, facing the workshop
 	play_time = 0.0
 	game_minutes = 0.0
 

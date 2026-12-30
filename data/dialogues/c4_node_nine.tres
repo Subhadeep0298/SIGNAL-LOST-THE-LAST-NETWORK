@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_k7mfp"]
+
+[resource]
+script = ExtResource("1_k7mfp")
+id = "c4_node_nine"
+lines = [{
+"speaker": "narrator",
+"text": "The signal flutters like cloth. Behind the voice, dogs."
+}, {
+"speaker": "sigrid",
+"text": "Northlight. Node nine. You are passing through an aurora to reach me, so I'll be brief. Who is alive?"
+}, {
+"speaker": "player",
+"text": "More than you'd think. We keep a list. I'll read it to you."
+}, {
+"speaker": "narrator",
+"text": "It takes four minutes. She doesn't interrupt once."
+}, {
+"speaker": "sigrid",
+"text": "Thank you. There are twelve of us here, and we had decided that we were probably the last. We'd divided up the books."
+}, {
+"speaker": "sigrid",
+"text": "We track satellites for a living. These sixty-six are flying perfectly. No drift, no faults. That's not a malfunction. That is someone holding their breath."
+}, {
+"actions": ["saga:contact:nine"],
+"sfx": "signal_lock",
+"speaker": "sigrid",
+"text": "When you have your quorum, call me. We'll wake the dogs."
+}]
+over_radio = true

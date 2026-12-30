@@ -1,5 +1,37 @@
 # Changelog
 
+## 4.0.0: Street level (2026-12-30)
+
+Built on Afterlight 3.0 (made by Astra), which added painted textures, portraits, modelled districts, the Field Guide and the Night Shift radio game to 1.0. All of that is here, plus:
+
+- A street-level camera: behind the shoulder, low enough to see the sky and skyline. Swipe to look, pinch to zoom, and it turns behind you as you walk. It stays out of walls. The old angle is Settings > View > Overhead.
+- New people: sculpted characters on a real skeleton, with walking, running and idle movement. Each of the 12 named survivors is dressed to match their portrait, and they look at you when you come near.
+- A sky with moving cloud, a city skyline with a blinking mast, hills, and sea at the harbour and platform.
+- Windows across the city light up as you finish chapters, connect settlements and repair the street.
+- Rain soaks the streets, leaves puddles with ripples that reflect the sky, and they dry out afterwards.
+- Indoor places have ceilings and walls. Level B stays dim until you restore its power.
+- New wrecked car, radio van, road barriers, road surface and burn barrel fire.
+- Lighter: Afterlight's 57 MB of scenery is 7 MB, split into chunks with lower-detail versions for distance. Textures are compressed for the phone's GPU instead of unpacked at start.
+- Settings: view, look speed, invert, turn with me, and a 30 fps battery saver.
+- Messages moved to the left edge so they no longer cover your character. Speech stays the same size and on screen.
+- Fixed from Afterlight: textures were lost when you changed graphics quality; the Maple Row answering machine was behind a fence; the market's repeater mast overlapped a stall.
+- 19 new checks (804 in total), including that everything you can use in all 14 districts can be walked to.
+- Saves are still version 3.
+
+## 1.0.0: The complete story (2026-12-30)
+
+- Chapters 3 to 6: DEAD FREQUENCIES, THE NETWORK, THE SOURCE and LAST TRANSMISSION, with 16 missions, four endings and an epilogue shaped by your decisions.
+- Three districts: Cinder Hill Earth Station, Meridian Level B and Lantern Control, Node One.
+- Three builds: low-noise preamplifier, short wave transceiver and Lantern uplink.
+- New screens: The Lantern file, satellite tracking, short wave, emergency power board, incident wall and epilogue.
+- Side stories: Night Tapes (six hidden recordings), The Other Varga and Radio Watch.
+- Fixed: a long blueprint list pushed the bench's board and test button off the screen.
+- Fixed: an interact prompt could stay on screen after you left the district.
+- Fixed: waiting a time that isn't a multiple of ten minutes lost the remainder.
+- Bench footprints show only the part reference when the full name would run under the pins.
+- `tests/run_all.sh` runs every suite in parallel. 93 new checks (785 in total).
+- Saves are still version 3. Older saves continue at Chapter 3 once Chapter 2 is complete.
+
 ## 0.12.1: Fix for empty conversation boxes (2026-12-15)
 
 - Fixed: when a conversation offered replies (the Harbor radio call, talking to survivors), the box could grow far taller than the screen and show up empty, because long reply buttons measured themselves before they knew their width. Replies now wrap inside buttons of normal height.

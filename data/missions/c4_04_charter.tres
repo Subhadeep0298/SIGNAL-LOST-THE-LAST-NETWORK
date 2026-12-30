@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_ykdda"]
+
+[resource]
+script = ExtResource("1_ykdda")
+id = "c4_04_charter"
+chapter = 4
+title = "Who May Speak"
+description = "Five cities on one frequency, and already someone is telling lies on it. The network needs a rule."
+objectives = [{
+"count": 1,
+"id": "charter",
+"markers": [],
+"target": "c4_charter",
+"text": "Put the charter to the council (The Lantern file)",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"microcontroller": 2,
+"relay": 1,
+"solar_cell": 2
+},
+"xp": {
+"networking": 60
+}
+}
+complete_dialogue = "c4_end"

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_2mt6j"]
+
+[resource]
+script = ExtResource("1_2mt6j")
+id = "arjun_talk"
+lines = [{
+"speaker": "arjun",
+"text": "I do the listening at night, so that Ruth can sleep. She doesn't, but it's the thought."
+}, {
+"if": {
+"flag": "c4_first_contact"
+},
+"speaker": "arjun",
+"text": "You know the best thing I've heard? Two operators in different cities, about a week ago, arguing over how to make soup. I nearly cried."
+}, {
+"if": {
+"flag": "s13_told_elena"
+},
+"speaker": "arjun",
+"text": "A seat home, she said? With words like 'idiot' in it? That's practically a hug."
+}]

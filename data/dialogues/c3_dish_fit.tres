@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_2txqc"]
+
+[resource]
+script = ExtResource("1_2txqc")
+id = "c3_dish_fit"
+lines = [{
+"speaker": "narrator",
+"text": "You climb the ladder behind the dish with your preamplifier in your teeth and swap it for the burnt one."
+}, {
+"actions": ["take:lna_preamp:1", "xp:engineering:30"],
+"sfx": "relay_click",
+"speaker": "player",
+"text": "Come on. Hear something."
+}, {
+"flag": "c3_lna_fitted",
+"speaker": "narrator",
+"text": "Back at the desk, the noise on the meter drops to a whisper. And above the whisper, faintly, a tone."
+}]

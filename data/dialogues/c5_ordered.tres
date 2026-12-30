@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_cspd5"]
+
+[resource]
+script = ExtResource("1_cspd5")
+id = "c5_ordered"
+lines = [{
+"speaker": "player",
+"text": "Look at the order. The satellites came up first. Then the push. Then the breakers, by remote control. The power failed last of all."
+}, {
+"speaker": "player",
+"text": "And then at four o'clock, when the thing they were all afraid of finally went off... nothing. There was nothing left connected for it to reach."
+}, {
+"speaker": "player",
+"text": "Forty-eight minutes. Someone switched off the world with forty-eight minutes to spare."
+}, {
+"journal": {
+"body": "Greyfield is found, four days before. 03:11:57 Lantern comes up on 104.3. 03:12:00 the nodes take the push. 03:12:02 key 7312 opens the breakers. 03:12:40 the mains fail. 04:00:00 Greyfield goes off, and reaches nothing.",
+"id": "c5_order",
+"kind": "clue",
+"title": "The night, in order"
+},
+"speaker": "narrator",
+"text": "At the end of the corridor, the archive console has started to blink."
+}]

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_lqu0p"]
+
+[resource]
+script = ExtResource("1_lqu0p")
+id = "hf_transceiver"
+display_name = "Short Wave Transceiver"
+description = "Covers 80, 40, 20 and 15 metres. Bounces signals off the sky to other cities."
+category = 5
+rarity = 3
+max_stack = 1
+symbol = "device"
+color = Color(1, 0.8, 0.45, 1)
+specs = {
+"Bands": "3.7 / 7.1 / 14.2 / 21.2 MHz",
+"Power": "40 W"
+}

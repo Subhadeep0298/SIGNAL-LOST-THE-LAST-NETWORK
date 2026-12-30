@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_fln7c"]
+
+[resource]
+script = ExtResource("1_fln7c")
+id = "c4_node_seven"
+lines = [{
+"speaker": "teo",
+"text": "Port Cass Port Cass Port Cass, node seven, go ahead, who is this, don't hang up, nobody hang up!"
+}, {
+"speaker": "player",
+"text": "Node four. Nobody's hanging up. Breathe."
+}, {
+"speaker": "teo",
+"text": "Breathing! Okay. Listen. I'm a ship's radio officer. The ships are fine, the ships float. It's the port that's dead. Eleven thousand people and one crane, and we move it by hand."
+}, {
+"speaker": "teo",
+"text": "Something funny, though. I took a router apart, a clean one, still in its box, never plugged in. Works perfectly. I plugged it into the old port network for ten seconds. Dead as a fish."
+}, {
+"speaker": "player",
+"text": "Dead how?"
+}, {
+"journal": {
+"body": "Teo Marques at Port Cass connected an unused router to the dead port network. It was wiped within ten seconds. Whatever did that is still in there, and it isn't Lantern.",
+"id": "c4_wiped",
+"kind": "clue",
+"title": "Something in the wires"
+},
+"speaker": "teo",
+"text": "Wiped. Blank. Like something was sitting in the wires waiting for it. I don't plug things in any more."
+}, {
+"actions": ["saga:contact:seven"],
+"sfx": "signal_lock",
+"speaker": "teo",
+"text": "But radios I love. Radios, yes. You call, I answer. Any hour. I don't sleep."
+}]
+over_radio = true

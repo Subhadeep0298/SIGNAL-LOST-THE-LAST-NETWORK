@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_gwy7x"]
+
+[resource]
+script = ExtResource("1_gwy7x")
+id = "s12_tell"
+lines = [{
+"speaker": "player",
+"text": "She says it was a palette knife. And that you were wrong about the engine."
+}, {
+"speaker": "tomas",
+"text": "I was. I've known it for nine years. I drove one with her timing the week after she left. Ran like a watch."
+}, {
+"speaker": "narrator",
+"text": "He puts the spanner down very carefully."
+}, {
+"actions": ["trust:tomas:15", "trust:ines:10"],
+"flag": "s12_done",
+"speaker": "tomas",
+"text": "There's a road east, along the river. A man could walk it. When there's time. Thank you."
+}]

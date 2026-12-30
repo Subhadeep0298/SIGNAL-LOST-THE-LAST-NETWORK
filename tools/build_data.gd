@@ -26,6 +26,7 @@ func _init() -> void:
 	_rf_content()
 	_chapter2()
 	_chapter2_part2()
+	load("res://tools/story_data.gd").new().build(self)
 	print("Data generated.")
 	quit()
 
@@ -213,7 +214,7 @@ func _techs() -> void:
 	_tech("radio_receivers", "RF Engineering", 1, "Radio Receivers", "LC tanks and diode detectors. Unlocks the Battery-Powered FM Receiver.", {"copper_wire": 2}, ["basic_circuits"], "built_led_tester", "Build the LED tester first", ["fm_receiver"])
 	_tech("antenna_theory", "RF Engineering", 2, "Antenna Theory", "Dipoles, gain and directivity. Unlocks the 3-Element Yagi.", {"aluminum_scrap": 2}, ["radio_receivers"], "tower_online", "Bring the tower online first", ["yagi_antenna"])
 	_tech("rf_transmitters", "RF Engineering", 3, "RF Transmitters", "Oscillators and power amplifiers.", {"mosfet": 1, "transistor_npn": 2}, ["antenna_theory"], "", "", [], {}, 2)
-	_tech("signal_amplification", "RF Engineering", 4, "Signal Amplification", "Low-noise preamps and linear PAs.", {"semiconductor_salvage": 4}, ["rf_transmitters"], "", "", [], {}, 3)
+	_tech("signal_amplification", "RF Engineering", 4, "Signal Amplification", "Low-noise preamps and linear PAs. Unlocks the Low-Noise Preamplifier.", {"semiconductor_salvage": 4}, ["rf_transmitters"], "", "", ["lna_preamp"], {}, 3)
 	_tech("digital_modulation", "RF Engineering", 5, "Digital Modulation", "FSK and PSK data over radio.", {"rf_module": 1, "microcontroller": 1}, ["signal_amplification"], "", "", [], {}, 4)
 	_tech("battery_tech", "Energy", 1, "Battery Technology", "Rebalance and recondition the battery bank: +50% capacity.", {"semiconductor_salvage": 1, "copper_wire": 2}, [], "workshop_powered", "Restore workshop power first", [], {"battery_capacity_mult": 1.5})
 	_tech("solar_energy", "Energy", 2, "Solar Energy", "MPPT tracking for the roof array: +40% solar output.", {"solar_cell": 1, "copper_wire": 1}, ["battery_tech"], "", "", [], {"solar_mult": 1.4})
@@ -221,11 +222,11 @@ func _techs() -> void:
 	_tech("grid_restoration", "Energy", 4, "Grid Restoration", "Bring a substation back online.", {"fuel_can": 3, "copper_wire": 10}, ["power_management"], "", "", [], {}, 4)
 	_tech("radio_repeaters", "Networking", 1, "Radio Repeaters", "Receive and retransmit to bridge long distances.", {"transistor_npn": 2, "coax_cable": 2}, ["antenna_theory"], "", "", [], {}, 2)
 	_tech("network_protocols", "Networking", 2, "Network Protocols", "Scheduling and addressing for shared channels.", {"microcontroller": 1}, ["radio_repeaters"], "", "", [], {}, 3)
-	_tech("digital_comm", "Networking", 3, "Digital Communication", "Packet radio between settlements.", {"rf_module": 2}, ["network_protocols"], "", "", [], {}, 4)
+	_tech("digital_comm", "Networking", 3, "Digital Communication", "Data and voice between distant cities. Unlocks the Short Wave Transceiver.", {"rf_module": 2}, ["network_protocols"], "", "", ["hf_transceiver"], {}, 4)
 	_tech("advanced_networking", "Networking", 4, "Advanced Networking", "Mesh routing across the city.", {"rf_module": 4}, ["digital_comm"], "", "", [], {}, 5)
 	_tech("tower_construction", "Infrastructure", 1, "Tower Construction", "Erect new masts on rooftops.", {"aluminum_rod": 6, "mechanical_parts": 6}, ["antenna_theory"], "", "", [], {}, 2)
 	_tech("automated_maintenance", "Infrastructure", 2, "Automated Maintenance", "Self-test and remote reboot for nodes.", {"microcontroller": 2}, ["tower_construction"], "", "", [], {}, 4)
-	_tech("advanced_stations", "Infrastructure", 3, "Advanced Communication Stations", "Satellite ground terminals.", {"rf_module": 4, "solar_cell": 4}, ["automated_maintenance"], "", "", [], {}, 5)
+	_tech("advanced_stations", "Infrastructure", 3, "Advanced Communication Stations", "Satellite ground terminals. Unlocks the Lantern Uplink.", {"rf_module": 4, "solar_cell": 4}, ["automated_maintenance"], "", "", ["lantern_uplink"], {}, 5)
 
 func _characters() -> void:
 	var data := [
@@ -489,6 +490,8 @@ func _survivors() -> void:
 		"appear_if": {"flag": "workshop_powered"},
 		"talks": [
 			{"if": {"not_flag": "dlg_tomas_intro"}, "dialogue": "tomas_intro"},
+			{"if": {"flag": "s12_asked_ines", "not_flag": "s12_done"}, "dialogue": "s12_tell"},
+			{"if": {"flag": "chapter2_complete", "mission_not_started": "s12_the_other_varga"}, "dialogue": "s12_start"},
 			{"if": {"recruited": "tomas"}, "dialogue": "tomas_crew"},
 			{"dialogue": "tomas_talk"},
 		],
@@ -1062,6 +1065,8 @@ func _district_people() -> void:
 		"spot": Vector3(-1.8, 0, -9.0), "facing": 0.2,
 		"talks": [
 			{"if": {"not_flag": "dlg_elena_intro"}, "dialogue": "elena_intro"},
+			{"if": {"flag": "dlg_arjun_intro", "not_flag": "s13_told_elena", "mission_active": "s13_arjun"}, "dialogue": "s13_tell"},
+			{"if": {"flag": "c3_started", "mission_not_started": "s13_arjun"}, "dialogue": "s13_start"},
 			{"if": {"recruited": "elena"}, "dialogue": "elena_crew"},
 			{"dialogue": "elena_talk"},
 		],

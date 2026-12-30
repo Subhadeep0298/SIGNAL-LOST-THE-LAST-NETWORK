@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_2nquk"]
+
+[resource]
+script = ExtResource("1_2nquk")
+id = "c3_04_pass"
+chapter = 3
+title = "Overhead"
+description = "One of the sources passes over every hour and a half. Follow it across the sky and copy down what it has to say."
+objectives = [{
+"count": 1,
+"id": "pass",
+"markers": ["saga_dish"],
+"target": "c3_pass_done",
+"text": "Track a satellite pass at the dish control desk until the download is complete",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"coax_cable": 2,
+"microcontroller": 2,
+"rf_module": 2
+},
+"xp": {
+"rf": 60
+}
+}
+complete_dialogue = "c3_downlink"

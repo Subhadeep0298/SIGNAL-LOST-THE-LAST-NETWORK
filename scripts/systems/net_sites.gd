@@ -65,7 +65,7 @@ const FAULT_ORDER := ["water", "fuse", "battery", "antenna", "board"]
 const SITES := {
 	"hub": {"name": "Workshop hub", "kind": "hub", "district": "home"},
 	"market": {"name": "Market rooftop repeater", "kind": "repeater", "district": "electronics_market",
-		"pos": Vector2(590, 1420), "height": 14.0, "site": Vector3(-9, 0, 5)},
+		"pos": Vector2(590, 1420), "height": 14.0, "site": Vector3(-9.6, 0, 5.4)},
 	"maple": {"name": "Maple Row shelter", "kind": "settlement", "district": "residential",
 		"pos": Vector2(440, 1700), "height": 10.0, "site": Vector3(-9, 0, 5), "users": 5,
 		"serves": "the Maple Row shelter", "supply": {"water_bottle": 1, "canned_food": 1}},

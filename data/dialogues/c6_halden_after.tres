@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_333fc"]
+
+[resource]
+script = ExtResource("1_333fc")
+id = "c6_halden_after"
+lines = [{
+"speaker": "halden",
+"text": "I slept. Nine hours, straight through. It seemed about right."
+}, {
+"speaker": "halden",
+"text": "The lamp? Oh, I've left it on. The pilots used to like it."
+}]

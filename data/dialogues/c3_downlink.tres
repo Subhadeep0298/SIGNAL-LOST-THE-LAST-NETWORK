@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_dmxn5"]
+
+[resource]
+script = ExtResource("1_dmxn5")
+id = "c3_downlink"
+lines = [{
+"speaker": "narrator",
+"text": "The tone drops, falls away over the southern horizon and is gone. The desk printer wakes with a clatter that nearly stops your heart."
+}, {
+"speaker": "radio",
+"text": "LANTERN-31 OF 66. STATE: HOLDING. LAST ORDER: ISOLATE. ORDER GIVEN 03:12:00. ORDER KEY 7312."
+}, {
+"speaker": "radio",
+"text": "NODES REQUIRED TO RELEASE: QUORUM. NODES HEARD SINCE ORDER: 0. CALLING. CALLING. CALLING."
+}, {
+"speaker": "player",
+"text": "Sixty-six satellites. That's why it had no direction. It's coming from the whole sky at once."
+}, {
+"speaker": "player",
+"text": "And it didn't break down. Somebody gave it an order, at twelve minutes past three. It's still following it."
+}, {
+"journal": {
+"body": "The carrier is LANTERN, 66 satellites. At 03:12:00 it was ordered to ISOLATE with key 7312, and it is still holding. Only a quorum of nodes can release it. In all this time it has heard from none. Who gave the order, and why, it doesn't say.",
+"id": "c3_lantern",
+"kind": "clue",
+"title": "Lantern"
+},
+"speaker": "player",
+"text": "The numbers aren't a threat. They're the key it was locked with. It's reading them out so that somebody will know what to say back."
+}, {
+"speaker": "narrator",
+"text": "Mara calls on the evening schedule, as she always does. She can hear that something has happened."
+}, {
+"choices": [{
+"actions": ["decision:lantern_told:all", "trust:mara:6", "trust:leila:3"],
+"reply": "Ordered. By people. I think I liked it better when it was a storm. ...Thank you for not sitting on it.",
+"text": "Tell everyone: something up there was ordered to do this."
+}, {
+"actions": ["decision:lantern_told:mara", "trust:mara:3", "trust:warden:5"],
+"reply": "I'll keep it. But secrets go off, you know. Like fish.",
+"text": "Tell only Mara, until you know who gave the order."
+}],
+"speaker": "mara",
+"text": ""
+}, {
+"speaker": "player",
+"text": "It wants a quorum. So we'd better find out what a quorum sounds like."
+}, {
+"end": true,
+"flag": "chapter3_complete",
+"sfx": "quest_complete",
+"speaker": "narrator",
+"text": "CHAPTER 3 COMPLETE: DEAD FREQUENCIES"
+}]

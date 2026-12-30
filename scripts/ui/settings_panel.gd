@@ -24,6 +24,13 @@ func _build() -> void:
 		b.toggle_mode = true
 		b.button_pressed = Settings.graphics_quality == i
 		q.add_child(b)
+	_choice(v, "Frame rate", ["30 (saves battery)", "60"], 0 if Settings.fps_limit == 30 else 1, func(i): Settings.fps_limit = [30, 60][i])
+	v.add_child(UITheme.label("CAMERA", 15, UITheme.DIM))
+	_choice(v, "View", ["Street view", "Overhead"], Settings.camera_style, func(i): Settings.camera_style = i)
+	_slider(v, "Look speed", (Settings.camera_sensitivity - 0.25) / 1.75, func(x): Settings.camera_sensitivity = 0.25 + x * 1.75)
+	_toggle(v, "Turn the view behind me as I walk", Settings.camera_follow_turn, func(x): Settings.camera_follow_turn = x)
+	_toggle(v, "Invert left and right", Settings.camera_invert_x, func(x): Settings.camera_invert_x = x)
+	_toggle(v, "Invert up and down", Settings.camera_invert_y, func(x): Settings.camera_invert_y = x)
 	v.add_child(UITheme.label("CONTROLS & GAMEPLAY", 15, UITheme.DIM))
 	_toggle(v, "On-screen touch controls", Settings.show_touch_controls, func(x): Settings.show_touch_controls = x)
 	_toggle(v, "Advanced assembly mode by default (no step hints, multimeter)", Settings.assembly_mode_advanced, func(x): Settings.assembly_mode_advanced = x)
@@ -43,7 +50,22 @@ func _build() -> void:
 		rb.toggle_mode = true
 		rb.button_pressed = Settings.supply_respawn == i
 		rs.add_child(rb)
-	v.add_child(UITheme.label("Keyboard: WASD/arrows move, Shift run, E/Space interact, I/Tab bag, M map, Esc menu.", 15, UITheme.DIM, true))
+	v.add_child(UITheme.label("Keyboard: WASD/arrows move, Shift run, E/Space interact, I/Tab bag, M map, Esc menu. Look around: right mouse drag or Q/R, wheel to zoom, Home to recentre.", 15, UITheme.DIM, true))
+
+func _choice(parent: Control, title: String, names: Array, current: int, cb: Callable) -> void:
+	var row := UITheme.hbox(8)
+	var l := UITheme.label(title, 18)
+	l.custom_minimum_size = Vector2(330, 0)
+	row.add_child(l)
+	for i in names.size():
+		var b := UITheme.button(names[i], func():
+			cb.call(i)
+			Settings.save_settings()
+			_reload(), 200)
+		b.toggle_mode = true
+		b.button_pressed = current == i
+		row.add_child(b)
+	parent.add_child(row)
 
 func _reload() -> void:
 	_build()

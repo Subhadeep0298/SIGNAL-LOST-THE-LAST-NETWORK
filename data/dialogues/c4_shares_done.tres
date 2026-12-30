@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_dy3kq"]
+
+[resource]
+script = ExtResource("1_dy3kq")
+id = "c4_shares_done"
+lines = [{
+"speaker": "warden",
+"text": "Channel plan received. I've pinned it up. It's the first new piece of paper on this wall since the night."
+}, {
+"speaker": "mara",
+"text": "It isn't what I asked for. It's fair, though. Don't tell anyone I said so."
+}, {
+"speaker": "player",
+"text": "That's one node with one voice. Now for the others."
+}, {
+"if": {
+"flag": "chapter2_complete"
+},
+"speaker": "ines",
+"text": "Rivermouth here. I can hear Stonebridge's bells when the wind is right, but I can't raise them. Your sort of radio stops at the hills. You want short wave. Bounce it off the sky."
+}, {
+"journal": {
+"body": "Signals between 3 and 30 MHz bend back off the ionosphere. For each distance there's a highest usable frequency, which rises in the afternoon and falls at night. Low bands are soaked up by daylight and noisy, but they work after dark. Pick the highest band that stays under the limit.",
+"id": "c4_shortwave",
+"kind": "note",
+"title": "Short wave"
+},
+"speaker": "player",
+"text": "Off the sky. All right. How hard can it be?"
+}]

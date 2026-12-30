@@ -14,7 +14,13 @@ func shot(name: String) -> void:
 	print("shot %s  draw_calls=%d objects=%d fps=%d" % [name, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), Engine.get_frames_per_second()])
 
 func wait(t: float) -> void:
-	await get_tree().create_timer(t).timeout
+	# Drawing is off while waiting, to save time. This needs --fixed-fps 60, and
+	# has to go if the game ever gets GPU particles.
+	RenderingServer.render_loop_enabled = false
+	await get_tree().create_timer(maxf(t - 0.09, 0.01)).timeout
+	RenderingServer.render_loop_enabled = true
+	for i in 5:
+		await get_tree().process_frame
 
 func run() -> void:
 	for n in ["GameState", "InventoryManager", "ResourceManager", "ResearchManager", "WorkshopManager", "NetworkManager", "QuestManager", "DialogueManager", "SaveManager", "Data"]:
@@ -57,6 +63,9 @@ func run() -> void:
 		return
 	if OS.get_environment("SHOTS") == "story":
 		await _story(game)
+		return
+	if OS.get_environment("SHOTS").begins_with("saga"):
+		await _saga(game, OS.get_environment("SHOTS"))
 		return
 	if OS.get_environment("SHOTS") == "dlg":
 		await _dlg(game)
@@ -782,3 +791,125 @@ func _dlg(game) -> void:
 			game.ui.dialogue._advance()
 			game.ui.dialogue._advance()
 	dm.skip_all()
+
+## Chapters 3 to 6. SHOTS=saga_places walks the new places, SHOTS=saga_ui
+## opens the new screens.
+func _saga(game, part: String) -> void:
+	var gs = A["GameState"]
+	var qm = A["QuestManager"]
+	var inv = A["InventoryManager"]
+	for m in qm.active.duplicate():
+		qm.active.erase(m)
+	for f in ["chapter1_complete", "tower_repaired", "tower_online", "chapter2_complete", "c2_part2_done", "chapter3_complete", "c3_started", "c4_started", "c5_started", "rf_located_ghost_uhf", "visited_earth_station", "c3_lna_fitted", "c5_door_open", "c6_passage", "c4_node_two", "c4_node_six", "c4_node_eight", "read_dn_level_b_greyfield", "read_dn_university_telescope", "read_dn_substation_fault"]:
+		gs.set_flag(f)
+	NpcManager.set_decision("quorum", "relink")
+	inv.add_to_storage("hf_transceiver", 1)
+	inv.add_to_storage("df_kit", 1)
+	A["DialogueManager"].skip_all()
+	if part == "saga_places":
+		A["ResourceManager"].set_weather("clear")
+		for stop in [["earth_station", [Vector3(0, 0.05, 3), Vector3(1, 0.05, -10.5), Vector3(8, 0.05, -12)]], ["level_b", [Vector3(0, 0.05, 3), Vector3(-4, 0.05, 1), Vector3(3, 0.05, -7), Vector3(0, 0.05, -20)]], ["platform", [Vector3(0, 0.05, 4), Vector3(1, 0.05, -8), Vector3(-5, 0.05, -1)]]]:
+			if stop[0] == "level_b":
+				gs.set_flag("c5_power_on")
+			if stop[0] == "platform":
+				gs.set_flag("c6_met_halden")
+			gs.energy = 100.0
+			gs.world["area"] = "home"
+			await game.travel_to(stop[0])
+			for i in stop[1].size():
+				game.player.position = DistrictWorld.ORIGIN + stop[1][i]
+				game.camera.snap()
+				await wait(0.7)
+				await shot("saga_%s_%d" % [stop[0], i])
+		gs.world["area"] = "home"
+		gs.energy = 100.0
+		gs.set_flag("read_dn_university_telescope")
+		await game.travel_to("research_lab")
+		game.player.position = DistrictWorld.ORIGIN + Vector3(-3.5, 0.05, -18)
+		game.camera.snap()
+		await wait(0.6)
+		await shot("saga_lift")
+		return
+	game.ui.open_panel("workshop_menu")
+	await wait(0.4)
+	await shot("saga_menu")
+	game.ui.open_panel("lantern")
+	await wait(0.4)
+	await shot("saga_begin4")
+	qm.completed.append("c4_01_table")
+	qm.active.append("c4_02_shares")
+	game.ui.open_panel("lantern")
+	await wait(0.4)
+	game.ui.current_panel.body.get_parent().scroll_vertical = 330
+	await wait(0.2)
+	await shot("saga_council")
+	qm.active.erase("c4_02_shares")
+	game.ui.open_panel("hf")
+	game.ui.current_panel.beam = 200.0
+	game.ui.current_panel.dial.set_bearing(200.0)
+	game.ui.current_panel._refresh()
+	await wait(0.4)
+	await shot("saga_hf")
+	qm.active.append("c3_04_pass")
+	game.ui.open_panel("dish")
+	await wait(0.4)
+	var dp = game.ui.current_panel
+	dp.set_process(false)
+	dp.start_pass()
+	while dp.t < 34.0:
+		dp.plot.target = SatPass.sky(dp.plot.pass_n, dp.t + 0.4)
+		if Saga.pass_progress() > 0.6:
+			dp.plot.target = dp.plot.target
+		dp.step(0.05)
+		if not is_instance_valid(dp) or not dp.running:
+			break
+		if dp.t > 24.0 and dp.t < 24.06:
+			await wait(0.3)
+			await shot("saga_dish")
+			break
+	qm.active.erase("c3_04_pass")
+	A["DialogueManager"].reset()
+	game.ui.open_panel("bus")
+	game.ui.current_panel.flip("air")
+	game.ui.current_panel.flip("cool")
+	await wait(0.4)
+	await shot("saga_bus")
+	game.ui.open_panel("evidence")
+	await wait(0.4)
+	await shot("saga_evidence")
+	A["ResearchManager"].researched.append_array(["signal_amplification", "digital_comm", "advanced_stations"])
+	for b in ["lna_preamp", "hf_transceiver", "lantern_uplink"]:
+		game.ui.open_panel("bench")
+		await wait(0.2)
+		var bench = game.ui.current_panel
+		bench._select(b)
+		var guard := 0
+		while not bench.board.current_step().is_empty() and guard < 60:
+			guard += 1
+			var st = bench.board.current_step()
+			if st["type"] == "place":
+				bench.board.try_place(st["slot"], A["Data"].blueprint(b).get_slot(st["slot"])["accepts"])
+			else:
+				bench.board.add_wire(st["a"], st["b"])
+		await wait(0.4)
+		await shot("saga_board_" + b)
+	game.ui.close_panels()
+	for f in ["c6_uplink_fitted", "c6_rollcall", "c6_key", "c6_node_one", "chapter4_complete", "chapter5_complete"]:
+		gs.set_flag(f)
+	gs.world["area"] = "platform"
+	qm.active.append("c6_04_last")
+	game.ui.open_panel("lantern")
+	await wait(0.3)
+	game.ui.current_panel.body.get_parent().scroll_vertical = 330
+	await wait(0.2)
+	await shot("saga_choice")
+	game.ui.close_panels()
+	gs.world["area"] = "home"
+	gs.set_flag("ending_nine")
+	var ep = game.ui.show_epilogue()
+	await wait(1.0)
+	await shot("saga_epilogue")
+	ep.page = ep.pages.size() - 2
+	ep._finish()
+	await wait(0.3)
+	await shot("saga_epilogue_last")

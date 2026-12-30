@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_fwwes"]
+
+[resource]
+script = ExtResource("1_fwwes")
+id = "c5_02_bus"
+chapter = 5
+title = "Cold Start"
+description = "The emergency generator still turns, but it can't start everything at once. Work out the order."
+objectives = [{
+"count": 1,
+"id": "power",
+"markers": ["saga_bus"],
+"target": "c5_power_on",
+"text": "Bring up the archive from the emergency power board",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"power": 40
+}
+}
+next_missions = Array[String](["c5_03_night"])
+complete_dialogue = "c5_awake"

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_jyhbn"]
+
+[resource]
+script = ExtResource("1_jyhbn")
+id = "c4_intro"
+lines = [{
+"speaker": "player",
+"text": "A quorum. Nine nodes were meant to answer together. We're one of them, but what's a node? A box in a basement? Or everybody it was put there for?"
+}, {
+"speaker": "warden",
+"text": "Civil defence desk. The plan was always that a node speaks for its region. 'The authenticated voice of the people served.' It's in the binder. Nobody ever asked how you'd get one."
+}, {
+"speaker": "player",
+"text": "Then we'll have to make one. Get everyone on the same network and ask them."
+}, {
+"journal": {
+"body": "A node is meant to speak for the people it serves. Connect three settlements to the network (survey a site, build, give it a clean channel), then hold a council.",
+"id": "c4_voice",
+"kind": "note",
+"title": "The voice of a node"
+},
+"speaker": "player",
+"text": "Three settlements connected, at least. More would be better."
+}]

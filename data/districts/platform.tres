@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_bh0qy"]
+
+[resource]
+script = ExtResource("1_bh0qy")
+id = "platform"
+display_name = "Lantern Control, Node One"
+theme = "platform"
+map_pos = Vector2(1940, 300)
+description = "An old weather platform twelve miles out, due east of the pier. One window is lit."
+locked_hint = "Mara's boat could make the crossing, if there were a reason and enough fuel."
+unlock_if = {
+"flag": "c6_passage"
+}
+hazard = "wind"
+ground = Color(0.3, 0.31, 0.32, 1)
+accent = Color(1, 0.8, 0.45, 1)
+facade = [Color(0.6, 0.58, 0.52, 1)]
+containers = [{
+"items": {
+"canned_food": 3,
+"energy_bar": 2,
+"water_bottle": 4
+},
+"key": "galley",
+"name": "Galley",
+"pos": Vector3(-11, 0, -9)
+}, {
+"items": {
+"coax_cable": 3,
+"fuel_can": 1,
+"rf_connector": 3,
+"solar_cell": 2
+},
+"key": "store",
+"name": "Instrument store",
+"pos": Vector3(11, 0, -7)
+}]
+notes = [{
+"body": "To Lantern, all satellites, 03:12:00. ISOLATE. Key 7312. Cut every link and hold until a quorum of the nine nodes releases you together. No single voice may release you, mine included. Signed R. Halden.",
+"key": "order",
+"pos": Vector3(6.5, 0, -10),
+"title": "Order of the night, node one"
+}, {
+"body": "Hour 9. No node has called. Hour 12. The standing orders. They were told not to answer the carrier. I wrote those orders. Hour 30. They can't reach each other to agree, because I cut them off from each other. Hour 200. Lamp lit. Day 31. Lamp lit.",
+"key": "logbook",
+"pos": Vector3(-4, 0, -13),
+"title": "Node one logbook"
+}]
+cache = {
+"hint": "A tin of letters, none of them posted. And some useful things.",
+"items": {
+"antibiotics": 2,
+"li_battery_pack": 1,
+"microcontroller": 1
+},
+"name": "Tin under the bunk",
+"pos": Vector3(15, 0, -21)
+}

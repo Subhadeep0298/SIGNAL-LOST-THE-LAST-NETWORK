@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_6ast7"]
+
+[resource]
+script = ExtResource("1_6ast7")
+id = "c6_uplink_fit"
+lines = [{
+"speaker": "narrator",
+"text": "You slide out a scorched metal box and slide in your own. The screws even fit."
+}, {
+"if": {
+"flag": "c6_met_halden"
+},
+"speaker": "halden",
+"text": "I wrote four hundred pages of specification for that slot. You did it with a mosfet out of a car."
+}, {
+"actions": ["take:lantern_uplink:1", "xp:engineering:40"],
+"flag": "c6_uplink_fitted",
+"sfx": "power_on",
+"speaker": "player",
+"text": "Power on. Antenna's good. It's up there. It's listening."
+}]

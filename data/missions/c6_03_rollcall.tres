@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_7gr65"]
+
+[resource]
+script = ExtResource("1_7gr65")
+id = "c6_03_rollcall"
+chapter = 6
+title = "Roll Call"
+description = "Lantern will only believe a quorum. Call the nodes together, then give it the key that lets go."
+objectives = [{
+"count": 1,
+"id": "roll",
+"markers": ["saga_uplink"],
+"target": "c6_rollcall",
+"text": "Call the roll from the uplink rack",
+"type": "flag"
+}, {
+"count": 1,
+"id": "key",
+"markers": ["saga_uplink"],
+"target": "c6_key",
+"text": "Find the release key (uplink rack)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"networking": 50,
+"rf": 50
+}
+}
+next_missions = Array[String](["c6_04_last"])
+complete_dialogue = "c6_key_ok"

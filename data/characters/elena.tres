@@ -25,6 +25,19 @@ talks = [{
 "not_flag": "dlg_elena_intro"
 }
 }, {
+"dialogue": "s13_tell",
+"if": {
+"flag": "dlg_arjun_intro",
+"mission_active": "s13_arjun",
+"not_flag": "s13_told_elena"
+}
+}, {
+"dialogue": "s13_start",
+"if": {
+"flag": "c3_started",
+"mission_not_started": "s13_arjun"
+}
+}, {
 "dialogue": "elena_crew",
 "if": {
 "recruited": "elena"

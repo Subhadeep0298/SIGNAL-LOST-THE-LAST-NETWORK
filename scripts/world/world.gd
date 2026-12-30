@@ -41,17 +41,25 @@ var _cycle_t := 0.0
 var _sky_pushed: Array = []          # sky colours last sent to the GPU
 ## Underground (lab annex, dark districts): always the night palette.
 var underground := false
+## Underground, but with working ceiling lights.
+var lit_indoors := false
 ## What the sky light and ambient are now; lightning flashes return here.
 var cycle_light := 0.32
 var cycle_ambient := 0.5
 var sky_pushes := 0                  # how often the sky re-baked (tests watch the cost)
 var _street_lamps: Array = []        # [FlickerLight, head material, index]
 var _on_air: Node3D
+var dome: SkyDome
+var _cone_mats: Dictionary = {}
+var _barrier_mesh: ArrayMesh
 const DEAD_LAMPS := [2, 4]           # out until the street lights are restored
 const FLICKER_LAMP := 1
 
 func _ready() -> void:
 	_build_environment()
+	dome = SkyDome.new()
+	add_child(dome)
+	place_sky("home")
 	_build_workshop()
 	_build_outside()
 	_build_rain()
@@ -258,7 +266,8 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.16, 0.22, 0.32)
 	env.fog_density = 0.012
-	env.fog_sky_affect = 1.0
+	env.fog_sky_affect = 0.0
+	env.fog_aerial_perspective = 0.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.8
 	env.glow_strength = 1.0
@@ -269,8 +278,8 @@ func _build_environment() -> void:
 	env.set_glow_level(3, 1.0)
 	env.set_glow_level(5, 0.6)
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.06
 	we.environment = env
 	add_child(we)
 
@@ -284,11 +293,14 @@ func _build_environment() -> void:
 func apply_quality() -> void:
 	var q := Settings.graphics_quality
 	moon.shadow_enabled = q >= 1
-	moon.directional_shadow_max_distance = 40.0
+	moon.directional_shadow_max_distance = 34.0 if q < 2 else 52.0
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q < 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.shadow_bias = 0.05
+	moon.shadow_normal_bias = 1.2
 	env.glow_enabled = q >= 1
 	_apply_fog()
 	if rain:
-		rain.amount = [350, 900, 1600][q]
+		rain.amount = [260, 620, 1100][q]
 	get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][q]
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if q < 2 else Viewport.MSAA_2X
 	# Bloom spreads wider on High; Low keeps only the colour grain on surfaces.
@@ -322,29 +334,14 @@ func _dress_surfaces() -> void:
 ## A soft cone of light under a lamp: fakes light scattering in rain and dust.
 func light_cone(parent: Node3D, top: Vector3, height: float, radius: float, color: Color, alpha: float, unique := false) -> MeshInstance3D:
 	var key := "cone_%s_%.2f" % [color.to_html(), alpha]
-	var m: StandardMaterial3D = null if unique else _mats.get(key)
+	var m: ShaderMaterial = null if unique else _cone_mats.get(key)
 	if m == null:
-		m = StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		m.disable_fog = true
-		m.albedo_color = Color(color.r, color.g, color.b, alpha)
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
-		g.set_color(1, Color(1, 1, 1, 0))
-		g.add_point(0.35, Color(1, 1, 1, 0.45))
-		var gt := GradientTexture2D.new()
-		gt.gradient = g
-		gt.fill_from = Vector2(0, 0)
-		gt.fill_to = Vector2(0, 1)
-		gt.width = 4
-		gt.height = 64
-		m.albedo_texture = gt
+		m = ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/light_cone.gdshader")
+		m.set_shader_parameter("color", color)
+		m.set_shader_parameter("alpha", alpha)
 		if not unique:
-			_mats[key] = m
+			_cone_mats[key] = m
 	var cm := CylinderMesh.new()
 	cm.top_radius = radius * 0.08
 	cm.bottom_radius = radius
@@ -361,6 +358,20 @@ func light_cone(parent: Node3D, top: Vector3, height: float, radius: float, colo
 	mi.add_to_group("no_merge")
 	parent.add_child(mi)
 	return mi
+
+## A round, soft particle, shared by dust and splashes.
+static func soft_dot() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.02)
+	t.width = 32
+	t.height = 32
+	return t
 
 ## Rain splashes and drifting dust around the player, and wet-street sheen.
 func _build_atmosphere() -> void:
@@ -381,12 +392,16 @@ func _build_atmosphere() -> void:
 	_splash.scale_amount_min = 0.6
 	_splash.scale_amount_max = 1.2
 	var sq := QuadMesh.new()
-	sq.size = Vector2(0.05, 0.05)
+	sq.size = Vector2(0.035, 0.035)
 	var sm := StandardMaterial3D.new()
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.albedo_color = Color(0.75, 0.85, 1.0, 0.55)
+	sm.albedo_color = Color(0.75, 0.85, 1.0, 0.30)
+	sm.albedo_texture = soft_dot()
+	sm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	sm.distance_fade_min_distance = 1.0
+	sm.distance_fade_max_distance = 3.0
 	sq.material = sm
 	_splash.mesh = sq
 	add_child(_splash)
@@ -410,7 +425,11 @@ func _build_atmosphere() -> void:
 	var dm := StandardMaterial3D.new()
 	dm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dm.albedo_color = Color(1.0, 0.92, 0.8, 0.5)
+	dm.albedo_color = Color(1.0, 0.92, 0.8, 0.4)
+	dm.albedo_texture = soft_dot()
+	dm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	dm.distance_fade_min_distance = 0.8
+	dm.distance_fade_max_distance = 2.5
 	dm.emission_enabled = true
 	dm.emission = Color(1.0, 0.85, 0.6)
 	dm.emission_energy_multiplier = 0.6
@@ -666,7 +685,6 @@ func _build_outside() -> void:
 	var concrete := mat("concrete", Color(0.42, 0.42, 0.4), 0.9)
 	var metal_m := mat("metal", Color(0.45, 0.48, 0.52), 0.45, 0.6)
 	var dark_m := mat("dark", Color(0.08, 0.09, 0.1), 0.6, 0.2)
-	var puddle := mat("puddle", Color(0.05, 0.08, 0.14), 0.05, 0.4)
 
 	# Ground: one collision slab, visuals split into tiles so each tile only
 	# receives the few lights near it (mobile renderers cap lights per mesh).
@@ -680,18 +698,15 @@ func _build_outside() -> void:
 	# Road markings
 	for i in 9:
 		box(out, Vector3(2.2, 0.01, 0.18), Vector3(-20 + i * 5.0, 0.0, -23), mat("marking", Color(0.75, 0.7, 0.55), 0.8))
-	# Puddles reflecting the neon
-	for p in [Vector3(-6, 0.0, -22), Vector3(3, 0.0, -30), Vector3(10, 0.0, -12), Vector3(-14, 0.0, -32)]:
-		var pm := box(out, Vector3(2.6, 0.01, 1.6), p, puddle)
-		pm.rotation.y = randf() * PI
+	# Puddles come from the ground shader and follow the weather.
 
 	# Boundary: low barriers + invisible walls
 	for x in [-24.0, 24.0]:
 		box(out, Vector3(0.5, 6, 40), Vector3(x, 3, -26), mat("invis", Color(0, 0, 0, 0)), true).visible = false
 	box(out, Vector3(52, 6, 0.5), Vector3(0, 3, -45.5), mat("invis", Color(0, 0, 0, 0)), true).visible = false
 	for i in 6:
-		box(out, Vector3(1.8, 0.8, 0.5), Vector3(-21 + i * 0.1, 0.4, -12 - i * 4.5), concrete, true, PI / 2)
-		box(out, Vector3(1.8, 0.8, 0.5), Vector3(21 - i * 0.1, 0.4, -12 - i * 4.5), concrete, true, PI / 2)
+		barrier(out, Vector3(-21 + i * 0.1, 0, -12 - i * 4.5), concrete, PI / 2)
+		barrier(out, Vector3(21 - i * 0.1, 0, -12 - i * 4.5), concrete, PI / 2)
 
 	# Workshop exterior sign over the door
 	box(out, Vector3(4.0, 0.7, 0.1), Vector3(0, 3.5, -6.28), mat("signboard", Color(0.12, 0.13, 0.16), 0.6))
@@ -714,7 +729,7 @@ func _build_outside() -> void:
 	_build_buildings(out, concrete, dark_m)
 	_build_store(out, dark_m, metal_m)
 	_build_signs(out)
-	_build_vehicles(out, metal_m, dark_m)
+	_build_vehicles(out)
 	_build_tower(out, metal_m, dark_m)
 	_build_street_props(out, metal_m, dark_m, concrete)
 
@@ -728,37 +743,9 @@ func _build_buildings(out: Node3D, concrete: Material, dark_m: Material) -> void
 		[Vector3(9, 9, -44.5), Vector3(14, 18, 1), Color(0.25, 0.27, 0.32)],
 		[Vector3(-19, 7, -44.5), Vector3(8, 14, 1), Color(0.3, 0.26, 0.22)],
 	]
-	var win_warm := emissive(Color(1.0, 0.75, 0.4), 1.4)
-	var win_cold := emissive(Color(0.35, 0.6, 1.0), 1.0)
-	var win_dark := mat("win_dark", Color(0.06, 0.08, 0.12), 0.2, 0.3)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 312
+	# Windows are part of the facade texture and light up in its shader.
 	for f in facades:
-		var pos: Vector3 = f[0]
-		var size: Vector3 = f[1]
-		box(out, size, pos, mat("facade_%s" % str(f[2]), f[2], 0.9), true)
-		# Windows grid on the face toward the street
-		var along_x := size.x > size.z
-		var count := int((size.x if along_x else size.z) / 2.2)
-		for row in max(int(size.y / 3.0) - 1, 1):
-			for i in count:
-				var off := -((size.x if along_x else size.z) / 2.0) + 1.2 + i * 2.2
-				var y: float = 2.5 + row * 3.0
-				var r := rng.randf()
-				var m: Material = win_dark
-				if r > 0.82:
-					m = win_warm
-				elif r > 0.72:
-					m = win_cold
-				var wp: Vector3
-				var ws: Vector3
-				if along_x:
-					wp = Vector3(pos.x + off, y, pos.z + (0.51 if pos.z < -40 else -0.51))
-					ws = Vector3(1.2, 1.4, 0.05)
-				else:
-					wp = Vector3(pos.x + (0.51 if pos.x < 0 else -0.51), y, pos.z + off)
-					ws = Vector3(0.05, 1.4, 1.2)
-				box(out, ws, wp, m)
+		box(out, f[1], f[0], mat("facade_%s" % str(f[2]), f[2], 0.9), true)
 
 func _build_signs(out: Node3D) -> void:
 	# Neon signs on the side buildings give each block its own colour.
@@ -794,33 +781,68 @@ func _build_store(out: Node3D, dark_m: Material, metal_m: Material) -> void:
 	box(out, Vector3(0.5, 0.35, 0.4), counter + Vector3(0.6, 1.17, 0), dark_m)
 	add_interactable("store_counter", "Store counter", counter + Vector3(0, 0, 1.3), 1.8)
 
-func _build_vehicles(out: Node3D, metal_m: Material, dark_m: Material) -> void:
-	# Abandoned van
-	var van := Node3D.new()
-	van.position = Vector3(-10.5, 0, -19)
-	van.rotation.y = 0.25
-	out.add_child(van)
-	box(van, Vector3(2.2, 2.1, 5.0), Vector3(0, 1.35, 0), mat("van", Color(0.55, 0.53, 0.48), 0.6, 0.2), true)
-	box(van, Vector3(2.0, 0.7, 0.05), Vector3(0, 1.9, -2.51), mat("glass", Color(0.12, 0.2, 0.28), 0.05, 0.5))
-	box(van, Vector3(0.05, 1.6, 1.3), Vector3(1.12, 1.2, 0.5), dark_m)  # open side door
-	for p in [Vector3(-1.0, 0.4, -1.6), Vector3(1.0, 0.4, -1.6), Vector3(-1.0, 0.4, 1.6), Vector3(1.0, 0.4, 1.6)]:
-		var w := cyl(van, 0.4, 0.3, p, dark_m)
-		w.rotation_degrees.z = 90
-	label3d(van, "CITY RADIO SERVICE", Vector3(1.13, 1.8, 0), Color(0.2, 0.3, 0.6), 28, PI / 2, false)
+func _build_vehicles(out: Node3D) -> void:
+	# Abandoned van, side door slid open on the shelves inside
+	var van := vehicle(out, "van", Vector3(-10.5, 0, -19), 0.25, Color(0.50, 0.49, 0.42), 0.45, Vector3(2.2, 2.4, 5.0))
+	label3d(van, "CITY RADIO SERVICE", Vector3(1.02, 2.14, 0.45), Color(0.10, 0.17, 0.36), 24, PI / 2, false)
 	add_interactable("van", "Abandoned van", van.position + Vector3(2.0, 0, 0.6), 2.0)
-
-	# Wrecked car
-	var car := Node3D.new()
-	car.position = Vector3(5.5, 0, -15)
-	car.rotation.y = -0.6
-	out.add_child(car)
-	box(car, Vector3(1.8, 0.8, 4.2), Vector3(0, 0.6, 0), mat("car", Color(0.35, 0.12, 0.12), 0.4, 0.5), true)
-	box(car, Vector3(1.6, 0.6, 2.0), Vector3(0, 1.3, 0.2), mat("car", Color(0.35, 0.12, 0.12), 0.4, 0.5))
-	box(car, Vector3(1.5, 0.5, 0.05), Vector3(0, 1.35, -0.8), mat("glass", Color(0.12, 0.2, 0.28), 0.05, 0.5))
-	for p in [Vector3(-0.9, 0.35, -1.3), Vector3(0.9, 0.35, -1.3), Vector3(-0.9, 0.35, 1.3)]:
-		var w := cyl(car, 0.35, 0.25, p, dark_m)
-		w.rotation_degrees.z = 90
+	# Wrecked car, up on a block where a wheel used to be
+	var car := vehicle(out, "car", Vector3(5.5, 0, -15), -0.6, Color(0.36, 0.09, 0.07), 0.6, Vector3(1.8, 1.4, 4.2))
 	add_interactable("car", "Wrecked car", car.position + Vector3(1.6, 0, -1.0), 2.0)
+
+func vehicle(parent: Node3D, kind: String, pos: Vector3, yaw: float, paint: Color, rust: float, size: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = yaw
+	parent.add_child(root)
+	var mi := MeshInstance3D.new()
+	mi.mesh = load("res://assets/vehicles/%s.res" % kind)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/vehicle.gdshader")
+	m.set_shader_parameter("base", paint)
+	m.set_shader_parameter("rust", rust)
+	m.set_shader_parameter("grime_tex", load("res://assets/shaders/clouds.png"))
+	mi.material_override = m
+	mi.add_to_group("no_merge")
+	root.add_child(mi)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	cs.position.y = size.y * 0.5
+	body.add_child(cs)
+	root.add_child(body)
+	return root
+
+## A concrete road barrier: wide foot, sloped face, narrow top.
+func barrier(parent: Node3D, pos: Vector3, material: Material, rot_y := 0.0) -> void:
+	if _barrier_mesh == null:
+		var prof := [Vector2(-0.30, 0), Vector2(-0.30, 0.10), Vector2(-0.16, 0.34), Vector2(-0.10, 0.82), Vector2(0.10, 0.82), Vector2(0.16, 0.34), Vector2(0.30, 0.10), Vector2(0.30, 0)]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in prof.size() - 1:
+			var a: Vector2 = prof[i]
+			var b: Vector2 = prof[i + 1]
+			var n := Vector3(0, b.x - a.x, a.y - b.y).normalized()
+			var v := [Vector3(-0.95, a.y, a.x), Vector3(-0.95, b.y, b.x), Vector3(0.95, b.y, b.x), Vector3(0.95, a.y, a.x)]
+			for k in [0, 2, 1, 0, 3, 2]:
+				st.set_normal(n)
+				st.set_uv(Vector2(v[k].x, v[k].y))
+				st.add_vertex(v[k])
+		for e in [-0.95, 0.95]:
+			for i in range(1, prof.size() - 1):
+				var tri := [prof[0], prof[i], prof[i + 1]] if e < 0.0 else [prof[0], prof[i + 1], prof[i]]
+				for q: Vector2 in tri:
+					st.set_normal(Vector3(signf(e), 0, 0))
+					st.set_uv(q)
+					st.add_vertex(Vector3(e, q.y, q.x))
+		_barrier_mesh = st.commit()
+	var host := box(parent, Vector3(1.9, 0.8, 0.5), pos + Vector3(0, 0.4, 0), material, true, rot_y)
+	host.mesh = _barrier_mesh
+	for body in host.get_children():
+		body.position.y += 0.4
+	host.position.y -= 0.4
 
 func _build_tower(out: Node3D, metal_m: Material, dark_m: Material) -> void:
 	var t := Node3D.new()
@@ -951,7 +973,7 @@ func _build_street_props(out: Node3D, metal_m: Material, dark_m: Material, concr
 	_spark.scale_amount_min = 0.6
 	_spark.scale_amount_max = 1.2
 	var sq := QuadMesh.new()
-	sq.size = Vector2(0.05, 0.05)
+	sq.size = Vector2(0.035, 0.035)
 	var spark_m := StandardMaterial3D.new()
 	spark_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	spark_m.albedo_color = Color(1.0, 0.85, 0.4)
@@ -966,7 +988,7 @@ func _build_street_props(out: Node3D, metal_m: Material, dark_m: Material, concr
 	cyl(out, 0.32, 0.9, barrel + Vector3(0, 0.45, 0), mat("barrel", Color(0.3, 0.18, 0.12), 0.8, 0.4), true)
 	var fire := CPUParticles3D.new()
 	fire.position = barrel + Vector3(0, 0.95, 0)
-	fire.amount = 24
+	fire.amount = 30
 	fire.lifetime = 0.7
 	fire.direction = Vector3.UP
 	fire.spread = 15
@@ -978,12 +1000,14 @@ func _build_street_props(out: Node3D, metal_m: Material, dark_m: Material, concr
 	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	fire.emission_sphere_radius = 0.18
 	var fq := QuadMesh.new()
-	fq.size = Vector2(0.25, 0.25)
+	fq.size = Vector2(0.42, 0.55)
 	var fm := StandardMaterial3D.new()
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fm.vertex_color_use_as_albedo = true
+	fm.albedo_texture = soft_dot()
+	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	fq.material = fm
 	fire.mesh = fq
 	var grad := Gradient.new()
@@ -1006,8 +1030,9 @@ func _build_rain() -> void:
 	rain = CPUParticles3D.new()
 	rain.position = Vector3(0, 14, -25)
 	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	rain.emission_box_extents = Vector3(24, 1, 18)
-	rain.amount = 900
+	# Follows the player (see _process), so it can be dense without being many.
+	rain.emission_box_extents = Vector3(11, 1.5, 11)
+	rain.amount = 620
 	rain.lifetime = 1.1
 	rain.direction = Vector3(0.15, -1, 0)
 	rain.spread = 3
@@ -1015,11 +1040,16 @@ func _build_rain() -> void:
 	rain.initial_velocity_max = 16.0
 	rain.gravity = Vector3(0, -6, 0)
 	var q := QuadMesh.new()
-	q.size = Vector2(0.025, 0.55)
+	q.size = Vector2(0.011, 0.62)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.65, 0.8, 1.0, 0.35)
+	m.albedo_color = Color(0.72, 0.84, 1.0, 0.30)
+	m.disable_receive_shadows = true
+	# Drops right in front of the lens fade out instead of drawing as bars.
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 1.0
+	m.distance_fade_max_distance = 5.0
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	q.material = m
 	rain.mesh = q
@@ -1146,15 +1176,19 @@ func _process(delta: float) -> void:
 	if _cycle_t <= 0.0:
 		_cycle_t = 0.5
 		update_cycle()
+	if follow and rain:
+		# Stay out of the workshop: the rain stops at its north wall.
+		var at := follow.global_position
+		rain.global_position = Vector3(at.x, 9.0, minf(at.z - 2.0, -17.6))
 	if follow and _splash:
 		var outside: bool = follow.global_position.z < -6.0
-		_splash.global_position = follow.global_position + Vector3(0, 0.03, -2.0)
+		_splash.global_position = follow.global_position + Vector3(0, 0.03, -1.0)
 		_splash.emitting = outside and rain.emitting and Settings.graphics_quality >= 1
 	# Light shafts follow their lamp's flicker.
 	for fc in _flicker_cones:
 		var l: OmniLight3D = fc[1]
 		var e := l.light_energy / 3.4 if l.visible else 0.0
-		fc[0].albedo_color.a = fc[2] * clampf(e, 0.0, 1.2)
+		fc[0].set_shader_parameter("alpha", fc[2] * clampf(e, 0.0, 1.2))
 	# Lightning during storms
 	if ResourceManager.weather == "storm":
 		_lightning_t -= delta
@@ -1185,6 +1219,7 @@ func _flash() -> void:
 	moon.light_energy = 3.5
 	env.ambient_light_energy = 1.6
 	tw.tween_property(moon, "light_energy", cycle_light, 0.35)
+	tw.parallel().tween_method(dome.flash, 1.0, 0.0, 0.5)
 	tw.parallel().tween_property(env, "ambient_light_energy", cycle_ambient, 0.5)
 	get_tree().create_timer(randf_range(0.6, 1.8)).timeout.connect(func(): AudioManager.play_sfx("thunder", -2.0, 0.1))
 
@@ -1194,13 +1229,13 @@ func _flash() -> void:
 ## look exactly, so night and the lab annex stay as they always were.
 const PALETTES := {
 	"night": {"top": Color(0.02, 0.03, 0.07), "horizon": Color(0.16, 0.2, 0.3), "ground": Color(0.12, 0.13, 0.18), "sky_e": 0.8,
-		"amb": Color(0.32, 0.38, 0.52), "amb_e": 0.5, "fog": Color(0.16, 0.22, 0.32), "light": Color(0.55, 0.65, 0.9), "light_e": 0.32, "exp": 1.25},
-	"dawn": {"top": Color(0.16, 0.18, 0.3), "horizon": Color(0.85, 0.5, 0.32), "ground": Color(0.3, 0.24, 0.22), "sky_e": 0.9,
-		"amb": Color(0.55, 0.47, 0.45), "amb_e": 0.6, "fog": Color(0.5, 0.38, 0.33), "light": Color(1.0, 0.62, 0.4), "light_e": 0.6, "exp": 1.15},
+		"amb": Color(0.32, 0.38, 0.52), "amb_e": 0.5, "fog": Color(0.16, 0.22, 0.32), "light": Color(0.55, 0.65, 0.9), "light_e": 0.32, "exp": 1.95},
+	"dawn": {"top": Color(0.13, 0.19, 0.34), "horizon": Color(0.86, 0.50, 0.34), "ground": Color(0.3, 0.24, 0.22), "sky_e": 0.9,
+		"amb": Color(0.42, 0.48, 0.62), "amb_e": 0.62, "fog": Color(0.40, 0.35, 0.40), "light": Color(1.0, 0.64, 0.38), "light_e": 1.0, "exp": 1.35},
 	"day": {"top": Color(0.33, 0.38, 0.46), "horizon": Color(0.62, 0.65, 0.68), "ground": Color(0.36, 0.37, 0.38), "sky_e": 1.0,
 		"amb": Color(0.6, 0.63, 0.68), "amb_e": 0.85, "fog": Color(0.52, 0.55, 0.6), "light": Color(1.0, 0.95, 0.86), "light_e": 1.1, "exp": 1.0},
-	"dusk": {"top": Color(0.14, 0.13, 0.26), "horizon": Color(0.9, 0.42, 0.28), "ground": Color(0.28, 0.2, 0.2), "sky_e": 0.9,
-		"amb": Color(0.52, 0.42, 0.45), "amb_e": 0.58, "fog": Color(0.48, 0.32, 0.3), "light": Color(1.0, 0.5, 0.32), "light_e": 0.55, "exp": 1.15},
+	"dusk": {"top": Color(0.14, 0.13, 0.26), "horizon": Color(0.78, 0.44, 0.34), "ground": Color(0.28, 0.2, 0.2), "sky_e": 0.9,
+		"amb": Color(0.40, 0.42, 0.58), "amb_e": 0.6, "fog": Color(0.38, 0.29, 0.36), "light": Color(1.0, 0.60, 0.38), "light_e": 0.95, "exp": 1.35},
 }
 ## [hour, palette, sky light pitch, yaw]. The sun rises in the east (yaw
 ## -100), stands highest at midday and sets in the west; at night the light
@@ -1279,6 +1314,12 @@ func update_cycle(force := false) -> void:
 	moon.light_energy = cycle_light
 	moon.rotation_degrees = Vector3(float(l["pitch"]), float(l["yaw"]), 0)
 	env.ambient_light_color = l["amb"]
+	# Level B gets its ceiling lights back: white fill, and no moonlight.
+	if lit_indoors:
+		cycle_ambient *= 2.2
+		cycle_light = 0.0
+		moon.light_energy = 0.0
+		env.ambient_light_color = Color(0.72, 0.8, 0.86)
 	env.ambient_light_energy = cycle_ambient
 	env.tonemap_exposure = float(l["exp"])
 	var grey := Color(0.3, 0.32, 0.35)
@@ -1296,6 +1337,32 @@ func update_cycle(force := false) -> void:
 		_sky_m.ground_horizon_color = ground
 		_sky_m.sky_energy_multiplier = float(l["sky_e"])
 	_refresh_lamps()
+	_push_dome(top, hor, fog_c, dayness, rain_v, fog_v)
+
+## The same look, for the sky and skyline you actually see.
+func _push_dome(top: Color, hor: Color, fog_c: Color, dayness: float, rain_v: float, fog_v: float) -> void:
+	if dome == null:
+		return
+	var cover := clampf(0.42 + rain_v * 0.5 + fog_v * 0.35, 0.0, 1.0)
+	var haze := fog_c.lerp(hor, 0.35 * (1.0 - rain_v * 0.6))
+	RenderingServer.global_shader_parameter_set("sl_sky", haze.lerp(top, 0.25))
+	dome.look({
+		"top": top.lerp(top.lerp(Color(0.12, 0.13, 0.16), 0.6), rain_v), "horizon": hor.lerp(fog_c, rain_v * 0.55), "fog": haze,
+		"light_col": moon.light_color * clampf(cycle_light * 1.3, 0.25, 1.2) * (1.0 - rain_v * 0.65),
+		"light_dir": moon.global_basis.z.normalized() if is_inside_tree() else Vector3.UP,
+		"night": 1.0 - smoothstep(0.32, 0.55, cycle_light) if dayness < 0.4 else 0.0,
+		"cover": cover, "wind": clampf(0.2 + rain_v * 0.5, 0.0, 1.0),
+		"body": Color(0.045, 0.055, 0.075).lerp(Color(0.30, 0.32, 0.35), dayness), "thick": 1.0 + rain_v * 0.7 + fog_v * 3.0,
+	})
+
+## Moves the sky, far city and horizon to a place: "home" or a district id.
+func place_sky(id: String) -> void:
+	var kind := "city"
+	match id:
+		"harbor": kind = "coast"
+		"platform": kind = "sea"
+		"labs", "level_b", "underground": kind = "none"
+	dome.set_place(Vector3(0, 0, -22) if id == "home" else DistrictWorld.ORIGIN + Vector3(0, 0, -6), kind)
 
 func _sky_changed(push: Array) -> bool:
 	if _sky_pushed.size() != push.size():
@@ -1307,9 +1374,10 @@ func _sky_changed(push: Array) -> bool:
 			return true
 	return absf(float(_sky_pushed[3]) - float(push[3])) > 0.03
 
-func set_underground(v: bool) -> void:
-	if underground != v:
+func set_underground(v: bool, lit := false) -> void:
+	if underground != v or lit_indoors != lit:
 		underground = v
+		lit_indoors = lit
 		update_cycle(true)
 
 ## Street lamps: before restoration two are dead and one flickers; after,

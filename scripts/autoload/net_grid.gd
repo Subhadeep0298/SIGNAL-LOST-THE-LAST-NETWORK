@@ -718,7 +718,7 @@ func _step(t0: float, minutes: float) -> bool:
 		rate *= float(NetSites.site(id).get("exposure", 1.0))
 		if NpcManager.has_perk("infrastructure_repair"):
 			rate *= 0.5
-		rate *= Story.wear_mult()
+		rate *= Story.wear_mult() * Saga.wear_mult()
 		n["condition"] = maxf(float(n["condition"]) - rate * hours, 0.0)
 		var cond := float(n["condition"])
 		var watcher := _watcher()

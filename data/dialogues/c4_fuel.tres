@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_1sg3x"]
+
+[resource]
+script = ExtResource("1_1sg3x")
+id = "c4_fuel"
+lines = [{
+"speaker": "elena",
+"text": "The tanker on the north siding is ours. We found it, we guarded it. It's enough to run a train to the coast and back."
+}, {
+"speaker": "leila",
+"text": "It's enough to run my theatre for five weeks."
+}, {
+"speaker": "elena",
+"text": "A train brings food for everybody."
+}, {
+"speaker": "leila",
+"text": "And I'd have to be alive to eat it, Elena, and so would they."
+}, {
+"speaker": "narrator",
+"text": "Both of them have stopped talking to each other. They're talking to you."
+}, {
+"choices": [{
+"actions": ["decision:fuel:hospital", "trust:leila:10", "trust:elena:-6"],
+"reply": "...Fine. I'll bring it round myself. If she wastes a drop I'm taking it back.",
+"reply_speaker": "elena",
+"text": "The hospital gets the diesel."
+}, {
+"actions": ["decision:fuel:railyard", "trust:elena:10", "trust:leila:-6"],
+"reply": "Then it had better come back full. I'll do the evening list by torchlight.",
+"reply_speaker": "leila",
+"text": "The train gets the diesel."
+}, {
+"actions": ["take:fuel_can:3", "decision:fuel:both", "trust:leila:8", "trust:elena:8", "xp:exploration:20"],
+"if": {
+"item": ["fuel_can", 3]
+},
+"reply": "That's your winter you're pouring in there. ...We'll remember it.",
+"reply_speaker": "elena",
+"show_locked": true,
+"text": "Put in three cans of your own, so there's enough for both."
+}],
+"speaker": "player",
+"text": ""
+}, {
+"actions": ["open:lantern"],
+"flag": "c4_fuel_settled",
+"speaker": "narrator",
+"text": "It's settled. Not everybody is happy, and everybody is still on the air. That might be what a council is."
+}]
+over_radio = true

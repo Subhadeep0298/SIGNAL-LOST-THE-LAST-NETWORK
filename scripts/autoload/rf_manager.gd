@@ -48,7 +48,8 @@ func reset_new_game() -> void:
 	_rec = {"id": "", "t": 0.0, "sum": 0.0, "n": 0}
 
 func _on_flag(f: String) -> void:
-	if f.begins_with("rf_found_") or f.begins_with("restored_") or f == "heard_harbor" or f == "railyard_radio_fixed":
+	if f.begins_with("rf_found_") or f.begins_with("restored_") or f == "heard_harbor" or f == "railyard_radio_fixed" \
+			or f == "c3_started" or f.begins_with("ending_"):
 		_sources_changed()
 
 func _sources_changed() -> void:
@@ -163,8 +164,9 @@ func on_air() -> Array:
 			continue
 		out.append({"id": loc_id, "band": "fm", "freq": loc.frequency_mhz, "bw": 12500.0, "mode": "voice",
 			"name": loc.display_name, "tx": NetworkManager.location_tx(loc), "legacy": true, "pos": loc.map_pos})
-	out.append({"id": "carrier", "band": "fm", "freq": CARRIER_FREQ, "bw": 500.0, "mode": "morse",
-		"name": "Unknown carrier", "legacy": true, "no_bearing": true})
+	if Saga.carrier_on():
+		out.append({"id": "carrier", "band": "fm", "freq": CARRIER_FREQ, "bw": 500.0, "mode": "morse",
+			"name": "Unknown carrier", "legacy": true, "no_bearing": true})
 	for id in RfSources.SOURCES.keys():
 		if not is_on(id):
 			continue

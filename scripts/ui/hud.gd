@@ -127,8 +127,9 @@ func _build_shortcuts() -> void:
 	place(box, Vector2(1, 0), Vector2(-14, 12))
 	box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	for s in [["Bag", "inventory"], ["Map", "network"], ["Workshop", "workshop_menu"], ["| |", "pause"]]:
-		var b := UITheme.button(s[0], func(): menu_requested.emit(s[1]), 76 if s[0] != "| |" else 60)
+		var b := UITheme.button(s[0], func(): menu_requested.emit(s[1]), {"Workshop": 112, "| |": 60}.get(s[0], 76))
 		b.custom_minimum_size.y = 58
+		MultiTouch.enable(b)
 		box.add_child(b)
 
 func _build_touch() -> void:
@@ -148,6 +149,7 @@ func _build_touch() -> void:
 	run_btn.focus_mode = Control.FOCUS_NONE
 	run_btn.custom_minimum_size = Vector2(110, 80)
 	run_btn.toggled.connect(func(on): if player: player.run_toggle = on)
+	MultiTouch.enable(run_btn)
 	touch_layer.add_child(run_btn)
 	place(run_btn, Vector2(1, 1), Vector2(-380, -110), Vector2(110, 80))
 	# Interact button is always shown (also useful with mouse).
@@ -161,6 +163,7 @@ func _build_touch() -> void:
 	interact_btn.add_theme_stylebox_override("disabled", UITheme.sb(Color(0.05, 0.08, 0.12, 0.5), Color(0.3, 0.4, 0.5, 0.3), 16, 1, 14))
 	interact_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	interact_btn.pressed.connect(func(): interact_pressed.emit())
+	MultiTouch.enable(interact_btn)
 	add_child(interact_btn)
 	place(interact_btn, Vector2(1, 1), Vector2(-254, -124), Vector2(230, 96))
 
@@ -168,7 +171,8 @@ func _build_toasts() -> void:
 	toast_box = UITheme.vbox(6)
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(toast_box)
-	place(toast_box, Vector2(0.5, 0), Vector2(-230, 130), Vector2(460, 0))
+	# Down the left edge, clear of the engineer and the road ahead.
+	place(toast_box, Vector2(0, 0), Vector2(14, 178), Vector2(330, 0))
 
 func _apply_settings() -> void:
 	touch_layer.visible = Settings.show_touch_controls
@@ -177,7 +181,7 @@ func _on_target(t: Node) -> void:
 	if t == null:
 		interact_btn.text = "Nothing nearby"
 		interact_btn.disabled = true
-		interact_btn.modulate.a = 0.6
+		interact_btn.modulate.a = 0.0
 	else:
 		var key := "  [E]" if not Settings.show_touch_controls else ""
 		interact_btn.text = (t as Interactable).get_prompt() + key
@@ -209,14 +213,15 @@ func show_toast(text: String, kind := "info") -> void:
 	var c: Color = colors.get(kind, UITheme.TEXT)
 	var p := UITheme.card(Color(0.03, 0.05, 0.1, 0.88), Color(c.r, c.g, c.b, 0.6), 10)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := UITheme.label(text, 17, c, true)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var l := UITheme.label(text, 16, c, true)
+	l.max_lines_visible = 3
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	p.add_child(l)
 	p.set_meta("text", text)
 	toast_box.add_child(p)
 	if kind == "danger":
 		AudioManager.play_sfx("beep_err", -8.0)
-	if toast_box.get_child_count() > 4:
+	if toast_box.get_child_count() > 3:
 		toast_box.get_child(0).queue_free()
 	p.modulate.a = 0.0
 	var tw := p.create_tween()

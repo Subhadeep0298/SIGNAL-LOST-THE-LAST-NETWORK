@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_bd6i5"]
+
+[resource]
+script = ExtResource("1_bd6i5")
+id = "c4_node_eight"
+lines = [{
+"speaker": "wren",
+"text": "Say something only a person would say."
+}, {
+"speaker": "player",
+"text": "...I've eaten beans for eleven days and I dreamed about a lemon."
+}, {
+"speaker": "wren",
+"text": "Okay. You're real. This is Dry Lake, node eight. I'm Wren. I'm sixteen. The grown-ups say the box is broken, so it's mine now."
+}, {
+"speaker": "wren",
+"text": "It isn't broken. It asks me a question every ninety-five minutes. It says QUORUM and then it waits. I want to answer it so badly. It sounds lonely."
+}, {
+"speaker": "player",
+"text": "Not on your own. It needs more than one of us. When we do it, we'll do it together."
+}, {
+"speaker": "wren",
+"text": "Promise? People keep saying that about things."
+}, {
+"speaker": "player",
+"text": "I promise."
+}, {
+"actions": ["saga:contact:eight"],
+"sfx": "signal_lock",
+"speaker": "wren",
+"text": "Then I'll charge the batteries."
+}]
+over_radio = true
