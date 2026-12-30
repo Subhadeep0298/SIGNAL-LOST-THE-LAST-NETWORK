@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_7n7rd"]
+
+[resource]
+script = ExtResource("1_7n7rd")
+id = "s13_tell"
+lines = [{
+"speaker": "player",
+"text": "Arjun's alive. He's out on the platform. He sank his boat getting there, and he's sick of fish."
+}, {
+"speaker": "narrator",
+"text": "Elena sits down on the step of the carriage. For a while she just nods."
+}, {
+"speaker": "elena",
+"text": "Did he have the thermos?"
+}, {
+"speaker": "player",
+"text": "He says it saved his life. He wouldn't say how."
+}, {
+"actions": ["trust:elena:15"],
+"flag": "s13_told_elena",
+"speaker": "elena",
+"text": "Idiot. I'm going to be so angry with him. Tell Mara there's a seat needed on that boat."
+}]

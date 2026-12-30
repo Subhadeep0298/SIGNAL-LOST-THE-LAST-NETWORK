@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_e8v0j"]
+
+[resource]
+script = ExtResource("1_e8v0j")
+id = "c4_charter_vote"
+lines = [{
+"speaker": "narrator",
+"text": "On the fifth night a new voice comes up on the common channel. It says the water at Harbor is poisoned. Two families have left before anyone can say that it isn't true."
+}, {
+"speaker": "mara",
+"text": "I want to find whoever that was and throw them in it."
+}, {
+"speaker": "warden",
+"text": "The desk has a proposal. Every station registers. You give your name and your node, or you don't transmit. Then a warning is worth something."
+}, {
+"speaker": "elena",
+"text": "And who keeps the list? I've been on lists. My answer's no. Open band. Let people talk, and let other people tell them they're wrong."
+}, {
+"speaker": "leila",
+"text": "People could die of being wrong."
+}, {
+"speaker": "elena",
+"text": "People could die of being quiet. I thought we'd all just learned that."
+}, {
+"speaker": "narrator",
+"text": "It's four votes each way, counting the cities. They're waiting for yours."
+}, {
+"choices": [{
+"actions": ["decision:charter:open", "trust:elena:8", "trust:mara:4", "trust:warden:-4"],
+"reply": "Then we'll answer lies the slow way. All right. I can live with it.",
+"reply_speaker": "warden",
+"text": "An open network. Anyone may speak."
+}, {
+"actions": ["decision:charter:guarded", "trust:warden:8", "trust:leila:4", "trust:elena:-4"],
+"reply": "Put my name first, then. If there's a list, I want to be where I can watch it.",
+"reply_speaker": "elena",
+"text": "A guarded network. Every voice gives its name."
+}],
+"speaker": "player",
+"text": ""
+}, {
+"flag": "c4_charter",
+"speaker": "narrator",
+"text": "The charter is one page long. Emil reads it aloud, and in Stonebridge someone rings a bell."
+}]
+over_radio = true

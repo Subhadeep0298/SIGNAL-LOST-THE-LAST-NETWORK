@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_e6kgv"]
+
+[resource]
+script = ExtResource("1_e6kgv")
+id = "c5_04_archive"
+chapter = 5
+title = "The Source"
+description = "The archive has one recording left to play."
+objectives = [{
+"count": 1,
+"id": "archive",
+"markers": ["saga_archive"],
+"target": "c5_archive",
+"text": "Play the last recording at the archive console",
+"type": "flag"
+}, {
+"count": 1,
+"id": "tell",
+"markers": [],
+"target": "c5_told",
+"text": "Decide who should know (The Lantern file)",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"fuel_can": 2,
+"microcontroller": 1,
+"military_radio_board": 1,
+"rf_module": 5,
+"solar_cell": 4
+},
+"xp": {
+"exploration": 60,
+"networking": 40
+}
+}

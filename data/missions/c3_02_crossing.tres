@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_1qqvf"]
+
+[resource]
+script = ExtResource("1_1qqvf")
+id = "c3_02_crossing"
+chapter = 3
+title = "Where the Echo Lives"
+description = "An echo has to bounce off something. The ghosts have a direction, and the carrier never did."
+objectives = [{
+"count": 1,
+"id": "b1",
+"markers": [],
+"target": "rf_bearing1_ghost_uhf",
+"text": "Take a bearing on 468.100 MHz (field scanner, Direction finder)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "b2",
+"markers": [],
+"target": "rf_bearing2_ghost_uhf",
+"text": "Take a second bearing from another district",
+"type": "flag"
+}, {
+"count": 1,
+"id": "loc",
+"markers": [],
+"target": "rf_located_ghost_uhf",
+"text": "Cross the bearings to find the repeater",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"semiconductor_salvage": 4
+},
+"xp": {
+"exploration": 20,
+"rf": 40
+}
+}
+next_missions = Array[String](["c3_03_station"])
+complete_dialogue = "c3_located"

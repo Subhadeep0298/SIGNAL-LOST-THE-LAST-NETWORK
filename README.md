@@ -1,6 +1,6 @@
 # SIGNAL LOST: THE LAST NETWORK
 
-Milestone 1: vertical slice (Chapter 1, "The Silence"). Android-first, Godot 4.6, GDScript, GL Compatibility renderer, landscape.
+The complete story, Chapters 1 to 6 with four endings. Android-first, Godot 4.6, GDScript, GL Compatibility renderer, landscape.
 
 ## Run it
 
@@ -81,6 +81,17 @@ An optional storyline once Chapter 1 is done: data bursts ride on the 104.3 carr
 
 Part two, "The Other Eight" (0.12), follows the choice: deal with its aftermath, crack a second message from node five, then aim the tower east at dawn to reach Rivermouth, which sends a parcel of parts every morning afterwards.
 
+## Chapters 3 to 6 (1.0)
+
+The rest of the story, started from Workshop menu > The Lantern file once Chapter 2 is done:
+
+- **Chapter 3, DEAD FREQUENCIES**: hunt copies of the carrier on three bands, find the Cinder Hill earth station and track a satellite by hand.
+- **Chapter 4, THE NETWORK**: run a council, share out twelve channels and reach other cities by short wave.
+- **Chapter 5, THE SOURCE**: get into Meridian Level B, bring its power up in the right order and piece together the night of the blackout.
+- **Chapter 6, LAST TRANSMISSION**: cross to node one and send one message. Four endings, each with its own epilogue and lasting effect.
+
+There are three new districts, three new builds, three side stories and six hidden recordings. See `docs/chapters3-6-story.md` (full spoilers).
+
 ## Supply respawn (0.12)
 
 Searched containers fill up again 12 in-game hours after you empty them, so parts never run out however much you build. Rare stashes take twice as long. Change the rate or turn it off in Settings (Off, Slow 24 h, Normal 12 h, Fast 6 h).
@@ -110,6 +121,7 @@ Searched containers fill up again 12 in-game hours after you empty them, so part
 - [Day, night, weather and restoration](docs/world-and-weather.md): the day cycle, fog and wind, and the four restoration projects
 - [Skills and automation](docs/automation-and-skills.md): the six skills and their abilities, the crew routines and how old saves are split
 - [Chapter 2 story](docs/chapter2-story.md): the encrypted transmission, the survivor groups, the decision and what it changes
+- [Chapters 3 to 6 story](docs/chapters3-6-story.md): missions, puzzle solutions and endings (spoilers)
 - [Save system](docs/save-system.md): slots, format, corruption recovery, migrations
 - [Content and data](docs/content-and-data.md): how to add items, missions and techs
 - [Android build](docs/android-build.md): exporting and signing APKs
@@ -138,6 +150,7 @@ data/                         generated .tres resources (items, blueprints, miss
 assets/audio/                 procedurally generated WAV sfx, ambience and music
 assets/fonts/                 Rajdhani display font (SIL Open Font License)
 tools/build_data.gd           regenerates everything in data/
+tools/story_data.gd           Chapters 3 to 6 content, used by build_data.gd
 tools/gen_audio.py            regenerates assets/audio (Python + numpy)
 tools/android/v2sign.py       minimal APK v2 signer used for the debug APK
 tests/                        automated test suite and screenshot runner
@@ -150,11 +163,11 @@ docs/                         technical documentation and screenshots
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-692 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and regression checks for the 0.2 fixes (pause, build costs, mission chaining, discard protection, objective compass) the 0.3 visuals (procedural surfaces, wet streets, quality settings), the 0.4 survivors (dialogue branches and locked choices, side missions, recruiting and its effects, trading, gifts, saves and older saves, survivors in the world), and the 0.5 districts (travel costs and unlocks, every district built and searched, notes and stashes, hazards, the new survivors, saving inside a district and older saves), and the 0.6 labs (the circuit solver on known circuits, which choices pass every project, every repair fault, room and equipment effects, contracts, saves, and walking into the annex), and the 0.7 radio investigation (filter and interference maths, FM matching the Chapter 1 radio, recording and identifying, sweeps, triangulation, all three hunts from start to finish, saves, and the scanner and map in the running game), and the 0.8 network (channel planning and hidden transmitters, routing and congestion, power overnight, wear and repairs, supplies, contracts, saves, node sites in every district and the Harbor docks), and the 0.9 world (the day palette and its smoothness, fog, wind and night effects, every restoration project and its effect in the world, and the sky not re-baking needlessly), and the 0.10 skills and automation (old skill names and levels, splitting an old save, every ability, every routine with its unlocks, staffing, timing and catch-up, saves, and the Crew and skills screen), and the 0.11 Chapter 2 story (the untouched Chapter 1, burst logging, the cipher, reaching each group, both outcomes and their effects, saves mid-chapter and older saves), and the 0.12 additions (containers refilling on time, never piling up, the setting, both aftermath routes, the node five cipher, the dawn carrier, the daily parcel and 0.11 saves gaining part two), and every conversation played down each branch with the real box checked on screen (0.12.1).
+785 checks (`tests/run_all.sh` runs all 17 suites in parallel): data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and regression checks for the 0.2 fixes (pause, build costs, mission chaining, discard protection, objective compass) the 0.3 visuals (procedural surfaces, wet streets, quality settings), the 0.4 survivors (dialogue branches and locked choices, side missions, recruiting and its effects, trading, gifts, saves and older saves, survivors in the world), and the 0.5 districts (travel costs and unlocks, every district built and searched, notes and stashes, hazards, the new survivors, saving inside a district and older saves), and the 0.6 labs (the circuit solver on known circuits, which choices pass every project, every repair fault, room and equipment effects, contracts, saves, and walking into the annex), and the 0.7 radio investigation (filter and interference maths, FM matching the Chapter 1 radio, recording and identifying, sweeps, triangulation, all three hunts from start to finish, saves, and the scanner and map in the running game), and the 0.8 network (channel planning and hidden transmitters, routing and congestion, power overnight, wear and repairs, supplies, contracts, saves, node sites in every district and the Harbor docks), and the 0.9 world (the day palette and its smoothness, fog, wind and night effects, every restoration project and its effect in the world, and the sky not re-baking needlessly), and the 0.10 skills and automation (old skill names and levels, splitting an old save, every ability, every routine with its unlocks, staffing, timing and catch-up, saves, and the Crew and skills screen), and the 0.11 Chapter 2 story (the untouched Chapter 1, burst logging, the cipher, reaching each group, both outcomes and their effects, saves mid-chapter and older saves), and the 0.12 additions (containers refilling on time, never piling up, the setting, both aftermath routes, the node five cipher, the dawn carrier, the daily parcel and 0.11 saves gaining part two), and every conversation played down each branch with the real box checked on screen (0.12.1).
 
 Screenshots (needs a display or xvfb):
 ```
-xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 --script res://tests/screenshots.gd
+xvfb-run -a godot --fixed-fps 60 --path . --rendering-driver opengl3 --resolution 1280x720 --script res://tests/screenshots.gd
 ```
 
 Regenerate data after editing `tools/build_data.gd`:
@@ -167,6 +180,5 @@ godot --headless --path . --script res://tools/build_data.gd
 - Not yet tested on a physical Android device; performance was measured on a software renderer (about 350 draw calls in the street at Medium quality). Use Low quality on weak phones.
 - The debug APK is signed with a throwaway key. Use your own keystore for anything you distribute.
 - Art is stylised primitives and procedural audio, not final assets. No voice acting.
-- Only Chapter 1 is playable. Chapters 2 to 5 techs and locations exist as data and are locked.
 - No localisation yet (English only). No cloud saves.
 - Monetization (cosmetic store) is not implemented; the wardrobe has free cosmetics only.

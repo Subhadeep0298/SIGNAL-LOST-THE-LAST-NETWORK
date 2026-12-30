@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_hp6yd"]
+
+[resource]
+script = ExtResource("1_hp6yd")
+id = "c6_halden_advice"
+lines = [{
+"speaker": "player",
+"text": "What would you ask it for?"
+}, {
+"speaker": "halden",
+"text": "I don't get a vote. I had mine."
+}, {
+"speaker": "halden",
+"text": "I'll tell you what's true, though. Greyfield is still in the old wires. If you open everything at once, some of it will bite. If you switch Lantern off, there's no doing this again. If you leave it, people go on in the dark. And if all nine of you hold it together, it'll be slow, and you'll argue about it for the rest of your lives."
+}, {
+"speaker": "player",
+"text": "That last one sounds like a recommendation."
+}, {
+"speaker": "halden",
+"text": "It sounds like people. I left them out last time."
+}]

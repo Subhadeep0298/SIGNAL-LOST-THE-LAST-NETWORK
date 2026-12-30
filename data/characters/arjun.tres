@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_tw65a"]
+
+[resource]
+script = ExtResource("1_tw65a")
+id = "arjun"
+display_name = "Arjun Nair"
+role = "Radio operator, late of the Railyard"
+color = Color(1, 0.8, 0.5, 1)
+category = "survivor"
+personality = "Cheerful, guilty and very tired of fish."
+background = "The Railyard Camp's radio operator. He followed the carrier out to sea in a rowing boat with a compass, and the boat did not survive the landing."
+skills = {
+"Radio": 4,
+"Rowing": 1
+}
+home = "platform"
+spot = Vector3(-6, 0, -3.5)
+facing = 0.6
+talks = [{
+"dialogue": "arjun_intro",
+"if": {
+"not_flag": "dlg_arjun_intro"
+}
+}, {
+"dialogue": "arjun_talk"
+}]
+barks = [{
+"text": "A visitor! Do you have anything that isn't fish?"
+}]
+look = {
+"extra": "vest",
+"hat": "beanie",
+"hat_color": Color(0.5, 0.15, 0.12, 1),
+"height": 1.0,
+"jacket": Color(0.75, 0.4, 0.15, 1),
+"pants": Color(0.25, 0.25, 0.3, 1),
+"scarf": Color(0.2, 0.45, 0.4, 1),
+"skin": Color(0.55, 0.38, 0.27, 1)
+}

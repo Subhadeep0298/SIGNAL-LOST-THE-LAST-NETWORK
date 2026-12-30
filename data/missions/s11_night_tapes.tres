@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_u6rpl"]
+
+[resource]
+script = ExtResource("1_u6rpl")
+id = "s11_night_tapes"
+title = "Night Tapes"
+description = "All over the city, machines were recording at twelve minutes past three. Six of those tapes can still be played."
+objectives = [{
+"count": 1,
+"id": "t1",
+"markers": ["saga_tape_maple"],
+"target": "c3_tape_maple",
+"text": "Maple Row: an answering machine",
+"type": "flag"
+}, {
+"count": 1,
+"id": "t2",
+"markers": ["saga_tape_agnes"],
+"target": "c3_tape_agnes",
+"text": "St. Agnes Hospital: a ward dictaphone",
+"type": "flag"
+}, {
+"count": 1,
+"id": "t3",
+"markers": ["saga_tape_ridge"],
+"target": "c3_tape_ridge",
+"text": "Kestrel Ridge Relay: the site recorder",
+"type": "flag"
+}, {
+"count": 1,
+"id": "t4",
+"markers": ["saga_tape_desk"],
+"target": "c3_tape_desk",
+"text": "Civil Defence Bunker: the desk log",
+"type": "flag"
+}, {
+"count": 1,
+"id": "t5",
+"markers": ["saga_tape_hill"],
+"target": "c3_tape_hill",
+"text": "Cinder Hill: the control room reel",
+"type": "flag"
+}, {
+"count": 1,
+"id": "t6",
+"markers": ["saga_tape_level"],
+"target": "c3_tape_level",
+"text": "Under the Meridian annex: a voicemail terminal",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"li_battery_pack": 1
+},
+"xp": {
+"communication": 40,
+"exploration": 80
+}
+}
+is_side = true

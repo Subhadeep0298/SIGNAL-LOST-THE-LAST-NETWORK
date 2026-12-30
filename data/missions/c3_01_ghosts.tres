@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_wc1e6"]
+
+[resource]
+script = ExtResource("1_wc1e6")
+id = "c3_01_ghosts"
+chapter = 3
+title = "Ghosts on the Band"
+description = "The carrier's four numbers have turned up on two more bands and a second FM channel. Record each copy and compare them."
+objectives = [{
+"count": 1,
+"id": "fm",
+"markers": [],
+"target": "rf_id_ghost_fm",
+"text": "Record and identify the ghost on 107.3 MHz (field scanner, FM)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "vhf",
+"markers": [],
+"target": "rf_id_ghost_vhf",
+"text": "Record and identify the ghost on 152.650 MHz (field scanner, VHF)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "uhf",
+"markers": [],
+"target": "rf_id_ghost_uhf",
+"text": "Record and identify the ghost on 468.100 MHz (field scanner, UHF)",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"mosfet": 1,
+"transistor_npn": 2
+},
+"xp": {
+"rf": 40
+}
+}
+next_missions = Array[String](["c3_02_crossing"])
+start_dialogue = "c3_intro"
+complete_dialogue = "c3_echo"

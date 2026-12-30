@@ -71,6 +71,7 @@ UIManager
 | 6 | Day, night and world restoration | A visible day and night cycle, fog, wind and storms with small gameplay effects, and restored infrastructure that shows in the world. | Done (0.9.0) |
 | 7 | Automation and skills | Assigning recruited specialists to workshop jobs, automation that unlocks gradually, and six skill areas that unlock abilities. | Done (0.10.0) |
 | 8 | Chapter 2 | An optional storyline about the encrypted transmission, with choices that change outcomes. | Done (0.11.0) |
+| 9 | Chapters 3 to 6 | The rest of the story: three districts, short wave, satellite tracking, Level B, four endings and three side stories. | Done (1.0.0) |
 
 ### Rules for every milestone
 

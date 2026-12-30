@@ -209,6 +209,10 @@ func pass_time(minutes: float) -> void:
 	for i in steps:
 		GameState.game_minutes += 10.0
 		_power_tick(10.0)
+	var rest := minutes - steps * 10.0
+	if rest > 0.01:
+		GameState.game_minutes += rest
+		_power_tick(rest)
 	_on_power_maybe_changed()
 
 func get_save_data() -> Dictionary:

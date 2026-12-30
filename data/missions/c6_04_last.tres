@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_sjoqm"]
+
+[resource]
+script = ExtResource("1_sjoqm")
+id = "c6_04_last"
+chapter = 6
+title = "Last Transmission"
+description = "It's listening. It will do what the nodes ask, once."
+objectives = [{
+"count": 1,
+"id": "choose",
+"markers": ["saga_uplink"],
+"target": "c6_chosen",
+"text": "Decide what to ask of it (uplink rack)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "send",
+"markers": ["saga_uplink"],
+"target": "c6_sent",
+"text": "Hold the uplink on Lantern through a pass until the message is sent",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"networking": 100,
+"rf": 100
+}
+}
+complete_dialogue = "c6_last"

@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_josb7"]
+
+[resource]
+script = ExtResource("1_josb7")
+id = "c3_03_station"
+chapter = 3
+title = "Cinder Hill"
+description = "An abandoned satellite station is still repeating what it hears. Find out what it was listening to, and mend its hearing."
+objectives = [{
+"count": 1,
+"id": "visit",
+"markers": [],
+"target": "visited_earth_station",
+"text": "Travel to Cinder Hill Earth Station (travel map)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "find",
+"markers": ["rf_site_ghost_uhf"],
+"target": "rf_found_ghost_uhf",
+"text": "Investigate the repeater rack",
+"type": "flag"
+}, {
+"count": 1,
+"id": "log",
+"markers": ["dn_earth_station_log"],
+"target": "read_dn_earth_station_log",
+"text": "Read the dish log",
+"type": "flag"
+}, {
+"count": 1,
+"id": "research",
+"markers": ["research_station"],
+"target": "signal_amplification",
+"text": "Research Signal Amplification",
+"type": "research"
+}, {
+"count": 1,
+"id": "build",
+"markers": ["electronics_bench"],
+"target": "lna_preamp",
+"text": "Build a low-noise preamplifier at the electronics bench",
+"type": "build"
+}, {
+"count": 1,
+"id": "fit",
+"markers": ["saga_dish"],
+"target": "c3_lna_fitted",
+"text": "Fit it at the dish control desk (Cinder Hill)",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"rf_module": 1
+},
+"xp": {
+"engineering": 40,
+"rf": 30
+}
+}
+next_missions = Array[String](["c3_04_pass"])
+complete_dialogue = "c3_dish_ready"

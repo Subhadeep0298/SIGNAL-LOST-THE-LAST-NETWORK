@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_i7w7n"]
+
+[resource]
+script = ExtResource("1_i7w7n")
+id = "c4_council"
+lines = [{
+"speaker": "narrator",
+"text": "Seven in the evening. For the first time since the blackout, five rooms full of people are listening to the same silence."
+}, {
+"speaker": "mara",
+"text": "Harbor's here."
+}, {
+"speaker": "leila",
+"text": "St. Agnes. Briefly. I have a man with a fish hook in him."
+}, {
+"speaker": "elena",
+"text": "Railyard. We're all here. The children too, they wanted to hear."
+}, {
+"speaker": "bill",
+"text": "Bill Okoye, for Maple Row. I, ah. I've never done this. Is my daughter on?"
+}, {
+"speaker": "leila",
+"text": "Hello, Dad."
+}, {
+"speaker": "warden",
+"text": "Civil defence desk. For the record, this is the first multi-district conference since the event. Somebody should say something important."
+}, {
+"choices": [{
+"actions": ["trust:mara:4", "trust:bill:4", "trust:leila:4"],
+"reply": "...I'm writing that down.",
+"reply_speaker": "bill",
+"text": "\"We're not here to be in charge of each other. We're here so nobody is alone.\""
+}, {
+"actions": ["trust:elena:5", "trust:warden:5"],
+"reply": "Ha! Then we're all doomed. Go on.",
+"reply_speaker": "elena",
+"text": "\"There's a machine up there that will only listen if we agree. So let's practise.\""
+}],
+"speaker": "player",
+"text": ""
+}, {
+"speaker": "narrator",
+"text": "They talk for two hours. Mostly about water. At the end nobody wants to be the first to switch off."
+}, {
+"speaker": "elena",
+"text": "One thing. Twelve channels on this backbone. We need four. I know the others will say the same. So who decides?"
+}, {
+"actions": ["open:lantern"],
+"flag": "c4_council_held",
+"speaker": "narrator",
+"text": "Nobody answers. It takes you a moment to understand that they're waiting for you."
+}]
+over_radio = true

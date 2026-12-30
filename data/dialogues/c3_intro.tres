@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_ubput"]
+
+[resource]
+script = ExtResource("1_ubput")
+id = "c3_intro"
+lines = [{
+"speaker": "narrator",
+"text": "Three nights after Rivermouth. You're tidying the bench with the scanner left running when it stops on a frequency nobody uses."
+}, {
+"speaker": "radio",
+"text": "...seven... three... one... two..."
+}, {
+"speaker": "player",
+"text": "That's the carrier. But this isn't 104.3."
+}, {
+"speaker": "narrator",
+"text": "The scanner moves on, and stops again, on another band. Then a third."
+}, {
+"if": {
+"recruited": "sam"
+},
+"speaker": "sam",
+"text": "Same count, same rhythm. But listen, put them side by side. The new ones are late. A fraction of a second, every time."
+}, {
+"journal": {
+"body": "The carrier's four numbers have appeared on 107.3, 152.650 and 468.100 MHz. Record and identify each one with the field scanner. If a copy is too noisy, move closer or aim the antenna.",
+"id": "c3_ghosts",
+"kind": "clue",
+"title": "Ghosts on the band"
+},
+"speaker": "player",
+"text": "Three copies, on three bands. If I record each one I can lay them over the original and see what's different."
+}]

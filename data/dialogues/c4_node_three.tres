@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_x4c3a"]
+
+[resource]
+script = ExtResource("1_x4c3a")
+id = "c4_node_three"
+lines = [{
+"speaker": "june",
+"text": "Saltmarsh, node three. Your signal's strength seven, it's 14 degrees here and there are 2,206 of us. Sorry. I count when I'm nervous."
+}, {
+"speaker": "player",
+"text": "Two thousand people?"
+}, {
+"speaker": "june",
+"text": "2,206. A baby on Tuesday. We flooded the low fields to keep the pumps from mattering. We're all right. We thought we were the only ones all right."
+}, {
+"speaker": "june",
+"text": "I've been logging the carrier. It dips for 0.4 of a second every 95 minutes, as if it's listening for something. I didn't answer. We were told not to."
+}, {
+"speaker": "player",
+"text": "Everybody was. I think that's what went wrong."
+}, {
+"actions": ["saga:contact:three"],
+"sfx": "signal_lock",
+"speaker": "june",
+"text": "Then that's 2,206 votes for answering it. I'll ask them properly. But I know them."
+}]
+over_radio = true

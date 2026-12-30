@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_pr3ac"]
+
+[resource]
+script = ExtResource("1_pr3ac")
+id = "c6_fitted"
+lines = [{
+"speaker": "halden",
+"text": "It dips every ninety-five minutes and listens for four tenths of a second. That's all the ear it has left. When it hears a quorum, it will open up properly."
+}, {
+"speaker": "player",
+"text": "Then let's call the roll."
+}]

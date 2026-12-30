@@ -91,3 +91,7 @@ Radio sources live in `SOURCES` and `HUNTS` in `scripts/systems/rf_sources.gd` (
 ## Network sites and contracts (v0.8)
 
 Network node kinds and sites live in `KINDS` and `SITES` in `scripts/systems/net_sites.gd` (kind, district, map position, height, the spot in the district, users and daily supply for settlements). Add a new site to `ORDER` too. Communication contracts use the objective types `net_node`, `net_pair` and `net_count` in `_contract(...)`. After adding a site, run `ONLY=net`: it checks the site against its district's scenery and other interactables. See `docs/communication-network.md`.
+
+## Chapters 3 to 6
+
+People, districts, blueprints, missions and dialogue for Chapters 3 to 6 are in `tools/story_data.gd`, which `tools/build_data.gd` calls. Rules, places to interact with and endings are in `scripts/systems/saga.gd`.

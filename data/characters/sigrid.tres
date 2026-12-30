@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_pvjfs"]
+
+[resource]
+script = ExtResource("1_pvjfs")
+id = "sigrid"
+display_name = "Sigrid Dahl"
+role = "Northlight, node nine"
+color = Color(0.65, 1, 0.75, 1)
+callsign = "NORTHLIGHT"
+bio = "Runs a polar research relay with eleven colleagues and forty dogs."

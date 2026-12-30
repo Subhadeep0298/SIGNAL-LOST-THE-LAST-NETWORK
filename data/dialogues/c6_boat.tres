@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_prlha"]
+
+[resource]
+script = ExtResource("1_prlha")
+id = "c6_boat"
+lines = [{
+"speaker": "mara",
+"text": "The Margaret-Ann hasn't been past the breakwater since the night. She'll do it. She's just thirsty."
+}, {
+"speaker": "player",
+"text": "Two cans?"
+}, {
+"speaker": "mara",
+"text": "Two cans there and back. I'll take you myself. I want to see who's been leaving that light on."
+}, {
+"choices": [{
+"actions": ["take:fuel_can:2", "flag:c6_passage", "trust:mara:5"],
+"if": {
+"item": ["fuel_can", 2]
+},
+"reply": "Then we go whenever you say. The tide doesn't mind waiting for this one.",
+"show_locked": true,
+"text": "Hand over two fuel cans."
+}, {
+"end": true,
+"reply": "I'll keep her warm. Elena trades fuel, and there's the depot at the Cannery.",
+"text": "Not yet."
+}],
+"speaker": "mara",
+"text": ""
+}, {
+"sfx": "quest_complete",
+"speaker": "narrator",
+"text": "Node one is on your travel map. Mara will take you across, and back, as often as you need."
+}]
+over_radio = true

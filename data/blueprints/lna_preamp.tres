@@ -1,0 +1,160 @@
+[gd_resource type="Resource" script_class="BlueprintData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/blueprint_data.gd" id="1_yplpe"]
+
+[resource]
+script = ExtResource("1_yplpe")
+id = "lna_preamp"
+display_name = "Low-Noise Preamplifier"
+level = 6
+description = "Satellites are faint. This stage sits at the dish and lifts their signal above the noise of everything that follows it."
+output_item = "lna_preamp"
+test_kind = "preamp"
+slots = [{
+"accepts": "rf_connector",
+"id": "J1",
+"label": "J1 From dish",
+"pins": {
+"in": Vector2(60, 0)
+},
+"polarized": false,
+"pos": Vector2(120, 330)
+}, {
+"accepts": "capacitor_ceramic",
+"id": "C1",
+"label": "C1 Input cap",
+"pins": {
+"a": Vector2(-55, 0),
+"b": Vector2(55, 0)
+},
+"polarized": false,
+"pos": Vector2(320, 330)
+}, {
+"accepts": "resistor_10k",
+"id": "R1",
+"label": "R1 Bias",
+"pins": {
+"a": Vector2(0, -60),
+"b": Vector2(0, 60)
+},
+"polarized": false,
+"pos": Vector2(480, 150)
+}, {
+"accepts": "inductor_coil",
+"id": "L1",
+"label": "L1 RF choke",
+"pins": {
+"a": Vector2(0, -60),
+"b": Vector2(0, 60)
+},
+"polarized": false,
+"pos": Vector2(740, 150)
+}, {
+"accepts": "transistor_npn",
+"id": "Q1",
+"label": "Q1 Low noise",
+"pins": {
+"b": Vector2(-65, 0),
+"c": Vector2(30, -55),
+"e": Vector2(30, 60)
+},
+"polarized": false,
+"pos": Vector2(660, 350)
+}, {
+"accepts": "resistor_220",
+"id": "R2",
+"label": "R2 Stabiliser",
+"pins": {
+"a": Vector2(0, -50),
+"b": Vector2(0, 50)
+},
+"polarized": false,
+"pos": Vector2(690, 530)
+}, {
+"accepts": "capacitor_ceramic",
+"id": "C2",
+"label": "C2 Output cap",
+"pins": {
+"a": Vector2(-55, 0),
+"b": Vector2(55, 0)
+},
+"polarized": false,
+"pos": Vector2(900, 290)
+}, {
+"accepts": "rf_connector",
+"id": "J2",
+"label": "J2 To receiver",
+"pins": {
+"out": Vector2(-60, 0)
+},
+"polarized": false,
+"pos": Vector2(1110, 170)
+}, {
+"accepts": "battery_9v",
+"id": "B1",
+"label": "B1 Battery",
+"pins": {
+"+": Vector2(0, -70),
+"-": Vector2(0, 70)
+},
+"polarized": true,
+"pos": Vector2(1110, 430)
+}]
+nets = [{
+"explain": "The dish feed enters through C1, which keeps DC off the cable.",
+"name": "Dish input",
+"pins": ["J1.in", "C1.a"],
+"symptom": "Hiss only: nothing from the dish gets in.",
+"volts": 0.0
+}, {
+"explain": "R1 biases Q1, and C1 brings the signal to the same point.",
+"name": "Base",
+"pins": ["C1.b", "R1.b", "Q1.b"],
+"symptom": "No gain: the transistor is off.",
+"volts": 5.6
+}, {
+"explain": "Battery + feeds the bias resistor and the choke.",
+"name": "Supply",
+"pins": ["B1.+", "R1.a", "L1.a"],
+"symptom": "Dead: no supply.",
+"volts": 9.0
+}, {
+"explain": "The choke passes DC but blocks RF, so the amplified signal has to leave through C2.",
+"name": "Collector",
+"pins": ["L1.b", "Q1.c", "C2.a"],
+"symptom": "No output: the collector is unloaded.",
+"volts": 9.0
+}, {
+"explain": "C2 passes the signal on and keeps DC away from the receiver.",
+"name": "Output",
+"pins": ["C2.b", "J2.out"],
+"symptom": "The receiver hears nothing new.",
+"volts": 0.0
+}, {
+"explain": "R2 gives a little feedback, which stops the stage oscillating.",
+"name": "Emitter",
+"pins": ["Q1.e", "R2.a"],
+"symptom": "It howls: nothing holds the gain steady.",
+"volts": 5.0
+}, {
+"explain": "Current returns to battery − through R2.",
+"name": "Ground",
+"pins": ["R2.b", "B1.-"],
+"symptom": "Dead: no return path.",
+"volts": 0.0
+}]
+supply_pos = "B1.+"
+supply_neg = "B1.-"
+slot_hints = {
+"B1": "9 V supply.",
+"C1": "Passes RF, blocks DC.",
+"C2": "Hands the signal on.",
+"J1": "From the dish feed.",
+"J2": "To the receiver.",
+"L1": "Feeds DC, blocks RF.",
+"Q1": "The quiet one. Everything depends on it.",
+"R1": "Turns Q1 on.",
+"R2": "Keeps the stage stable."
+}
+learning_notes = ["The first amplifier sets the noise of the whole receiver, so it goes at the antenna, before the cable loss.", "A choke is a wire to DC and a wall to RF."]
+xp_reward = 90

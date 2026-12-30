@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_gktp5"]
+
+[resource]
+script = ExtResource("1_gktp5")
+id = "arjun_intro"
+lines = [{
+"speaker": "arjun",
+"text": "A person! A new person! Ruth, there's a person!"
+}, {
+"speaker": "arjun",
+"text": "Arjun Nair, Railyard Camp, radio watch. Extremely absent. I followed the carrier out here to give it a piece of my mind. Turned out it's strongest everywhere. I'd rowed for nine hours by then."
+}, {
+"speaker": "player",
+"text": "Elena's people think you're dead."
+}, {
+"speaker": "arjun",
+"text": "Oh no. Has she been keeping my chair? She has, hasn't she? Tell her I'm all right. Tell her I've still got the thermos. Don't tell her about the boat."
+}]

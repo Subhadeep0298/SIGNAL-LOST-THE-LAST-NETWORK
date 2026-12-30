@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_wn5rb"]
+
+[resource]
+script = ExtResource("1_wn5rb")
+id = "c5_tell"
+lines = [{
+"speaker": "narrator",
+"text": "You're home. The common channel is open in front of you, with five cities and a thousand kitchens at the other end of it. You could say it right now."
+}, {
+"speaker": "player",
+"text": "Someone chose this. She may have saved forty million people. The ones she didn't save had names, and their families are listening."
+}, {
+"speaker": "bill",
+"text": "You've gone quiet, love. It's bad, isn't it?"
+}, {
+"choices": [{
+"actions": ["decision:truth:everyone", "trust:mara:8", "trust:elena:6", "trust:bill:5", "trust:warden:-5"],
+"goto": "all",
+"if": {
+"undecided": "truth"
+},
+"text": "Tell everyone, all of it, tonight."
+}, {
+"actions": ["decision:truth:council", "trust:warden:8", "trust:leila:6", "trust:mara:-3"],
+"goto": "few",
+"if": {
+"undecided": "truth"
+},
+"text": "Tell the council first, and let them choose how to say it."
+}, {
+"goto": "after",
+"if": {
+"decided": "truth"
+},
+"text": "Go on."
+}],
+"speaker": "player",
+"text": ""
+}, {
+"label": "all"
+}, {
+"speaker": "narrator",
+"text": "You play the recording from beginning to end. Afterwards nobody speaks for eleven minutes. You count."
+}, {
+"speaker": "elena",
+"text": "My brother was on a ventilator. ...Play it again."
+}, {
+"goto": "after",
+"speaker": "mara",
+"text": "I've hated that voice on the radio every night since it started. And it was only ever asking us to come and turn it off."
+}, {
+"label": "few"
+}, {
+"speaker": "narrator",
+"text": "Six people hear it, on a channel with the others switched off. It's the first time you've ever switched the others off."
+}, {
+"speaker": "leila",
+"text": "Eleven times. I've done that sum. Not that big. But I've done it, at three in the morning, with two beds and three patients. God help her."
+}, {
+"goto": "after",
+"speaker": "warden",
+"text": "We'll tell them. In the right words, in daylight. I'll write it. I'm tired of being good at that."
+}, {
+"label": "after"
+}, {
+"speaker": "mara",
+"text": "Lamp lit, it said. There's a light out past the pier. I've seen it from the harbour wall every clear night for years. I thought it was a buoy."
+}, {
+"speaker": "player",
+"text": "Due east?"
+}, {
+"speaker": "mara",
+"text": "Due east."
+}, {
+"actions": ["flag:c5_told"],
+"end": true,
+"flag": "chapter5_complete",
+"sfx": "quest_complete",
+"speaker": "narrator",
+"text": "CHAPTER 5 COMPLETE: THE SOURCE"
+}]
+over_radio = true

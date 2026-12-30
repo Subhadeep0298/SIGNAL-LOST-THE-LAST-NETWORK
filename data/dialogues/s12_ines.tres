@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_hofus"]
+
+[resource]
+script = ExtResource("1_hofus")
+id = "s12_ines"
+lines = [{
+"speaker": "ines",
+"text": "Rivermouth. Go ahead, node four."
+}, {
+"speaker": "player",
+"text": "Odd question. Have you ever stripped a Perkins diesel with a butter knife?"
+}, {
+"speaker": "narrator",
+"text": "Silence. You check that the link is still up. It is."
+}, {
+"speaker": "ines",
+"text": "It was a palette knife. And the timing was fine. It was HIS timing that was wrong."
+}, {
+"flag": "s12_asked_ines",
+"speaker": "ines",
+"text": "Tomas is alive? You're looking at him? Is he eating? He's thin when he doesn't eat. Tell him... no. Tell him he was wrong about the engine. He'll know what it means."
+}]
+over_radio = true

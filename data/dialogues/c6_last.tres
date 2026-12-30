@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_vspmi"]
+
+[resource]
+script = ExtResource("1_vspmi")
+id = "c6_last"
+lines = [{
+"speaker": "narrator",
+"text": "The bar fills. The dish, the platform, the little lit window: for one second everything on the sea seems to be holding still."
+}, {
+"if": {
+"flag": "ending_dawn"
+},
+"speaker": "lantern",
+"text": "RECEIVED. ALL CLEAR. I AM LETTING GO NOW. PLEASE LOOK AFTER EACH OTHER."
+}, {
+"if": {
+"flag": "ending_nine"
+},
+"speaker": "lantern",
+"text": "RECEIVED. NINE KEYS TO NINE HANDS. I WILL OPEN WHAT YOU OPEN AND CLOSE WHAT YOU CLOSE. THANK YOU FOR ALL COMING."
+}, {
+"if": {
+"flag": "ending_empty"
+},
+"speaker": "lantern",
+"text": "RECEIVED. STANDING DOWN. I WAS GLAD TO BE OF USE. GOODNIGHT."
+}, {
+"if": {
+"flag": "ending_watch"
+},
+"speaker": "lantern",
+"text": "RECEIVED. HOLDING. IT IS EASIER NOW THAT SOMEONE IS THERE."
+}, {
+"speaker": "narrator",
+"text": "Nobody on the channel says anything. Then somebody laughs, one of the children at the Railyard, and that sets everybody off."
+}, {
+"speaker": "player",
+"text": "This is node four. Thank you, everyone. ...Is anyone still there?"
+}, {
+"speaker": "mara",
+"text": "Harbor-1. Still here. We're all still here."
+}, {
+"end": true,
+"flag": "chapter6_complete",
+"sfx": "quest_complete",
+"speaker": "narrator",
+"text": "CHAPTER 6 COMPLETE: LAST TRANSMISSION"
+}]
+over_radio = true

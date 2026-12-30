@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_c7lhq"]
+
+[resource]
+script = ExtResource("1_c7lhq")
+id = "c6_01_passage"
+chapter = 6
+title = "Due East"
+description = "Node one is a weather platform out at sea. Bring something that can speak to Lantern, and find a way across."
+objectives = [{
+"count": 1,
+"id": "research",
+"markers": ["research_station"],
+"target": "advanced_stations",
+"text": "Research Advanced Communication Stations",
+"type": "research"
+}, {
+"count": 1,
+"id": "build",
+"markers": ["electronics_bench"],
+"target": "lantern_uplink",
+"text": "Build the Lantern uplink at the electronics bench",
+"type": "build"
+}, {
+"count": 1,
+"id": "boat",
+"markers": [],
+"target": "c6_passage",
+"text": "Ask Mara for the boat (The Lantern file; needs 2 fuel cans)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"engineering": 60
+}
+}
+next_missions = Array[String](["c6_02_node_one"])
+start_dialogue = "c6_intro"

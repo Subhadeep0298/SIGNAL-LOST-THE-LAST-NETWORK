@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_affxu"]
+
+[resource]
+script = ExtResource("1_affxu")
+id = "c4_node_six"
+lines = [{
+"speaker": "aldous",
+"text": "...light airs from the north-west, visibility good, and that is the weather at Highmoor for nobody at all. Good evening, nobody."
+}, {
+"speaker": "player",
+"text": "Good evening, Highmoor. This is node four."
+}, {
+"speaker": "narrator",
+"text": "A very long pause. Something falls over."
+}, {
+"speaker": "aldous",
+"text": "I'm eighty-one. You might have coughed first."
+}, {
+"speaker": "aldous",
+"text": "I've read the weather every night. My late wife used to say someone is always listening. I'd rather begun to think she was being kind."
+}, {
+"speaker": "player",
+"text": "She was right. I've got a question for you. Did you ever deal with a Project Lantern?"
+}, {
+"journal": {
+"body": "Aldous Finch at Highmoor: Lantern's people took over an old weather platform at sea, east of a harbour. They called it node one, and there was always a lamp in the window.",
+"id": "c4_platform",
+"kind": "clue",
+"title": "Node one had a lamp"
+},
+"speaker": "aldous",
+"text": "Lantern! They took over one of our old weather platforms. Out at sea, east of a harbour. Node one, they called it. They kept a lamp in the window. The pilots used to like it."
+}, {
+"actions": ["saga:contact:six"],
+"sfx": "signal_lock",
+"speaker": "aldous",
+"text": "Count me in for whatever it is. And do call again. Tomorrow will be fine, with a little cloud."
+}]
+over_radio = true

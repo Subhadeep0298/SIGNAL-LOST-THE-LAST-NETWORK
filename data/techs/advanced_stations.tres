@@ -8,10 +8,11 @@ id = "advanced_stations"
 branch = "Infrastructure"
 tier = 3
 display_name = "Advanced Communication Stations"
-description = "Satellite ground terminals."
+description = "Satellite ground terminals. Unlocks the Lantern Uplink."
 cost = {
 "rf_module": 4,
 "solar_cell": 4
 }
 prerequisites = Array[String](["automated_maintenance"])
+unlocks_blueprints = Array[String](["lantern_uplink"])
 chapter_lock = 5

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_7q62q"]
+
+[resource]
+script = ExtResource("1_7q62q")
+id = "c5_door_again"
+lines = [{
+"speaker": "narrator",
+"text": "The lift waits with its door open. Level B is on your travel map."
+}]

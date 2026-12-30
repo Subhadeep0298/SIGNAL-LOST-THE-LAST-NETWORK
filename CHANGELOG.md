@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.0: The complete story (2026-12-30)
+
+- Chapters 3 to 6: DEAD FREQUENCIES, THE NETWORK, THE SOURCE and LAST TRANSMISSION, with 16 missions, four endings and an epilogue shaped by your decisions.
+- Three districts: Cinder Hill Earth Station, Meridian Level B and Lantern Control, Node One.
+- Three builds: low-noise preamplifier, short wave transceiver and Lantern uplink.
+- New screens: The Lantern file, satellite tracking, short wave, emergency power board, incident wall and epilogue.
+- Side stories: Night Tapes (six hidden recordings), The Other Varga and Radio Watch.
+- Fixed: a long blueprint list pushed the bench's board and test button off the screen.
+- Fixed: an interact prompt could stay on screen after you left the district.
+- Fixed: waiting a time that isn't a multiple of ten minutes lost the remainder.
+- Bench footprints show only the part reference when the full name would run under the pins.
+- `tests/run_all.sh` runs every suite in parallel. 93 new checks (785 in total).
+- Saves are still version 3. Older saves continue at Chapter 3 once Chapter 2 is complete.
+
 ## 0.12.1: Fix for empty conversation boxes (2026-12-15)
 
 - Fixed: when a conversation offered replies (the Harbor radio call, talking to survivors), the box could grow far taller than the screen and show up empty, because long reply buttons measured themselves before they knew their width. Replies now wrap inside buttons of normal height.

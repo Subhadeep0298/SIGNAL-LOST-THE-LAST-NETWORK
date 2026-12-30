@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_723ju"]
+
+[resource]
+script = ExtResource("1_723ju")
+id = "c5_arrive"
+lines = [{
+"speaker": "narrator",
+"text": "The doors open on the dark and the smell of old coffee. Your torch finds a corridor of glass rooms, chairs pushed back, a cardigan over one of them."
+}, {
+"speaker": "player",
+"text": "They left in a hurry. But they left tidy. Nobody ran."
+}, {
+"speaker": "player",
+"text": "There's a generator ticking over somewhere. It's been waiting to be asked."
+}]

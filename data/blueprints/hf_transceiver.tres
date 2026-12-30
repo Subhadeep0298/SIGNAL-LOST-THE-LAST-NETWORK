@@ -1,0 +1,175 @@
+[gd_resource type="Resource" script_class="BlueprintData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/blueprint_data.gd" id="1_tsmvd"]
+
+[resource]
+script = ExtResource("1_tsmvd")
+id = "hf_transceiver"
+display_name = "Short Wave Transceiver"
+level = 7
+description = "VHF stops at the horizon. Short wave goes up, bends off the ionosphere and comes down in another country."
+output_item = "hf_transceiver"
+test_kind = "hf"
+slots = [{
+"accepts": "battery_9v",
+"id": "B1",
+"label": "B1 Battery",
+"pins": {
+"+": Vector2(0, -70),
+"-": Vector2(0, 70)
+},
+"polarized": true,
+"pos": Vector2(110, 330)
+}, {
+"accepts": "switch_toggle",
+"id": "S1",
+"label": "S1 Power",
+"pins": {
+"a": Vector2(-60, 0),
+"b": Vector2(60, 0)
+},
+"polarized": false,
+"pos": Vector2(290, 120)
+}, {
+"accepts": "rf_module",
+"id": "U1",
+"label": "U1 Radio module",
+"pins": {
+"+": Vector2(0, -65),
+"-": Vector2(0, 65),
+"out": Vector2(75, -25),
+"rx": Vector2(75, 30)
+},
+"polarized": false,
+"pos": Vector2(430, 340)
+}, {
+"accepts": "mosfet",
+"id": "Q1",
+"label": "Q1 Power amp",
+"pins": {
+"d": Vector2(30, -55),
+"g": Vector2(-65, 0),
+"s": Vector2(30, 60)
+},
+"polarized": false,
+"pos": Vector2(730, 290)
+}, {
+"accepts": "inductor_coil",
+"id": "L1",
+"label": "L1 PA choke",
+"pins": {
+"a": Vector2(-60, 0),
+"b": Vector2(60, 0)
+},
+"polarized": false,
+"pos": Vector2(860, 120)
+}, {
+"accepts": "capacitor_variable",
+"id": "C1",
+"label": "C1 Tuning",
+"pins": {
+"a": Vector2(-55, 0),
+"b": Vector2(55, 0)
+},
+"polarized": false,
+"pos": Vector2(1000, 270)
+}, {
+"accepts": "coax_cable",
+"id": "J1",
+"label": "J1 Aerial feed",
+"pins": {
+"core": Vector2(0, -60),
+"shield": Vector2(0, 60)
+},
+"polarized": false,
+"pos": Vector2(1150, 440)
+}, {
+"accepts": "opamp",
+"id": "U2",
+"label": "U2 Audio",
+"pins": {
+"+": Vector2(0, -50),
+"-": Vector2(0, 50),
+"in": Vector2(-70, 0),
+"out": Vector2(70, 0)
+},
+"polarized": false,
+"pos": Vector2(690, 520)
+}, {
+"accepts": "speaker",
+"id": "SP1",
+"label": "SP1 Speaker",
+"pins": {
+"a": Vector2(-55, 0),
+"b": Vector2(55, 0)
+},
+"polarized": false,
+"pos": Vector2(930, 510)
+}]
+nets = [{
+"explain": "Battery + goes to the switch.",
+"name": "Battery +",
+"pins": ["B1.+", "S1.a"],
+"symptom": "Dead: no power.",
+"volts": 9.0
+}, {
+"explain": "The switch feeds the module, the amplifier choke and the audio stage.",
+"name": "Supply",
+"pins": ["S1.b", "U1.+", "L1.a", "U2.+"],
+"symptom": "Parts of the set stay dark.",
+"volts": 9.0
+}, {
+"explain": "The module drives the MOSFET gate.",
+"name": "Drive",
+"pins": ["U1.out", "Q1.g"],
+"symptom": "No output power: the amplifier has nothing to amplify.",
+"volts": 3.0
+}, {
+"explain": "The choke feeds the drain, and the RF leaves through C1.",
+"name": "Drain",
+"pins": ["L1.b", "Q1.d", "C1.a"],
+"symptom": "Q1 runs cold: it has no supply or no load.",
+"volts": 9.0
+}, {
+"explain": "C1 tunes out the wire's reactance so power goes into the sky.",
+"name": "Aerial",
+"pins": ["C1.b", "J1.core"],
+"symptom": "All the power comes back: the aerial isn't connected.",
+"volts": 0.0
+}, {
+"explain": "The module's receive output feeds the audio amplifier.",
+"name": "Received audio",
+"pins": ["U1.rx", "U2.in"],
+"symptom": "It sends but can't hear.",
+"volts": 0.1
+}, {
+"explain": "The op-amp drives the speaker.",
+"name": "Speaker",
+"pins": ["U2.out", "SP1.a"],
+"symptom": "Silence from the speaker.",
+"volts": 4.5
+}, {
+"explain": "Everything shares battery −, the cable shield included.",
+"name": "Ground",
+"pins": ["B1.-", "U1.-", "Q1.s", "U2.-", "SP1.b", "J1.shield"],
+"symptom": "It hums and nothing works right.",
+"volts": 0.0
+}]
+supply_pos = "B1.+"
+supply_neg = "B1.-"
+extra_cost = {
+"copper_wire": 4
+}
+slot_hints = {
+"B1": "Bench supply for testing.",
+"C1": "Tunes the aerial.",
+"J1": "To the wire beam on the roof.",
+"L1": "Feeds the drain.",
+"Q1": "Forty watts, if you're kind to it.",
+"S1": "Power switch.",
+"SP1": "Other people live in here.",
+"U1": "Makes and hears the signal.",
+"U2": "Lifts the audio."
+}
+learning_notes = ["Each distance has a highest usable frequency. Above it a signal passes into space.", "By day the lower ionosphere absorbs low bands. By night they come alive."]
+xp_reward = 110

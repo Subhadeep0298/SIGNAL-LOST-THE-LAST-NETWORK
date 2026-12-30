@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_g7apo"]
+
+[resource]
+script = ExtResource("1_g7apo")
+id = "lantern_uplink"
+display_name = "Lantern Uplink"
+description = "A satellite uplink that speaks Lantern's own protocol. There is one job for it."
+category = 5
+rarity = 3
+max_stack = 1
+symbol = "device"
+color = Color(1, 0.6, 0.4, 1)
+specs = {
+"Key": "needs release",
+"Uplink": "UHF, 25 W"
+}

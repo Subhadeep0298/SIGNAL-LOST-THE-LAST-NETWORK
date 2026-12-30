@@ -30,6 +30,11 @@ const PANELS := {
 	"scanner": "res://scripts/ui/scanner_panel.gd",
 	"netops": "res://scripts/ui/net_panel.gd",
 	"restore": "res://scripts/ui/restoration_panel.gd",
+	"lantern": "res://scripts/ui/lantern_panel.gd",
+	"dish": "res://scripts/ui/dish_panel.gd",
+	"hf": "res://scripts/ui/hf_panel.gd",
+	"bus": "res://scripts/ui/bus_panel.gd",
+	"evidence": "res://scripts/ui/evidence_panel.gd",
 }
 
 var root: Control
@@ -93,6 +98,9 @@ func open_panel(name: String, args: Dictionary = {}) -> void:
 	var from_pause: bool = is_instance_valid(current_panel) and current_panel.get_meta("panel_name", "") == "pause" \
 		and name in ["save_slots", "settings"]
 	close_panels()
+	if name == "epilogue":
+		show_epilogue()
+		return
 	var path: String = PANELS.get(name, "")
 	if path == "":
 		return
@@ -154,6 +162,12 @@ func fade_to(alpha: float, t := 0.4) -> Tween:
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", alpha, t)
 	return tw
+
+func show_epilogue() -> EpilogueCard:
+	var c := EpilogueCard.new()
+	root.add_child(c)
+	c.play(Saga.epilogue())
+	return c
 
 func show_chapter_card(title: String, subtitle: String, body: String) -> ChapterCard:
 	var c := ChapterCard.new()

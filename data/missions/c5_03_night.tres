@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_67lrn"]
+
+[resource]
+script = ExtResource("1_67lrn")
+id = "c5_03_night"
+chapter = 5
+title = "Forty-Eight Minutes"
+description = "Everything that happened that night is written down somewhere. Put it in order."
+objectives = [{
+"count": 1,
+"id": "grey",
+"markers": ["dn_level_b_greyfield"],
+"target": "read_dn_level_b_greyfield",
+"text": "Read the Greyfield briefing",
+"type": "flag"
+}, {
+"count": 1,
+"id": "clock",
+"markers": ["dn_level_b_clock"],
+"target": "read_dn_level_b_clock",
+"text": "Read the countdown printout",
+"type": "flag"
+}, {
+"count": 1,
+"id": "order",
+"markers": ["saga_evidence"],
+"target": "c5_timeline",
+"text": "Put the night in order on the incident room wall",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"exploration": 60
+}
+}
+next_missions = Array[String](["c5_04_archive"])
+complete_dialogue = "c5_ordered"

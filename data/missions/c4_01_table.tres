@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_cvexh"]
+
+[resource]
+script = ExtResource("1_cvexh")
+id = "c4_01_table"
+chapter = 4
+title = "A Seat at the Table"
+description = "Lantern will listen to nodes, not to lone voices. First this city has to be able to speak as one."
+objectives = [{
+"count": 1,
+"id": "three",
+"markers": [],
+"target": "c4_three",
+"text": "Connect three settlements to your network (Network operations)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "council",
+"markers": [],
+"target": "c4_council_held",
+"text": "Hold the first council over the network (Workshop menu, The Lantern file)",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"microcontroller": 1
+},
+"xp": {
+"networking": 40
+}
+}
+next_missions = Array[String](["c4_02_shares"])
+start_dialogue = "c4_intro"

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_ytfp4"]
+
+[resource]
+script = ExtResource("1_ytfp4")
+id = "c4_node_two"
+lines = [{
+"speaker": "narrator",
+"text": "Through the hiss, impossibly, a church bell."
+}, {
+"speaker": "emil",
+"text": "Stonebridge. This is Stonebridge, node two. If that is a recording I shall be extremely upset."
+}, {
+"speaker": "player",
+"text": "It's not a recording. This is node four. We've got a harbour, a hospital, a railway and a very patient bus driver."
+}, {
+"speaker": "emil",
+"text": "A bus driver! We've had no post, no trains and no news. I ring the hours so people know that time is still going on."
+}, {
+"speaker": "emil",
+"text": "We had an order, you know. Do not answer the carrier. I kept that order for weeks. I should like very much to know who wrote it."
+}, {
+"speaker": "player",
+"text": "So would I. Will you stand with us, when it matters?"
+}, {
+"actions": ["saga:contact:two"],
+"sfx": "signal_lock",
+"speaker": "emil",
+"text": "My dear friend, I'd stand with you if you were selling encyclopaedias."
+}]
+over_radio = true

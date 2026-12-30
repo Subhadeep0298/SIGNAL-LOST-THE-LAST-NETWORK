@@ -10,6 +10,7 @@ var model: PlayerModel
 var joystick_vector := Vector2.ZERO   # set by the HUD joystick
 var run_toggle := false               # set by the HUD run button
 var current_target: Interactable = null
+var _had_target := false
 var controls_enabled := true
 var _step_dist := 0.0
 ## Out of breath: no running until energy recovers (stops run/walk flicker at 0).
@@ -140,7 +141,10 @@ func _update_target() -> void:
 		if score < best_d:
 			best_d = score
 			best = it
-	if best != current_target:
+	# A freed target compares equal to null, so check for it by name: otherwise
+	# its prompt would stay on the HUD after leaving the area.
+	if best != current_target or (best == null and _had_target):
+		_had_target = best != null
 		current_target = best
 		EventBus.interact_target_changed.emit(best)
 

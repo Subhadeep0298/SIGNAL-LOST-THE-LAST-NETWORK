@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_bqsyy"]
+
+[resource]
+script = ExtResource("1_bqsyy")
+id = "c3_rivermouth_chat"
+lines = [{
+"speaker": "ines",
+"text": "Rivermouth. All quiet. The parcel went off this morning with the boat."
+}, {
+"if": {
+"not_flag": "chapter4_complete"
+},
+"speaker": "ines",
+"text": "It's strange, isn't it? A month of nothing, and now I get annoyed when you're late."
+}, {
+"if": {
+"flag": "chapter4_complete"
+},
+"speaker": "ines",
+"text": "I counted eleven stations on the common channel last night. Eleven! I had to ask someone to stop singing."
+}]
+over_radio = true
