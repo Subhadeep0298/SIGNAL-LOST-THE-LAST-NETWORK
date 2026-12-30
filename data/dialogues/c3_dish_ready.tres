@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_5ok8x"]
+
+[resource]
+script = ExtResource("1_5ok8x")
+id = "c3_dish_ready"
+lines = [{
+"speaker": "player",
+"text": "It has the same four numbers in it. But there's more folded underneath: a lot more, sent fast, meant for a dish like this one."
+}, {
+"journal": {
+"body": "A satellite pass lasts just over a minute on the desk. Keep the dish on it, and keep the receiver on its frequency: it arrives high and leaves low. Whatever I copy is kept, so a second pass can finish the job.",
+"id": "c3_doppler",
+"kind": "note",
+"title": "Following a satellite"
+},
+"speaker": "player",
+"text": "It only lasts while the thing is above the horizon. The dish has to follow it, and the receiver has to follow its pitch as it goes by, like a train whistle."
+}]

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_f4xum"]
+
+[resource]
+script = ExtResource("1_f4xum")
+id = "c4_02_shares"
+chapter = 4
+title = "Twelve Channels"
+description = "The backbone carries twelve voices at once, and five groups want sixteen or more. Someone has to decide, and they've all looked at you."
+objectives = [{
+"count": 1,
+"id": "fuel",
+"markers": [],
+"target": "c4_fuel_settled",
+"text": "Settle the argument about the diesel (The Lantern file)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "plan",
+"markers": [],
+"target": "c4_shares_set",
+"text": "Share out the twelve channels (The Lantern file, Council)",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"opamp": 1,
+"rf_module": 2
+},
+"xp": {
+"networking": 50
+}
+}
+next_missions = Array[String](["c4_03_far"])
+complete_dialogue = "c4_shares_done"

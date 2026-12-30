@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_rkc6m"]
+
+[resource]
+script = ExtResource("1_rkc6m")
+id = "c6_key_ok"
+lines = [{
+"speaker": "lantern",
+"text": "RELEASE KEY ACCEPTED. STATE YOUR WISH IN PLAIN WORDS. I WILL DO AS THE NODES ASK."
+}, {
+"speaker": "player",
+"text": "Two one three seven. The same way out as in. You just have to walk it backwards."
+}, {
+"speaker": "halden",
+"text": "I did say it was simple."
+}, {
+"journal": {
+"body": "Lantern is listening. ALL CLEAR lifts the silence everywhere at once. OPEN TO THE NINE shares the keys, but needs all nine nodes. STAND DOWN switches Lantern off for good. KEEP HOLDING waits until Greyfield is certainly dead. If a city is missing, I can still go home and call it.",
+"id": "c6_choice",
+"kind": "note",
+"title": "What to ask"
+},
+"speaker": "player",
+"text": "It'll do what we ask. Once. So we'd better know what we want."
+}]

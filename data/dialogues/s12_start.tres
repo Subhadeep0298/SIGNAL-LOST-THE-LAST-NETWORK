@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_hguo5"]
+
+[resource]
+script = ExtResource("1_hguo5")
+id = "s12_start"
+lines = [{
+"speaker": "tomas",
+"text": "That operator you talk to in the east. What did you say the name was?"
+}, {
+"speaker": "player",
+"text": "Ines. Ines Varga. ...Oh."
+}, {
+"speaker": "tomas",
+"text": "It's a common enough name."
+}, {
+"speaker": "narrator",
+"text": "He goes on wiping a spanner that is already clean."
+}, {
+"actions": ["start_mission:s12_the_other_varga"],
+"speaker": "tomas",
+"text": "My sister went out to the river valleys. Nine years ago. We'd had an argument about an engine. If you happen to be talking. You could ask if she's ever stripped a Perkins diesel with a butter knife."
+}]

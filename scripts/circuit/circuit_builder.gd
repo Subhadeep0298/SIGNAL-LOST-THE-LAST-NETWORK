@@ -5,7 +5,7 @@ class_name CircuitBuilder
 extends RefCounted
 
 const PIN_LABELS := {"+": "+", "-": "−", "a": "A", "b": "B", "k": "K", "c": "C", "e": "E",
-	"in": "IN", "out": "OUT", "core": "core", "shield": "shield"}
+	"in": "IN", "out": "OUT", "core": "core", "shield": "shield", "g": "G", "d": "D", "s": "S", "rx": "RX", "gnd": "GND"}
 
 ## placements: {slot_id: {"item": item_id, "flipped": bool}}
 ## wires: [["SLOT.pin", "SLOT.pin"], ...]
@@ -215,4 +215,10 @@ static func test_report(bp: BlueprintData) -> Array:
 			return ["Supply: 9.00 V, idle current 4 mA", "Tank circuit resonance sweeps 88–108 MHz", "Detector output present, Q1 biased at 0.65 V", "Result: audio from the speaker. Receiver works."]
 		"antenna":
 			return ["Driven element matched through the coax", "SWR 1.4 : 1 at 98.6 MHz", "Forward gain ≈ 9 dBi, beamwidth ≈ 60°", "Result: directional antenna ready to mount."]
+		"preamp":
+			return ["Supply: 9.00 V, collector current 25 mA", "Gain 18 dB, stable at every frequency tried", "Noise figure 1.2 dB: quieter than the cable it replaces", "Result: ready to fit at the dish."]
+		"hf":
+			return ["Supply switched, module and audio stage awake", "Output 40 W into the test load on 7.1 MHz", "Receiver hears distant thunder on 3.7 MHz", "Result: the wire beam on the roof is connected. Call someone."]
+		"uplink":
+			return ["5.00 V logic supply, controller running", "Test message hops across 16 channels without an error", "Output 25 W, clean spectrum", "Result: Lantern could hear this."]
 	return ["Test passed."]

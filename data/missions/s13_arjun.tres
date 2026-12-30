@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_iel75"]
+
+[resource]
+script = ExtResource("1_iel75")
+id = "s13_arjun"
+title = "Radio Watch"
+description = "The Railyard's radio operator left to follow the carrier, and didn't come back. Elena still keeps his chair empty."
+objectives = [{
+"count": 1,
+"id": "find",
+"markers": ["npc_arjun"],
+"target": "dlg_arjun_intro",
+"text": "Find Arjun",
+"type": "flag"
+}, {
+"count": 1,
+"id": "tell",
+"markers": ["npc_elena"],
+"target": "s13_told_elena",
+"text": "Tell Elena",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"fuel_can": 2
+},
+"xp": {
+"communication": 30,
+"exploration": 50
+}
+}
+is_side = true
+giver = "elena"

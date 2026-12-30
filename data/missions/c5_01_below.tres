@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_gmikb"]
+
+[resource]
+script = ExtResource("1_gmikb")
+id = "c5_01_below"
+chapter = 5
+title = "The Floor Below"
+description = "The Meridian annex has a service lift with no floor marked on it."
+objectives = [{
+"count": 1,
+"id": "door",
+"markers": ["saga_door"],
+"target": "c5_door_open",
+"text": "Open the service lift at the Meridian annex (civil defence keycard, relay, microcontroller)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "enter",
+"markers": [],
+"target": "visited_level_b",
+"text": "Go down to Level B (travel map)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"exploration": 40
+}
+}
+next_missions = Array[String](["c5_02_bus"])
+start_dialogue = "c5_intro"
+complete_dialogue = "c5_arrive"

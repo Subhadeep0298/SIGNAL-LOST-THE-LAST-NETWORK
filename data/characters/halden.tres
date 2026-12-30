@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_50jkq"]
+
+[resource]
+script = ExtResource("1_50jkq")
+id = "halden"
+display_name = "Dr. Ruth Halden"
+role = "Director, Project Lantern"
+color = Color(0.9, 0.9, 1, 1)
+category = "leader"
+personality = "Exact and unhurried. Doesn't defend herself unless asked, and then does it badly."
+background = "Designed Lantern and gave it its last order. Has kept node one's lamp lit every night since."
+skills = {
+"Cryptography": 5,
+"Patience": 5,
+"Systems": 5
+}
+home = "platform"
+spot = Vector3(0, 0, -10.5)
+talks = [{
+"dialogue": "c6_halden",
+"if": {
+"not_flag": "c6_met_halden"
+}
+}, {
+"dialogue": "c6_halden_after",
+"if": {
+"flag": "chapter6_complete"
+}
+}, {
+"dialogue": "c6_halden_advice",
+"if": {
+"flag": "c6_key"
+}
+}, {
+"dialogue": "c6_halden_talk"
+}]
+barks = [{
+"if": {
+"not_flag": "c6_met_halden"
+},
+"text": "Mind the third step. It's been loose since the spring."
+}, {
+"if": {
+"flag": "c6_met_halden"
+},
+"text": "I still wind the clock. It seemed rude to stop."
+}]
+look = {
+"extra": "coat",
+"hat": "none",
+"height": 0.94,
+"jacket": Color(0.32, 0.36, 0.42, 1),
+"pants": Color(0.18, 0.2, 0.24, 1),
+"scarf": Color(0.7, 0.7, 0.72, 1),
+"skin": Color(0.78, 0.64, 0.55, 1)
+}

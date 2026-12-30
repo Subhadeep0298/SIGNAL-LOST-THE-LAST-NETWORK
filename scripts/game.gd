@@ -52,6 +52,9 @@ func _ready() -> void:
 	EventBus.weather_changed.connect(func(_s): _update_audio())
 	EventBus.game_loaded.connect(_apply_area)
 	EventBus.flag_set.connect(func(_f): _check_unlocks.call_deferred())
+	EventBus.flag_set.connect(func(f: String):
+		if f == "c5_power_on" and district and district.data.id == "level_b":
+			_relight.call_deferred())
 	EventBus.inventory_changed.connect(func(): _check_unlocks.call_deferred())
 	EventBus.power_changed.connect(func(): _update_audio())
 	GameState.in_game = true
@@ -234,6 +237,8 @@ func _interact() -> void:
 				var nid: String = t.id.substr(9)
 				NetGrid.inspect(nid)
 				ui.open_panel("netops", {"node": nid})
+			elif t.id.begins_with("saga_"):
+				_saga_site(t.id.substr(5))
 			elif t.id.begins_with("restore_"):
 				var rid: String = t.id.substr(8)
 				if rid == "shelter" and Restoration.claim_pantry():
@@ -282,6 +287,40 @@ func _read_district_note(id: String) -> void:
 		GameState.set_flag("read_" + id)
 		GameState.add_xp("exploration", 10)
 
+## Story places in Chapters 3 to 6 (see Saga.SITES).
+func _saga_site(id: String) -> void:
+	var r := Saga.interact(id)
+	if r.has("panel"):
+		ui.open_panel(String(r["panel"]))
+	elif r.has("dialogue"):
+		DialogueManager.start(String(r["dialogue"]))
+	elif r.has("tape"):
+		var s: Dictionary = Saga.SITES[id]
+		AudioManager.play_sfx("radio_static", -8.0)
+		Saga.take_tape(id)
+		var dd := DialogueData.new()
+		dd.id = "tape_" + id
+		dd.lines = [{"speaker": "narrator", "text": String(s["title"]).to_upper()}, {"speaker": "narrator", "text": String(s["body"])}]
+		DialogueManager.start_data(dd)
+
+## Closing card for Chapters 3 to 5, or the epilogue after Chapter 6. The
+## next chapter opens when the card is dismissed.
+func _saga_card(n: int) -> void:
+	GameState.set_flag("c%d_card_shown" % n)
+	AudioManager.play_music("music_story")
+	var card: ChapterCard
+	if n == Saga.LAST_CHAPTER:
+		card = ui.show_epilogue()
+	else:
+		card = ui.show_chapter_card(String(Saga.CHAPTERS[n]["title"]), "CHAPTER %d COMPLETE" % n, "%s\n\n%s" % [Saga.chapter_card_text(n), _chapter_stats()])
+	card.done.connect(func():
+		_update_audio(true)
+		EventBus.chapter_completed.emit(n)
+		Saga.begin(n + 1)
+		if n == Saga.LAST_CHAPTER:
+			EventBus.toast.emit("The city is still yours. The Lantern file (Workshop menu) keeps the epilogue.", "mission")
+		SaveManager.save_game())
+
 ## Walk up to a transmitter found with the direction finder.
 func _investigate_rf(id: String) -> void:
 	var res := RfManager.investigate(id)
@@ -307,6 +346,7 @@ func travel_to(id: String) -> void:
 	player.controls_enabled = false
 	await ui.fade_to(1.0, 0.5).finished
 	var mins := Travel.minutes_to(id)
+	var by_boat := id == "platform" or Travel.area() == "platform"
 	Travel.go(id)
 	_apply_area()
 	await get_tree().create_timer(0.25).timeout
@@ -315,11 +355,24 @@ func travel_to(id: String) -> void:
 	_travelling = false
 	if id == Travel.HOME:
 		_auto_store()
-		EventBus.toast.emit("You walk home (%d min). %s." % [int(mins), GameState.clock_string()], "info")
+		EventBus.toast.emit("%s (%d min). %s." % ["Mara's boat takes you home" if by_boat else "You walk home", int(mins), GameState.clock_string()], "info")
 	else:
 		var d: DistrictData = Data.district(id)
-		EventBus.toast.emit("%s · %d min on foot. %s" % [d.display_name, int(mins), _arrival_hint(d)], "mission")
+		EventBus.toast.emit("%s · %d min %s. %s" % [d.display_name, int(mins), "by boat" if by_boat else "on foot", _arrival_hint(d)], "mission")
 	SaveManager.save_game("auto")
+
+## The mains come back while you stand there: build the place again with its
+## lights and screens on, and leave the player where they are.
+func _relight() -> void:
+	if district == null:
+		return
+	var at := player.position
+	remove_child(district)
+	district.queue_free()
+	district = null
+	_apply_area()
+	player.position = at
+	camera.snap()
 
 func _arrival_hint(d: DistrictData) -> String:
 	match d.hazard:
@@ -378,7 +431,8 @@ func _apply_area() -> void:
 		player.position = DistrictWorld.ORIGIN + DistrictWorld.SPAWN
 		world.rain.position = DistrictWorld.ORIGIN + Vector3(0, 14, -6)
 		world.rain.visible = district.data.hazard != "dark"
-	world.set_underground(labs or (district != null and district.data.hazard == "dark"))
+	world.set_underground(labs or (district != null and district.data.hazard == "dark"),
+		district != null and district.data.id == "level_b" and GameState.has_flag("c5_power_on"))
 	player.velocity = Vector3.ZERO
 	camera.snap()
 	world.refresh_markers()
@@ -549,7 +603,7 @@ func _on_dialogue_finished(id: String) -> void:
 	if id == "harbor_contact":
 		AudioManager.play_music("music_story")
 		var card := ui.show_chapter_card("THE SILENCE IS BROKEN", "CHAPTER 1 COMPLETE",
-			"You connected two points on a dark map.\nHarbor is listening. The carrier keeps counting.\n\n%s\n\nChapter 2: FIRST CONNECTION is the next milestone. Until then the city is yours: research, tune your network, and explore." % _chapter_stats())
+			"You connected two points on a dark map.\nHarbor is listening. The carrier keeps counting.\n\n%s\n\nChapter 2: FIRST CONNECTION starts when you want it to: The 104.3 transmission, in the Workshop menu. Until then the city is yours." % _chapter_stats())
 		card.done.connect(func():
 			_update_audio(true)
 			EventBus.chapter_completed.emit(1)
@@ -568,7 +622,10 @@ func _on_dialogue_finished(id: String) -> void:
 		card3.done.connect(func():
 			_update_audio(true)
 			EventBus.chapter_completed.emit(2)
+			Saga.begin(3)
 			SaveManager.save_game())
+	elif Saga.closes_with(id) > 0 and not GameState.has_flag("c%d_card_shown" % Saga.closes_with(id)):
+		_saga_card(Saga.closes_with(id))
 
 func _chapter2_text() -> String:
 	var what := ""
@@ -580,7 +637,7 @@ func _chapter2_text() -> String:
 
 func _chapter2_final_text() -> String:
 	var what := "You answered the sync, kept the network standing through the brownouts\nand gave St. Agnes a battery to ride them out." if Story.relinked() else "You held the city apart, gave the civil defence desk its own power\nand made peace with Harbor."
-	return "%s\n\nAt dawn the carrier went east, and Rivermouth answered: node five of nine.\nIt sends a parcel of parts every morning. Seven nodes are still out there.\n\n%s" % [what, _chapter_stats()]
+	return "%s\n\nAt dawn the carrier went east, and Rivermouth answered: node five of nine.\nIt sends a parcel of parts every morning. Seven nodes are still out there, and the carrier is still counting.\n\n%s" % [what, _chapter_stats()]
 
 ## One line of end-of-chapter stats for the completion card.
 func _chapter_stats() -> String:

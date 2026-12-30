@@ -52,6 +52,21 @@ func _ready() -> void:
 		tb.custom_minimum_size.y = 64
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		extra.add_child(tb)
+	if Story.complete():
+		var n := Saga.available()
+		var lb := UITheme.button("The Lantern file" + (" (Chapter %d)" % n if n > 0 else ""), func():
+			close_panel()
+			station_requested.emit("lantern", {}), 0, n > 0 or Saga.current() > 0)
+		lb.custom_minimum_size.y = 64
+		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		extra.add_child(lb)
+	if Saga.has_hf():
+		var hb := UITheme.button("Short wave set", func():
+			close_panel()
+			station_requested.emit("hf", {}), 0)
+		hb.custom_minimum_size.y = 64
+		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		extra.add_child(hb)
 	if extra.get_child_count() > 0:
 		v.add_child(extra)
 	var grid := GridContainer.new()

@@ -1,0 +1,158 @@
+[gd_resource type="Resource" script_class="BlueprintData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/blueprint_data.gd" id="1_f4jsm"]
+
+[resource]
+script = ExtResource("1_f4jsm")
+id = "lantern_uplink"
+display_name = "Lantern Uplink"
+level = 8
+description = "Everything you've learned, on one board: a controller that speaks Lantern's protocol, a radio that can jump frequency with it, and enough power to be heard in orbit."
+output_item = "lantern_uplink"
+test_kind = "uplink"
+slots = [{
+"accepts": "battery_9v",
+"id": "B1",
+"label": "B1 Battery",
+"pins": {
+"+": Vector2(0, -70),
+"-": Vector2(0, 70)
+},
+"polarized": true,
+"pos": Vector2(110, 330)
+}, {
+"accepts": "switch_toggle",
+"id": "S1",
+"label": "S1 Arm",
+"pins": {
+"a": Vector2(-60, 0),
+"b": Vector2(60, 0)
+},
+"polarized": false,
+"pos": Vector2(290, 120)
+}, {
+"accepts": "voltage_regulator",
+"id": "VR1",
+"label": "VR1 Regulator",
+"pins": {
+"gnd": Vector2(0, 60),
+"in": Vector2(0, -60),
+"out": Vector2(65, 0)
+},
+"polarized": false,
+"pos": Vector2(350, 330)
+}, {
+"accepts": "microcontroller",
+"id": "U1",
+"label": "U1 Controller",
+"pins": {
+"+": Vector2(0, -65),
+"-": Vector2(0, 65),
+"out": Vector2(70, 0)
+},
+"polarized": false,
+"pos": Vector2(560, 330)
+}, {
+"accepts": "military_radio_board",
+"id": "U2",
+"label": "U2 Hopping radio",
+"pins": {
+"+": Vector2(0, -65),
+"-": Vector2(0, 65),
+"in": Vector2(-70, 0),
+"out": Vector2(70, 0)
+},
+"polarized": false,
+"pos": Vector2(770, 330)
+}, {
+"accepts": "mosfet",
+"id": "Q1",
+"label": "Q1 Power amp",
+"pins": {
+"d": Vector2(30, -55),
+"g": Vector2(-65, 0),
+"s": Vector2(30, 60)
+},
+"polarized": false,
+"pos": Vector2(970, 330)
+}, {
+"accepts": "inductor_coil",
+"id": "L1",
+"label": "L1 PA choke",
+"pins": {
+"a": Vector2(-60, 0),
+"b": Vector2(60, 0)
+},
+"polarized": false,
+"pos": Vector2(860, 120)
+}, {
+"accepts": "rf_connector",
+"id": "J1",
+"label": "J1 To antenna",
+"pins": {
+"in": Vector2(-50, 0),
+"shield": Vector2(0, 60)
+},
+"polarized": false,
+"pos": Vector2(1160, 200)
+}]
+nets = [{
+"explain": "Battery + goes to the arming switch.",
+"name": "Battery +",
+"pins": ["B1.+", "S1.a"],
+"symptom": "Dead: no power.",
+"volts": 9.0
+}, {
+"explain": "The full battery voltage feeds the regulator and the power amplifier.",
+"name": "Raw supply",
+"pins": ["S1.b", "VR1.in", "L1.a"],
+"symptom": "The logic and the amplifier have no supply.",
+"volts": 9.0
+}, {
+"explain": "The controller and radio board run on clean 5 V.",
+"name": "5 V logic",
+"pins": ["VR1.out", "U1.+", "U2.+"],
+"symptom": "The controller never wakes.",
+"volts": 5.0
+}, {
+"explain": "The controller hands the message to the radio.",
+"name": "Message",
+"pins": ["U1.out", "U2.in"],
+"symptom": "It sends an empty carrier.",
+"volts": 2.5
+}, {
+"explain": "The radio drives the power amplifier's gate.",
+"name": "Drive",
+"pins": ["U2.out", "Q1.g"],
+"symptom": "Too weak to reach orbit.",
+"volts": 3.0
+}, {
+"explain": "The amplified signal leaves from the drain.",
+"name": "Output",
+"pins": ["L1.b", "Q1.d", "J1.in"],
+"symptom": "No power reaches the antenna.",
+"volts": 9.0
+}, {
+"explain": "One ground for everything.",
+"name": "Ground",
+"pins": ["B1.-", "VR1.gnd", "U1.-", "U2.-", "Q1.s", "J1.shield"],
+"symptom": "Nothing agrees on what zero is.",
+"volts": 0.0
+}]
+supply_pos = "B1.+"
+supply_neg = "B1.-"
+extra_cost = {
+"rf_module": 1
+}
+slot_hints = {
+"B1": "Supply.",
+"J1": "To the antenna at node one.",
+"L1": "Feeds the amplifier.",
+"Q1": "Twenty-five watts, straight up.",
+"S1": "Arms the uplink.",
+"U1": "Speaks Lantern's protocol.",
+"U2": "Follows Lantern from frequency to frequency.",
+"VR1": "Clean 5 V for the logic."
+}
+learning_notes = ["A satellite 550 km up is closer than the next city but one. Line of sight does the rest.", "Lantern needs a key and a quorum. The radio is only the envelope."]
+xp_reward = 140

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_w732c"]
+
+[resource]
+script = ExtResource("1_w732c")
+id = "c5_intro"
+lines = [{
+"if": {
+"flag": "met_noor"
+},
+"speaker": "noor",
+"text": "I've been in that annex four times. There's a lift at the back with a card slot and no floor number. I thought it was broken. Lifts don't usually have card slots, do they?"
+}, {
+"if": {
+"not_flag": "met_noor"
+},
+"speaker": "player",
+"text": "A service lift at the back of the annex, with a card slot. I walked straight past it. If it was built like the bunker, a civil defence card might fit."
+}, {
+"speaker": "player",
+"text": "The card reader will be dead. I'd need the keycard, a relay for the lock and something with a brain to tell it yes."
+}]

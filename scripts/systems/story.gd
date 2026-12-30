@@ -226,6 +226,7 @@ static func note_recording(id: String, area: String) -> void:
 ## Sets the progress flags the first mission checks.
 static func refresh() -> void:
 	_refresh_part2()
+	Saga.refresh()
 	if not QuestManager.is_active(MISSIONS[0]):
 		return
 	var n := burst_count()
@@ -560,7 +561,7 @@ static func wear_mult() -> float:
 ## The line the HUD shows when no mission is active.
 static func free_roam_text() -> String:
 	if complete():
-		return "Chapter 2 complete. Rivermouth answers in the east, and seven more nodes are out there."
+		return Saga.free_roam_text()
 	if decision() != "":
 		return "Chapter 2, part two: the 104.3 transmission (Workshop menu) shows what's next."
 	if started():

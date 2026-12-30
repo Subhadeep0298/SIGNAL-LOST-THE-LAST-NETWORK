@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_2yhtk"]
+
+[resource]
+script = ExtResource("1_2yhtk")
+id = "c6_halden"
+lines = [{
+"speaker": "narrator",
+"text": "She's smaller than on the recording. She has a mug in each hand, as if she'd heard the boat and put the kettle on."
+}, {
+"speaker": "halden",
+"text": "You'll be from node four. I heard you call Rivermouth. I'm afraid I cried a bit. Do you take sugar? There isn't any."
+}, {
+"speaker": "player",
+"text": "Dr. Halden. You could hear us, all this time?"
+}, {
+"speaker": "halden",
+"text": "I can hear everyone. I can't transmit. I burned the exciter out on the second day, trying to tell them that they could answer. It was the only one."
+}, {
+"speaker": "halden",
+"text": "So I've kept the lamp lit. It isn't much of a signal. One bit. But I thought, if someone comes who knows what it is, they'll see that there's a person here."
+}, {
+"choices": [{
+"actions": ["decision:halden:blame"],
+"goto": "blame",
+"text": "\"People died in the dark.\""
+}, {
+"actions": ["decision:halden:forgive"],
+"goto": "forgive",
+"text": "\"You were trying to save them.\""
+}, {
+"actions": ["decision:halden:unsure"],
+"goto": "unsure",
+"text": "\"I don't know what to say to you.\""
+}],
+"speaker": "player",
+"text": ""
+}, {
+"label": "blame"
+}, {
+"goto": "on",
+"speaker": "halden",
+"text": "Yes. I hear the names read out, at night. There's a man on your side who reads them. I write them down. I have most of them, I think."
+}, {
+"label": "forgive"
+}, {
+"goto": "on",
+"speaker": "halden",
+"text": "I was. I'd be careful with that, though. I've had a long time to notice how much it sounds like an excuse."
+}, {
+"label": "unsure"
+}, {
+"goto": "on",
+"speaker": "halden",
+"text": "No. I've been practising my side of this for weeks, and I don't either."
+}, {
+"label": "on"
+}, {
+"speaker": "halden",
+"text": "I got the sum right. I got the people wrong. I assumed somebody would call. I never imagined that everyone would do as they were told."
+}, {
+"speaker": "player",
+"text": "They're calling now. I've brought a transmitter."
+}, {
+"speaker": "halden",
+"text": "...Have you really?"
+}, {
+"actions": ["saga:join_one"],
+"flag": "c6_met_halden",
+"speaker": "halden",
+"text": "The rack's by the window. When it's in, node one will answer with the rest of you. I've been waiting to say 'present' for such a long time."
+}]

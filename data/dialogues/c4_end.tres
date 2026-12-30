@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_elvpb"]
+
+[resource]
+script = ExtResource("1_elvpb")
+id = "c4_end"
+lines = [{
+"speaker": "narrator",
+"text": "Midnight. The common channel is quiet, but it isn't the old quiet. You can hear people being asleep."
+}, {
+"speaker": "player",
+"text": "Five nodes. That's a quorum. We could answer it tonight."
+}, {
+"speaker": "warden",
+"text": "And say what? You'd be lifting an order. I'd want to know why it was given first. Somebody sat down and decided to do this. They'll have had a reason."
+}, {
+"speaker": "player",
+"text": "Meridian. It's their name on the memo. But we searched the annex, there's nothing in it."
+}, {
+"journal": {
+"body": "The Lantern memo said not to discuss it outside Level B. The civil defence keycard is stamped Level B too, and opens the bunker. Meridian must have had a Level B of its own, somewhere under the annex.",
+"id": "c4_level_b",
+"kind": "clue",
+"title": "Level B"
+},
+"speaker": "warden",
+"text": "Hm. My card for the bunker says Level B. So did their memo. 'Do not discuss outside Level B.' Our bunker is one of those. What if there's another?"
+}, {
+"end": true,
+"flag": "chapter4_complete",
+"sfx": "quest_complete",
+"speaker": "narrator",
+"text": "CHAPTER 4 COMPLETE: THE NETWORK"
+}]

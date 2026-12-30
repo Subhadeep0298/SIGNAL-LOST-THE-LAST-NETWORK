@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_2cgae"]
+
+[resource]
+script = ExtResource("1_2cgae")
+id = "c5_awake"
+lines = [{
+"speaker": "narrator",
+"text": "Fans, then pumps, then a rising chord as eight racks of machines wake up. The lights come on one after another down the corridor, as if someone is walking towards you."
+}, {
+"speaker": "player",
+"text": "There's an incident room. A whole wall of it, all cards and string. They were trying to work out what was happening while it happened."
+}, {
+"speaker": "player",
+"text": "I have most of these pieces already. I've been picking them up all over the city."
+}]

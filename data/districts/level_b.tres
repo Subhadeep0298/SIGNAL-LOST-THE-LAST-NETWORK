@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_w5moc"]
+
+[resource]
+script = ExtResource("1_w5moc")
+id = "level_b"
+display_name = "Meridian Level B"
+theme = "level_b"
+map_pos = Vector2(1180, 250)
+description = "The floor under the annex that no map shows. Server halls, an incident room, and coffee cups still on the desks."
+locked_hint = "There is a service lift at the Meridian annex with no floor marked on it."
+unlock_if = {
+"flag": "c5_door_open"
+}
+hazard = "dark"
+ground = Color(0.42, 0.45, 0.48, 1)
+accent = Color(0.45, 0.8, 1, 1)
+facade = [Color(0.6, 0.63, 0.66, 1)]
+containers = [{
+"items": {
+"microcontroller": 2,
+"mosfet": 2,
+"rf_module": 2,
+"voltage_regulator": 2
+},
+"key": "racks",
+"name": "Spare parts rack",
+"pos": Vector3(-11, 0, -9),
+"rare": true
+}, {
+"items": {
+"canned_food": 3,
+"energy_bar": 2,
+"water_bottle": 3
+},
+"key": "canteen",
+"name": "Canteen cupboard",
+"pos": Vector3(11, 0, -2)
+}, {
+"items": {
+"first_aid": 1,
+"li_battery_pack": 1,
+"solar_cell": 2
+},
+"key": "emergency",
+"name": "Emergency locker",
+"pos": Vector3(11, 0, -19)
+}]
+notes = [{
+"body": "Four days before the blackout. We call it GREYFIELD. It is in the firmware of pumps, breakers, routers, ventilators, cars. It copies itself across any link and does nothing else, yet. Its clock is set for 04:00 on the 19th. In the lab it then erased every controller it could reach, including the ones that keep reactors cool. We have no patch. We have four days.",
+"key": "greyfield",
+"pos": Vector3(3.5, 0, -5),
+"title": "Briefing: GREYFIELD"
+}, {
+"body": "03:12:40 all links down. 03:30 silence confirmed, nine regions. 04:00:00 GREYFIELD trigger. Reachable targets: 0. Damage: 0. Handwritten below: It worked. God forgive us, it worked. Nine hours, then we turn it back on.",
+"key": "clock",
+"pos": Vector3(-3, 0, -12),
+"title": "Countdown printout"
+}]
+cache = {
+"hint": "Happy 40th, Ruth. Try to sleep this week.",
+"items": {
+"li_battery_pack": 1,
+"military_radio_board": 1,
+"opamp": 2
+},
+"name": "Desk with a birthday card",
+"pos": Vector3(15, 0, -23)
+}

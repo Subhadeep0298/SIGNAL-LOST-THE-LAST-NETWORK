@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_3o7nj"]
+
+[resource]
+script = ExtResource("1_3o7nj")
+id = "s13_start"
+lines = [{
+"speaker": "elena",
+"text": "You said you've been out listening on the hills. So was Arjun, before he left. My radio man. He said the carrier was coming from the sea and he was going to go and ask it to stop."
+}, {
+"speaker": "elena",
+"text": "He took a compass and the good thermos. I've kept his chair. The others think that's soft."
+}, {
+"speaker": "player",
+"text": "I'll look for him."
+}, {
+"actions": ["start_mission:s13_arjun"],
+"speaker": "elena",
+"text": "I didn't ask you to. ...But if you do."
+}]

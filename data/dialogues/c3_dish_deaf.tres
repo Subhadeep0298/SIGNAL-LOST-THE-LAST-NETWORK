@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_1slc7"]
+
+[resource]
+script = ExtResource("1_1slc7")
+id = "c3_dish_deaf"
+lines = [{
+"speaker": "narrator",
+"text": "The desk is lit. A green line crawls across a round screen: something is going over, right now. The meter barely moves."
+}, {
+"speaker": "player",
+"text": "The dish still tracks, but it's nearly deaf. The amplifier up at the feed has burned out."
+}, {
+"flag": "c3_seen_desk",
+"speaker": "player",
+"text": "A low-noise preamplifier would bring its hearing back. I can build one, once I've worked out how. The dish log might say what it was listening to."
+}]

@@ -8,9 +8,10 @@ id = "digital_comm"
 branch = "Networking"
 tier = 3
 display_name = "Digital Communication"
-description = "Packet radio between settlements."
+description = "Data and voice between distant cities. Unlocks the Short Wave Transceiver."
 cost = {
 "rf_module": 2
 }
 prerequisites = Array[String](["network_protocols"])
+unlocks_blueprints = Array[String](["hf_transceiver"])
 chapter_lock = 4

@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_ta7rv"]
+
+[resource]
+script = ExtResource("1_ta7rv")
+id = "c5_truth"
+lines = [{
+"speaker": "narrator",
+"text": "One file. Recorded at 03:09 on the night. A woman at a desk, a clock behind her. She looks as if she hasn't slept in four days, because she hasn't."
+}, {
+"speaker": "halden",
+"text": "My name is Ruth Halden. I'm the director of Project Lantern. In three minutes I'm going to do something unforgivable, and I'd like to explain it while I still sound reasonable."
+}, {
+"speaker": "halden",
+"text": "There is a fault called Greyfield in nearly every machine that talks to another machine. At four o'clock it will erase them. Dams. Reactors. Ventilators. We think forty million people in the first week."
+}, {
+"speaker": "halden",
+"text": "It can only spread and fire through a connection. So I'm going to remove the connections. All of them. Lantern will cut every link on Earth and hold it cut."
+}, {
+"speaker": "halden",
+"text": "People will die of that, too. Fewer. I've done the sum eleven times. I want whoever is watching this to know that I did it eleven times."
+}, {
+"speaker": "player",
+"text": "It wasn't an attack. It was a tourniquet."
+}, {
+"speaker": "halden",
+"text": "It's meant to last nine hours. After that the nine nodes agree together, and Lantern lets go. I wouldn't let one person hold that. Not even me. Especially not me."
+}, {
+"speaker": "narrator",
+"text": "She looks at the clock. She reaches for something out of frame, and then turns back, as if she's thought of one more thing."
+}, {
+"speaker": "halden",
+"text": "They'll be frightened. Someone should talk to them. I hope that somebody remembers to talk to them."
+}, {
+"speaker": "narrator",
+"text": "The recording ends at 03:11."
+}, {
+"speaker": "player",
+"text": "But the nodes couldn't agree. She'd cut them off from each other. And their orders said never to answer the carrier."
+}, {
+"flag": "c5_archive",
+"journal": {
+"body": "Greyfield, a self-copying fault, would have erased the world's controllers at 04:00. Ruth Halden ordered Lantern to cut every link first, for nine hours. Nine nodes were to release it together. But the cut left them unable to reach each other, and their standing orders told them not to answer 104.3.",
+"id": "c5_truth",
+"kind": "clue",
+"title": "Why the lights went out"
+},
+"speaker": "player",
+"text": "Nine hours. It's been weeks. Everybody did exactly as they were told."
+}, {
+"speaker": "narrator",
+"text": "Under the file is one more line, newer than the rest. It was added yesterday."
+}, {
+"speaker": "radio",
+"text": "NODE ONE: LAMP LIT."
+}, {
+"speaker": "player",
+"text": "Yesterday. She's still out there."
+}]

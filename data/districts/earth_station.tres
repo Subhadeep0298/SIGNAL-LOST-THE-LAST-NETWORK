@@ -1,0 +1,76 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_lyred"]
+
+[resource]
+script = ExtResource("1_lyred")
+id = "earth_station"
+display_name = "Cinder Hill Earth Station"
+theme = "earth_station"
+map_pos = Vector2(250, 250)
+description = "A satellite ground station on the hill in the north-west. One great dish, a control hut, and a generator that somebody left running."
+locked_hint = "Something out here repeats the carrier on UHF. Cross two bearings on it to find the place."
+unlock_if = {
+"any": [{
+"flag": "rf_located_ghost_uhf"
+}, {
+"flag": "visited_earth_station"
+}]
+}
+hazard = "wind"
+ground = Color(0.24, 0.22, 0.2, 1)
+accent = Color(1, 0.6, 0.4, 1)
+facade = [Color(0.7, 0.68, 0.62, 1), Color(0.55, 0.56, 0.58, 1)]
+containers = [{
+"items": {
+"capacitor_ceramic": 4,
+"inductor_coil": 2,
+"rf_connector": 3,
+"semiconductor_salvage": 4,
+"transistor_npn": 3
+},
+"key": "stores",
+"name": "Receiver spares",
+"pos": Vector3(-11, 0, -7)
+}, {
+"items": {
+"battery_9v": 2,
+"canned_food": 2,
+"resistor_10k": 3,
+"resistor_220": 3,
+"water_bottle": 2
+},
+"key": "hut",
+"name": "Control hut lockers",
+"pos": Vector3(11, 0, -8)
+}, {
+"items": {
+"fuel_can": 2,
+"mechanical_parts": 3,
+"mosfet": 1
+},
+"key": "genny",
+"name": "Generator shed",
+"pos": Vector3(-11, 0, -20)
+}]
+notes = [{
+"body": "03:10 routine pass, LANTERN-14, clean copy. 03:11 LANTERN-14 leaves its slot and tunes to 104.3. Then 15. Then all of them. Sixty-six birds from one operator, on one frequency, and not one of them is telling us why. I am leaving the dish in tracking mode in case someone comes. - P. Lowe",
+"key": "log",
+"pos": Vector3(4.5, 0, -10.5),
+"title": "Dish log, night of the blackout"
+}, {
+"body": "PROJECT LANTERN: WHEN EVERY OTHER LIGHT GOES OUT. A smiling family looks up at a ring of little stars. Underneath: 66 satellites. 9 ground nodes. One promise. Someone has underlined 'promise' in pencil, twice.",
+"key": "poster",
+"pos": Vector3(-5, 0, -4.5),
+"title": "Framed poster in the hut"
+}]
+cache = {
+"hint": "An operator's lunchbox with no lunch in it.",
+"items": {
+"energy_bar": 1,
+"microcontroller": 1,
+"rf_module": 1
+},
+"name": "Peter's lunchbox",
+"pos": Vector3(16, 0, -22)
+}

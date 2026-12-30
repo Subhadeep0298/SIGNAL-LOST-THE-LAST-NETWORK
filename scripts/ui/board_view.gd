@@ -407,7 +407,16 @@ func _draw_slot(s: Dictionary, step_now: Dictionary) -> void:
 		var lbl: String = s["label"]
 		if guided:
 			lbl += "\n" + Data.item_name(s["accepts"])
-		_text_center(center, lbl, int(maxf(15 * _scale, 11)), Color(0.6, 0.85, 0.8, 0.9))
+		var fs := int(maxf(15 * _scale, 11))
+		# Names too wide for the footprint would run under the pins and into
+		# the next part: show the reference alone. The step bar has the name.
+		var room := foot.x - (44.0 * _scale if _pins_on_sides(s) else 0.0)
+		for line in lbl.split("\n"):
+			if get_theme_default_font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
+				lbl = String(s["label"]).get_slice(" ", 0)
+				fs = int(maxf(22 * _scale, 15))
+				break
+		_text_center(center, lbl, fs, Color(0.6, 0.85, 0.8, 0.9))
 		return
 	var it := Data.item(placed["item"])
 	var wrong: bool = placed["item"] != s["accepts"]
@@ -502,6 +511,12 @@ func _dashed_rect(r: Rect2, c: Color) -> void:
 	_dashed(Vector2(r.end.x, r.position.y), r.end, c)
 	_dashed(r.end, Vector2(r.position.x, r.end.y), c)
 	_dashed(Vector2(r.position.x, r.end.y), r.position, c)
+
+func _pins_on_sides(s: Dictionary) -> bool:
+	for p in (s["pins"] as Dictionary).values():
+		if absf(p.x) > 40.0 and absf(p.y) < 20.0:
+			return true
+	return false
 
 func _text_center(c: Vector2, text: String, fs: int, col: Color) -> void:
 	fs = maxi(fs, 8)

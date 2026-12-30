@@ -8,7 +8,7 @@ godot --headless --path . --script res://tests/run_tests.gd
 
 It prints `PASS`/`FAIL` for each check and ends with `RESULT: N passed, M failed`. The exit code is non-zero if anything fails.
 
-The 102 checks cover:
+The core checks cover:
 - **Data**: every resource loads, ids are unique, references resolve (missions to items, blueprints to items, techs to blueprints).
 - **Circuits**: correct builds pass; missing part, wrong part, reversed polarity, open net and short each give the right fault.
 - **Signal**: the tuned Harbor budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, 15 m mast fails), noise floor, quality bands.
@@ -26,7 +26,7 @@ When Godot runs a file with `--script`, it compiles it before the autoloads exis
 ## Screenshots
 
 ```
-xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 --script res://tests/screenshots.gd
+xvfb-run -a -s "-screen 0 1280x720x24" godot --fixed-fps 60 --path . --rendering-driver opengl3 --resolution 1280x720 --script res://tests/screenshots.gd
 ```
 
 This saves 21 PNGs to `user://shots/` and prints draw calls for each shot. It is useful for visual regressions and for checking performance.
@@ -36,6 +36,15 @@ This saves 21 PNGs to `user://shots/` and prints draw calls for each shot. It is
 ```
 godot --headless --path . --script res://tests/tune_signal.gd
 ```
+
+## Running everything in parallel
+
+```
+tests/run_all.sh            # all 17 suites
+tests/run_all.sh saga net   # only these
+```
+
+Each suite gets its own `user://` folder. Logs go to `/tmp/signal_lost_tests/`. The `saga` suite (93 checks) plays Chapters 3 to 6 through to each of the four endings, then checks the new places and screens in a running game. In its Chapter 4 run, the three connected settlements are set by flag if the test network doesn't link them. Channel planning itself is covered by `net`.
 
 ## Running one suite
 

@@ -47,6 +47,9 @@ func _ready() -> void:
 		"bunker": _bunker(root)
 		"settlement": _settlement(root)
 		"harbor": _harbor(root)
+		"earth_station": _earth_station(root)
+		"level_b": _level_b(root)
+		"platform": _platform(root)
 	_build_exit(root)
 	_build_containers(root)
 	_build_notes(root)
@@ -57,6 +60,7 @@ func _ready() -> void:
 	refresh_hunt_sites()
 	refresh_net_site()
 	refresh_restoration()
+	refresh_story_sites()
 	NetGrid.changed.connect(refresh_net_site)
 	EventBus.npcs_changed.connect(refresh_npcs)
 	EventBus.flag_set.connect(_on_flag)
@@ -70,6 +74,7 @@ func _exit_tree() -> void:
 func _on_flag(f: String) -> void:
 	refresh_npcs()
 	refresh_restoration()
+	refresh_story_sites()
 	_refresh_cache_marker()
 	if f.begins_with("rf_located_") or f.begins_with("rf_found_"):
 		refresh_hunt_sites()
@@ -268,6 +273,66 @@ func _restore_shelter(pos: Vector3, done: bool) -> void:
 			var b := kit.box(_rest_root, Vector3(1.3, 0.14, 0.05), base + Vector3(-0.9, 0.8 + k * 0.7, 0.27), board)
 			b.rotation.z = 0.25 if k == 0 else -0.2
 
+## Places and hidden recordings from Chapters 3 to 6 (Saga.SITES).
+var _saga_root: Node3D
+var _saga_sig := "-"
+func refresh_story_sites() -> void:
+	if not is_inside_tree() or data == null:
+		return
+	var ids := Saga.sites_in(data.id)
+	var sig := ",".join(ids)
+	for id in ids:
+		sig += "|%s" % Saga.site_wanted(id)
+	if sig == _saga_sig:
+		return
+	_saga_sig = sig
+	if _saga_root:
+		_saga_root.queue_free()
+	for key in interactables.keys():
+		if String(key).begins_with("saga_"):
+			var old_it: Node = interactables[key]
+			kit.interactables.erase(key)
+			interactables.erase(key)
+			old_it.queue_free()
+	_saga_root = Node3D.new()
+	_saga_root.name = "StorySites"
+	add_child(_saga_root)
+	for id in ids:
+		var s: Dictionary = Saga.SITES[id]
+		var pos: Vector3 = s["pos"]
+		var wanted := Saga.site_wanted(id)
+		var dark := _surf("metal", "saga_desk", Color(0.26, 0.29, 0.33), 0.5, 0.5)
+		var glow := Color(1.0, 0.75, 0.4) if s.get("tape", false) else Color(0.4, 0.95, 1.0)
+		if s.get("tape", false):
+			kit.box(_saga_root, Vector3(0.8, 0.8, 0.5), pos + Vector3(0, 0.4, 0), _surf("wood", "saga_stand", Color(0.36, 0.26, 0.17)), true)
+			kit.box(_saga_root, Vector3(0.5, 0.2, 0.32), pos + Vector3(0, 0.9, 0), _m("saga_tape", Color(0.12, 0.12, 0.14), 0.4))
+			for sx in [-0.12, 0.12]:
+				kit.cyl(_saga_root, 0.08, 0.03, pos + Vector3(sx, 1.02, 0), _m("saga_reel", Color(0.75, 0.72, 0.65), 0.4))
+			if wanted:
+				kit.box(_saga_root, Vector3(0.06, 0.06, 0.04), pos + Vector3(0.18, 0.92, 0.17), kit.emissive(Color(1.0, 0.25, 0.2), 3.0, true))
+		elif id == "door":
+			kit.box(_saga_root, Vector3(2.2, 2.9, 0.4), pos + Vector3(0, 1.45, 0), dark, true)
+			kit.box(_saga_root, Vector3(1.6, 2.4, 0.06), pos + Vector3(0, 1.25, 0.22), _surf("metal", "saga_lift", Color(0.55, 0.58, 0.6), 0.35, 0.7))
+			glow = Color(1.0, 0.3, 0.25) if wanted else Color(0.3, 1.0, 0.5)
+			kit.box(_saga_root, Vector3(0.12, 0.18, 0.05), pos + Vector3(0.95, 1.4, 0.24), kit.emissive(glow, 3.0, true))
+		elif id == "evidence":
+			kit.box(_saga_root, Vector3(3.6, 2.2, 0.12), pos + Vector3(0, 1.6, 0), _surf("wood", "saga_board", Color(0.42, 0.3, 0.2)), true)
+			for k in 6:
+				kit.box(_saga_root, Vector3(0.4, 0.3, 0.02), pos + Vector3(-1.3 + (k % 3) * 1.25, 1.2 + (k / 3) * 0.85, 0.08), _m("paper", Color(0.85, 0.82, 0.7), 0.9))
+		else:
+			kit.box(_saga_root, Vector3(1.8, 0.9, 0.7), pos + Vector3(0, 0.45, 0), dark, true)
+			kit.box(_saga_root, Vector3(1.7, 0.9, 0.2), pos + Vector3(0, 1.35, -0.22), dark)
+			for sx in [-0.5, 0.1]:
+				kit.box(_saga_root, Vector3(0.5, 0.45, 0.04), pos + Vector3(sx, 1.4, -0.1), kit.emissive(glow, 1.8 if wanted else 0.7, true))
+		kit.omni(_saga_root, pos + Vector3(0, 1.9, 0.9), glow, 1.3 if wanted else 0.6, 4.5)
+		var nm := String(s["name"])
+		var tape: bool = s.get("tape", false)
+		var it := add_interactable("saga_" + id, "", pos + Vector3(0, 0, 1.0), 2.0)
+		var sid: String = id
+		it.prompt_provider = func() -> String:
+			return (("Play again: " if Saga.has_tape(sid) else "Play the tape: ") if tape else "Use: ") + nm.to_lower()
+		it.set_marker(wanted and not tape)
+
 # ------------------------------------------------------------ helpers
 
 func _m(key: String, color: Color, rough := 0.8, metal := 0.0, emission := Color.BLACK, e := 0.0) -> StandardMaterial3D:
@@ -331,6 +396,7 @@ func _lamp(root: Node3D, pos: Vector3, color := Color(1.0, 0.75, 0.45), energy :
 func _build_ground(root: Node3D) -> void:
 	var kind := "asphalt"
 	match data.theme:
+		"earth_station", "level_b", "platform": kind = "concrete"
 		"residential", "university", "settlement", "tower": kind = "pavers" if data.theme != "settlement" else "concrete"
 		"market", "hospital", "lab": kind = "pavers" if data.theme == "market" else "concrete"
 		"bunker", "substation", "industrial", "harbor": kind = "concrete"
@@ -353,7 +419,7 @@ func _build_ground(root: Node3D) -> void:
 
 ## Facades along the west, east and north edges, in the district's colours.
 func _build_edges(root: Node3D) -> void:
-	if data.theme in ["bunker", "tower"]:
+	if data.theme in ["bunker", "tower", "earth_station", "level_b", "platform"]:
 		return
 	var fac: Array = data.facade if not data.facade.is_empty() else [Color(0.45, 0.42, 0.4)]
 	var i := 0
@@ -828,3 +894,138 @@ func _harbor(root: Node3D) -> void:
 	kit.label3d(root, "HARBOR DOCKS · SETTLEMENT PIER 400 M", Vector3(0, 3.0, 13.6), Color(0.6, 0.9, 1.0), 30, PI, false)
 	kit.omni(root, Vector3(0, 4.0, NORTH + 4.0), Color(0.6, 0.85, 1.0), 1.6, 12.0)
 	_lamp(root, Vector3(10, 0, 6), Color(0.8, 0.9, 1.0), 2.0, true)
+
+func _earth_station(root: Node3D) -> void:
+	# A bare hilltop: rocks for edges, open to the south.
+	var rock := _surf("concrete", "rock", Color(0.34, 0.31, 0.27))
+	for i in 16:
+		var a := float(i) / 16.0 * TAU
+		if sin(a) > 0.6:
+			continue
+		kit.box(root, Vector3(3.2, 1.0 + (i % 3) * 0.6, 2.4), Vector3(cos(a) * 20.0, 0.5, -6.0 + sin(a) * 20.0), rock, true, a)
+	# The great dish on its mount, tilted at the sky.
+	var white := _surf("metal", "dish", Color(0.86, 0.87, 0.88), 0.4, 0.4)
+	var steel := _surf("metal", "mount", Color(0.45, 0.47, 0.5), 0.5, 0.6)
+	var base := Vector3(0, 0, -18.5)
+	kit.box(root, Vector3(4.4, 0.8, 3.4), base + Vector3(0, 0.5, 0), _surf("concrete", "plinth", Color(0.5, 0.49, 0.46)), true)
+	kit.cyl(root, 0.9, 2.4, base + Vector3(0, 1.6, 0), steel, true, 0.7)
+	var dish := Node3D.new()
+	# Low and tipped towards the camera, which looks down at the hill.
+	dish.position = base + Vector3(0, 3.1, 0.3)
+	dish.scale = Vector3.ONE * 0.72
+	dish.rotation_degrees.x = 38
+	root.add_child(dish)
+	for k in 4:
+		kit.cyl(dish, 2.0 + k * 1.3, 0.35, Vector3(0, k * 0.42, 0), white, false, 2.9 + k * 1.3)
+	for k in 3:
+		var an := k * TAU / 3.0
+		var strut := kit.cyl(dish, 0.06, 5.4, Vector3(cos(an) * 1.7, 3.4, sin(an) * 1.7), steel)
+		strut.rotation = Vector3(-sin(an) * 0.62, 0, cos(an) * 0.62)
+	kit.cyl(dish, 0.45, 0.8, Vector3(0, 5.6, 0), steel)
+	var b := kit.omni(root, base + Vector3(0, 7.0, 2.6), Color(1.0, 0.25, 0.2), 2.4, 12.0, World.BlinkLight)
+	b.set("period", 1.9)
+	# Control hut, two small dishes and the generator shed.
+	var hut := _surf("plaster", "hut", Color(0.68, 0.65, 0.58))
+	kit.box(root, Vector3(6.0, 3.0, 4.0), Vector3(12.5, 1.5, -11.5), hut, true)
+	kit.box(root, Vector3(6.4, 0.25, 4.4), Vector3(12.5, 3.1, -11.5), steel)
+	for wx in [10.8, 12.5, 14.2]:
+		kit.box(root, Vector3(1.1, 1.0, 0.05), Vector3(wx, 1.8, -9.47), kit.emissive(Color(1.0, 0.75, 0.45), 1.6))
+	kit.omni(root, Vector3(12.5, 2.4, -8.4), Color(1.0, 0.75, 0.45), 1.6, 7.0)
+	kit.box(root, Vector3(3.6, 2.4, 2.6), Vector3(-11.5, 1.2, -22.6), _surf("shutter", "genshed", Color(0.35, 0.42, 0.38), 0.6, 0.4), true)
+	for p in [Vector3(-13.5, 0, -13.0), Vector3(-15.0, 0, -3.0)]:
+		kit.cyl(root, 0.12, 1.8, p + Vector3(0, 0.9, 0), steel, true)
+		var small := kit.cyl(root, 0.4, 0.4, p + Vector3(0, 2.2, 0.2), white, false, 1.3)
+		small.rotation_degrees.x = 42
+	kit.label3d(root, "CINDER HILL EARTH STATION", Vector3(0, 2.1, -18.4), Color(1.0, 0.75, 0.55), 34, 0.0)
+	_lamp(root, Vector3(-7, 0, 3), Color(1.0, 0.78, 0.5), 2.0, true)
+	_lamp(root, Vector3(7, 0, -3), Color(1.0, 0.78, 0.5), 2.0)
+	_lamp(root, Vector3(-5, 0, -17), Color(0.8, 0.9, 1.0), 1.8)
+
+func _level_b(root: Node3D) -> void:
+	var live := GameState.has_flag("c5_power_on")
+	var wall := _surf("plaster", "b_wall", Color(0.62, 0.65, 0.68))
+	var length := SOUTH - NORTH + 4
+	var mid := (SOUTH + NORTH) / 2.0
+	kit.box(root, Vector3(1.0, 4.2, length), Vector3(-HALF_W + 3.5, 2.1, mid), wall, true)
+	kit.box(root, Vector3(1.0, 4.2, length), Vector3(HALF_W - 3.5, 2.1, mid), wall, true)
+	kit.box(root, Vector3(HALF_W * 2 - 6, 4.2, 1.0), Vector3(0, 2.1, NORTH - 0.5), wall, true)
+	var ceiling := kit.box(root, Vector3(HALF_W * 2 - 6, 0.6, length), Vector3(0, 4.6, mid), wall)
+	ceiling.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	ceiling.add_to_group("no_merge")
+	# Glass partitions between the rooms, low enough to see over.
+	var frame := _surf("metal", "b_frame", Color(0.25, 0.28, 0.32), 0.4, 0.6)
+	var glass := _m("b_glass", Color(0.35, 0.55, 0.65), 0.1, 0.4)
+	for z in [2.0, -13.8]:
+		for sx in [-1.0, 1.0]:
+			kit.box(root, Vector3(7.0, 1.0, 0.25), Vector3(sx * 13.0, 0.5, z), frame, true)
+			kit.box(root, Vector3(7.0, 0.9, 0.08), Vector3(sx * 13.0, 1.45, z), glass)
+	# Server racks along the west, desks along the east.
+	var rack := _surf("metal", "b_rack", Color(0.1, 0.11, 0.13), 0.4, 0.6)
+	for i in 4:
+		var rp := Vector3(-15.0, 0, -15.8 - i * 2.4)
+		kit.box(root, Vector3(1.2, 2.4, 1.6), rp + Vector3(0, 1.2, 0), rack, true)
+		for k in 4:
+			var c := Color(0.3, 1.0, 0.6) if (i + k) % 3 else Color(0.4, 0.8, 1.0)
+			kit.box(root, Vector3(0.04, 0.08, 1.1), rp + Vector3(0.62, 0.6 + k * 0.45, 0), kit.emissive(c, 2.6 if live else 0.0))
+	var desk := _surf("wood", "b_desk", Color(0.6, 0.55, 0.46))
+	for p in [Vector3(13.5, 0, -6.5), Vector3(13.5, 0, -11.0), Vector3(-13.5, 0, -3.0), Vector3(4.5, 0, -17.5)]:
+		kit.box(root, Vector3(2.2, 0.78, 1.0), p + Vector3(0, 0.39, 0), desk, true)
+		kit.box(root, Vector3(0.7, 0.5, 0.06), p + Vector3(0, 1.1, -0.2), kit.emissive(Color(0.45, 0.8, 1.0), 1.4 if live else 0.0))
+	# The situation wall.
+	kit.box(root, Vector3(9.0, 2.6, 0.15), Vector3(0, 2.4, NORTH + 0.2), kit.emissive(Color(0.12, 0.35, 0.5), 1.2 if live else 0.05))
+	kit.label3d(root, "LANTERN · 66 OF 66 HOLDING" if live else "LEVEL B", Vector3(0, 2.5, NORTH + 0.35), Color(0.6, 0.95, 1.0) if live else Color(0.4, 0.45, 0.5), 44, 0.0)
+	for z in [8.0, 0.0, -8.0, -16.0, -23.0]:
+		var lc := Color(0.75, 0.9, 1.0) if live else Color(1.0, 0.35, 0.25)
+		kit.box(root, Vector3(1.6, 0.1, 0.25), Vector3(0, 4.1, z), kit.emissive(lc, 2.4 if live else 1.2))
+		kit.omni(root, Vector3(0, 3.7, z), lc, 4.2 if live else 1.8, 15.0 if live else 10.0)
+		if live:
+			for sx in [-10.0, 10.0]:
+				kit.box(root, Vector3(1.6, 0.1, 0.25), Vector3(sx, 4.1, z), kit.emissive(lc, 2.4))
+				kit.omni(root, Vector3(sx, 3.6, z), lc, 2.6, 11.0)
+
+func _platform(root: Node3D) -> void:
+	# Sea all round, a steel deck with railings, and the keeper's house.
+	var sea := _m("sea", Color(0.03, 0.08, 0.12), 0.05, 0.3)
+	for p in [Vector3(0, -0.3, NORTH - 14.0), Vector3(-HALF_W - 16.0, -0.3, -6.0), Vector3(HALF_W + 16.0, -0.3, -6.0)]:
+		kit.box(root, Vector3(30.0 if p.x != 0.0 else 90.0, 0.1, 26.0 if p.x == 0.0 else 60.0), p, sea)
+	var yellow := _surf("metal", "rail", Color(0.85, 0.68, 0.15), 0.5, 0.4)
+	for y in [0.55, 1.1]:
+		for sx in [-1.0, 1.0]:
+			kit.box(root, Vector3(0.08, 0.08, SOUTH - NORTH), Vector3(sx * (HALF_W - 0.5), y, (SOUTH + NORTH) / 2.0), yellow)
+		kit.box(root, Vector3(HALF_W * 2 - 1, 0.08, 0.08), Vector3(0, y, NORTH + 0.5), yellow)
+	for i in 11:
+		kit.box(root, Vector3(0.1, 1.2, 0.1), Vector3(-20.0 + i * 4.0, 0.6, NORTH + 0.5), yellow)
+		for sx in [-1.0, 1.0]:
+			kit.box(root, Vector3(0.1, 1.2, 0.1), Vector3(sx * (HALF_W - 0.5), 0.6, NORTH + 1.0 + i * 4.0), yellow)
+	# The house, with one lit window. The lamp.
+	var plank := _surf("wood", "house", Color(0.62, 0.6, 0.54))
+	kit.box(root, Vector3(13.0, 4.2, 5.0), Vector3(0, 2.1, -18.5), plank, true)
+	kit.box(root, Vector3(14.0, 0.35, 6.0), Vector3(0, 4.35, -18.5), _surf("metal", "roof", Color(0.35, 0.2, 0.17), 0.6, 0.3))
+	kit.box(root, Vector3(1.3, 2.3, 0.08), Vector3(-1.5, 1.15, -15.96), _m("door", Color(0.2, 0.32, 0.35), 0.6))
+	for wx in [-4.5, 4.8]:
+		kit.box(root, Vector3(1.4, 1.2, 0.06), Vector3(wx, 2.2, -15.96), _m("dark_glass", Color(0.05, 0.07, 0.1), 0.1, 0.4))
+	kit.box(root, Vector3(1.4, 1.2, 0.08), Vector3(1.8, 2.2, -15.95), kit.emissive(Color(1.0, 0.78, 0.4), 4.0))
+	kit.omni(root, Vector3(1.8, 2.4, -14.6), Color(1.0, 0.75, 0.4), 3.4, 13.0)
+	kit.label3d(root, "NODE ONE", Vector3(-4.5, 3.5, -15.9), Color(1.0, 0.85, 0.6), 34, 0.0)
+	# Mast with the uplink antenna, weather instruments and a crane.
+	var steel := _surf("metal", "steel", Color(0.6, 0.62, 0.64), 0.4, 0.6)
+	kit.cyl(root, 0.22, 13.0, Vector3(9.0, 6.5, -17.5), steel, true, 0.12)
+	for k in 4:
+		kit.box(root, Vector3(3.0 - k * 0.5, 0.06, 0.06), Vector3(9.0, 8.0 + k * 1.2, -17.5), steel)
+	var up := kit.cyl(root, 0.5, 0.5, Vector3(9.0, 13.4, -17.2), steel, false, 1.7)
+	up.rotation_degrees.x = 25
+	var beacon := kit.omni(root, Vector3(9.0, 14.4, -17.0), Color(1.0, 0.25, 0.2), 2.4, 12.0, World.BlinkLight)
+	beacon.set("period", 2.2)
+	kit.box(root, Vector3(1.0, 1.2, 1.0), Vector3(-9.0, 1.3, -20.0), _surf("wood", "screen", Color(0.85, 0.85, 0.82)), true)
+	kit.cyl(root, 0.5, 6.0, Vector3(-15.5, 3.0, -16.0), yellow, true)
+	kit.box(root, Vector3(0.4, 0.4, 8.0), Vector3(-15.5, 6.0, -18.5), yellow)
+	# Arjun's fish rack and a few drums.
+	kit.box(root, Vector3(2.6, 0.08, 0.08), Vector3(-8.5, 1.9, -4.5), plank)
+	for sx in [-1.2, 1.2]:
+		kit.box(root, Vector3(0.1, 1.9, 0.1), Vector3(-8.5 + sx, 0.95, -4.5), plank)
+	for k in 5:
+		kit.box(root, Vector3(0.12, 0.45, 0.05), Vector3(-9.4 + k * 0.45, 1.6, -4.5), _m("fish", Color(0.6, 0.65, 0.7), 0.3, 0.4))
+	for p in [Vector3(13, 0, 2), Vector3(13.8, 0, 2.7), Vector3(-14, 0, 3)]:
+		kit.cyl(root, 0.38, 1.0, p + Vector3(0, 0.5, 0), _surf("metal", "drum", Color(0.2, 0.35, 0.45), 0.5, 0.4), true)
+	_lamp(root, Vector3(-7, 0, 5), Color(1.0, 0.8, 0.5), 1.8, true)
+	_lamp(root, Vector3(10, 0, -3), Color(1.0, 0.8, 0.5), 1.8)

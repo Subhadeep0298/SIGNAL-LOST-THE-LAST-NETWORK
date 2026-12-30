@@ -13,6 +13,7 @@ var meter_btn: Button
 var diagram_btn: Button
 var test_btn: Button
 var result_layer: Control
+var bp_scroll: ScrollContainer
 var current_bp: BlueprintData
 
 class TrayItem extends Button:
@@ -35,9 +36,13 @@ func _ready() -> void:
 	var left := UITheme.vbox(6)
 	left.custom_minimum_size = Vector2(250, 0)
 	h.add_child(left)
+	# The blueprint list scrolls on its own, so a long list never pushes the
+	# board and the test button off a phone screen.
 	left.add_child(UITheme.label("BLUEPRINTS", 14, UITheme.DIM))
 	bp_list = UITheme.vbox(6)
-	left.add_child(bp_list)
+	bp_scroll = UITheme.scroll(bp_list)
+	bp_scroll.size_flags_stretch_ratio = 1.2
+	left.add_child(bp_scroll)
 	left.add_child(UITheme.label("PARTS NEEDED", 14, UITheme.DIM))
 	parts_box = UITheme.vbox(2)
 	left.add_child(UITheme.scroll(parts_box))
@@ -142,6 +147,13 @@ func _refresh_blueprints() -> void:
 		if current_bp and current_bp.id == id:
 			btn.add_theme_stylebox_override("normal", UITheme.sb(Color(0.2, 0.3, 0.45), UITheme.CYAN, 10, 2, 12))
 		bp_list.add_child(btn)
+		if current_bp and current_bp.id == id:
+			_show_blueprint.call_deferred(btn)
+
+func _show_blueprint(btn: Control) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(btn) and btn.is_inside_tree():
+		bp_scroll.ensure_control_visible(btn)
 
 func _select(id: String) -> void:
 	_save_assembly()

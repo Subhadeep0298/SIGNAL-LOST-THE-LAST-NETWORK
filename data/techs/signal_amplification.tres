@@ -8,9 +8,10 @@ id = "signal_amplification"
 branch = "RF Engineering"
 tier = 4
 display_name = "Signal Amplification"
-description = "Low-noise preamps and linear PAs."
+description = "Low-noise preamps and linear PAs. Unlocks the Low-Noise Preamplifier."
 cost = {
 "semiconductor_salvage": 4
 }
 prerequisites = Array[String](["rf_transmitters"])
+unlocks_blueprints = Array[String](["lna_preamp"])
 chapter_lock = 3

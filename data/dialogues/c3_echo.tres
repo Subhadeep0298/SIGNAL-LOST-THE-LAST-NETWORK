@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_bmh1p"]
+
+[resource]
+script = ExtResource("1_bmh1p")
+id = "c3_echo"
+lines = [{
+"speaker": "player",
+"text": "Laid over the original they match to the last click. Except they're all late, by exactly the same quarter of a second."
+}, {
+"speaker": "player",
+"text": "So they aren't three more carriers. They're one echo, on three bands. Something hears 104.3, waits a moment and says it again."
+}, {
+"if": {
+"flag": "met_noor"
+},
+"speaker": "noor",
+"text": "You know what repeats everything it hears a beat late? A person with headphones on. Or a machine somebody left switched on."
+}, {
+"journal": {
+"body": "The three ghosts are the same transmission, repeated a quarter of a second late by something on the ground. Take bearings on 468.100 MHz from two districts and cross them.",
+"id": "c3_echo",
+"kind": "clue",
+"title": "An echo has a direction"
+},
+"speaker": "player",
+"text": "And an echo is made on the ground. The carrier never had a direction. This one will."
+}]

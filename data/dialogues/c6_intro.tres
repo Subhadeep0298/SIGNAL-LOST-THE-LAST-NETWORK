@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_o34o3"]
+
+[resource]
+script = ExtResource("1_o34o3")
+id = "c6_intro"
+lines = [{
+"speaker": "player",
+"text": "We know what it is. We know why. And we have enough nodes to be heard. All that's missing is a way to say it."
+}, {
+"if": {
+"flag": "chapter2_complete"
+},
+"speaker": "ines",
+"text": "Lantern only takes orders on its own uplink. If node one is still standing, there'll be an antenna there. But thirty days of salt air? Bring your own transmitter."
+}, {
+"speaker": "player",
+"text": "A controller, a radio that can hop with it, a power stage. I've built every one of those pieces before. Just never on one board."
+}, {
+"journal": {
+"body": "Research Advanced Communication Stations, build the Lantern uplink, then ask Mara for the boat to node one. Every node that joins gives us more to ask for: five are enough for most things, but only all nine could take the keys together. I can keep calling cities from the workshop.",
+"id": "c6_plan",
+"kind": "note",
+"title": "Due east"
+},
+"speaker": "player",
+"text": "And after that, a boat."
+}]

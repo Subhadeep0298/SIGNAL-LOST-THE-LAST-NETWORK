@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_vca1h"]
+
+[resource]
+script = ExtResource("1_vca1h")
+id = "c6_02_node_one"
+chapter = 6
+title = "Lamp Lit"
+description = "Somebody has kept a light burning out there for a long time."
+objectives = [{
+"count": 1,
+"id": "cross",
+"markers": [],
+"target": "visited_platform",
+"text": "Cross to node one (travel map)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "meet",
+"markers": ["npc_halden"],
+"target": "c6_met_halden",
+"text": "Speak to whoever keeps the lamp",
+"type": "flag"
+}, {
+"count": 1,
+"id": "fit",
+"markers": ["saga_uplink"],
+"target": "c6_uplink_fitted",
+"text": "Fit your uplink to node one's rack",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"rf": 50
+}
+}
+next_missions = Array[String](["c6_03_rollcall"])
+complete_dialogue = "c6_fitted"

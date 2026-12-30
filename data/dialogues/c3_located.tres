@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_2i010"]
+
+[resource]
+script = ExtResource("1_2i010")
+id = "c3_located"
+lines = [{
+"speaker": "player",
+"text": "The lines cross on Cinder Hill, away in the north-west. There's nothing up there but sheep and..."
+}, {
+"speaker": "player",
+"text": "The earth station. The big white dish you can see from the ring road on a clear day. I'd forgotten it was there."
+}, {
+"if": {
+"flag": "met_ravi"
+},
+"speaker": "ravi",
+"text": "I sold them a kettle once. Lovely people. Very quiet about what they did."
+}, {
+"speaker": "player",
+"text": "It's a satellite station. What does it have to listen to, with the whole world switched off?"
+}]

@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_4qq3t"]
+
+[resource]
+script = ExtResource("1_4qq3t")
+id = "c6_roll"
+lines = [{
+"speaker": "narrator",
+"text": "You take the microphone. Your hand is quite steady, which surprises you."
+}, {
+"speaker": "player",
+"text": "All nodes, all nodes. This is node four at node one. Please say if you're there."
+}, {
+"speaker": "ines",
+"text": "Node five. Rivermouth. Of course I'm here."
+}, {
+"if": {
+"flag": "c4_node_two"
+},
+"speaker": "emil",
+"text": "Node two, Stonebridge! Forgive the bells, I couldn't stop them."
+}, {
+"if": {
+"flag": "c4_node_three"
+},
+"speaker": "june",
+"text": "Node three, Saltmarsh. All 2,207 of us."
+}, {
+"if": {
+"flag": "c4_node_six"
+},
+"speaker": "aldous",
+"text": "Highmoor, node six. A clear night, and excellent visibility."
+}, {
+"if": {
+"flag": "c4_node_seven"
+},
+"speaker": "teo",
+"text": "Port Cass seven here here here!"
+}, {
+"if": {
+"flag": "c4_node_eight"
+},
+"speaker": "wren",
+"text": "Eight. Dry Lake. You said together, and you meant it."
+}, {
+"if": {
+"flag": "c4_node_nine"
+},
+"speaker": "sigrid",
+"text": "Nine. Northlight. The dogs are awake."
+}, {
+"speaker": "mara",
+"text": "Node four. That's us, isn't it? Harbor's here. Everyone is. We're all standing round one radio like it's Christmas."
+}, {
+"speaker": "narrator",
+"text": "Dr. Halden takes the microphone in both hands."
+}, {
+"speaker": "halden",
+"text": "Node one. Present."
+}, {
+"sfx": "power_off",
+"speaker": "narrator",
+"text": "On 104.3 the count stops. Seven, three, one... and nothing. For the first time since the lights went out, the carrier is silent."
+}, {
+"actions": ["open:lantern"],
+"flag": "c6_rollcall",
+"speaker": "lantern",
+"text": "QUORUM HEARD. HELLO. IT HAS BEEN A LONG TIME. GIVE RELEASE KEY."
+}]
+over_radio = true

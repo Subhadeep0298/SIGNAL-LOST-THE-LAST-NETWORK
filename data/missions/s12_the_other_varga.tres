@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_1q2ni"]
+
+[resource]
+script = ExtResource("1_1q2ni")
+id = "s12_the_other_varga"
+title = "The Other Varga"
+description = "Tomas had a sister who went east years ago. There's a Varga at Rivermouth."
+objectives = [{
+"count": 1,
+"id": "ask",
+"markers": [],
+"target": "s12_asked_ines",
+"text": "Ask Ines about Tomas (The Lantern file, Call Rivermouth)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "tell",
+"markers": ["npc_tomas"],
+"target": "s12_done",
+"text": "Tell Tomas what she said",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"mechanical_parts": 3,
+"transformer": 1
+},
+"xp": {
+"communication": 50
+}
+}
+is_side = true
+giver = "tomas"

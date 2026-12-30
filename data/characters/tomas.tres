@@ -28,6 +28,18 @@ talks = [{
 "not_flag": "dlg_tomas_intro"
 }
 }, {
+"dialogue": "s12_tell",
+"if": {
+"flag": "s12_asked_ines",
+"not_flag": "s12_done"
+}
+}, {
+"dialogue": "s12_start",
+"if": {
+"flag": "chapter2_complete",
+"mission_not_started": "s12_the_other_varga"
+}
+}, {
 "dialogue": "tomas_crew",
 "if": {
 "recruited": "tomas"

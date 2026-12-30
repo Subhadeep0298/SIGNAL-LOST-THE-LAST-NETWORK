@@ -19,6 +19,7 @@ var transcript: Label
 var station_label: Label
 var spectrum: SpectrumView
 var call_btn: Button
+var hf_btn: Button
 var main_box: VBoxContainer
 var _player: AudioStreamPlayer
 var _playback: AudioStreamGeneratorPlayback
@@ -136,6 +137,11 @@ func _build_radio() -> void:
 	call_btn = UITheme.button("CALL HARBOR", _call, 200, true)
 	call_btn.visible = NetworkManager.link_established("harbor")
 	tune.add_child(call_btn)
+	hf_btn = UITheme.button("SHORT WAVE", func():
+		close_panel()
+		UIManager.open("hf", {}), 170, true)
+	hf_btn.visible = Saga.has_hf()
+	tune.add_child(hf_btn)
 	# Spectrum + transcript
 	var mid := UITheme.hbox(12)
 	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -232,6 +238,8 @@ func _update_reception() -> void:
 	if ResourceManager.weather == "storm":
 		weather_note = "  Storm static is raising the noise floor."
 	via_label.text = "Antenna: %s.%s" % [NetworkManager.active_rx_name(), weather_note]
+	if hf_btn:
+		hf_btn.visible = Saga.has_hf()
 	if call_btn:
 		call_btn.visible = NetworkManager.link_established("harbor")
 

@@ -41,6 +41,8 @@ var _cycle_t := 0.0
 var _sky_pushed: Array = []          # sky colours last sent to the GPU
 ## Underground (lab annex, dark districts): always the night palette.
 var underground := false
+## Underground, but with working ceiling lights.
+var lit_indoors := false
 ## What the sky light and ambient are now; lightning flashes return here.
 var cycle_light := 0.32
 var cycle_ambient := 0.5
@@ -1279,6 +1281,12 @@ func update_cycle(force := false) -> void:
 	moon.light_energy = cycle_light
 	moon.rotation_degrees = Vector3(float(l["pitch"]), float(l["yaw"]), 0)
 	env.ambient_light_color = l["amb"]
+	# Level B gets its ceiling lights back: white fill, and no moonlight.
+	if lit_indoors:
+		cycle_ambient *= 2.2
+		cycle_light = 0.0
+		moon.light_energy = 0.0
+		env.ambient_light_color = Color(0.72, 0.8, 0.86)
 	env.ambient_light_energy = cycle_ambient
 	env.tonemap_exposure = float(l["exp"])
 	var grey := Color(0.3, 0.32, 0.35)
@@ -1307,9 +1315,10 @@ func _sky_changed(push: Array) -> bool:
 			return true
 	return absf(float(_sky_pushed[3]) - float(push[3])) > 0.03
 
-func set_underground(v: bool) -> void:
-	if underground != v:
+func set_underground(v: bool, lit := false) -> void:
+	if underground != v or lit_indoors != lit:
 		underground = v
+		lit_indoors = lit
 		update_cycle(true)
 
 ## Street lamps: before restoration two are dead and one flickers; after,

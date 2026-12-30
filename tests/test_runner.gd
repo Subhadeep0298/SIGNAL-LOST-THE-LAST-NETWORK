@@ -23,7 +23,18 @@ func run() -> void:
 	await get_tree().process_frame
 	for n in ["Data", "GameState", "InventoryManager", "ResourceManager", "ResearchManager", "WorkshopManager", "SignalSimulator", "NetworkManager", "QuestManager", "DialogueManager", "SaveManager", "Settings", "EventBus"]:
 		A[n] = get_tree().root.get_node(n)
-	# ONLY=rf runs just the newest suite (quick iteration while developing).
+	# ONLY=<suite> runs one suite (quick iteration, or all of them in parallel:
+	# see tests/run_all.sh). The older suites have their own branches below.
+	var core := {"data": test_data, "circuits": test_circuits, "signal": test_signal, "save": test_save,
+		"playthrough": test_playthrough, "polish": test_polish, "survivors": test_survivors,
+		"districts": test_districts, "labs": test_labs, "saga": test_saga}
+	var only := OS.get_environment("ONLY")
+	if core.has(only):
+		print("== ", only)
+		await (core[only] as Callable).call()
+		print("\nRESULT: %d passed, %d failed" % [passed, failed])
+		finished.emit(1 if failed > 0 else 0)
+		return
 	if OS.get_environment("ONLY") == "net":
 		print("== Communication network (v0.8)")
 		await test_net()
@@ -99,8 +110,13 @@ func run() -> void:
 	await test_story2()
 	print("== Every conversation, every branch: no empty boxes (0.12.1)")
 	await test_dialogue_walk()
+	print("== Chapters 3 to 6, side stories and the four endings (1.0)")
+	await test_saga()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
+
+func test_saga() -> void:
+	await load("res://tests/saga_suite.gd").new().run(self)
 
 func test_data() -> void:
 	var d = A["Data"]
@@ -835,7 +851,7 @@ func test_districts() -> void:
 	var sm = A["SaveManager"]
 	var dm = A["DialogueManager"]
 	# ---- data integrity
-	check(d.districts.size() == 11, "eleven districts loaded, with the Harbor docks (%d)" % d.districts.size())
+	check(d.districts.size() == 14, "fourteen districts loaded (%d)" % d.districts.size())
 	var ok := true
 	var items_ok := true
 	var themes := {}
@@ -857,7 +873,7 @@ func test_districts() -> void:
 				print("    missing item ", it, " in ", id)
 	check(ok, "every district has a name, description, containers, notes, a stash and a lock hint")
 	check(items_ok, "every district item exists")
-	check(themes.size() == 11 and positions.size() == 11, "eleven distinct themes and map positions")
+	check(themes.size() == 14 and positions.size() == 14, "fourteen distinct themes and map positions")
 	for id in ["leila", "noor", "elena"]:
 		var c: CharacterData = d.character(id)
 		check(c != null and c.is_survivor() and d.district(c.home) != null and c.recruitable, "%s lives in a district and can join" % id)
@@ -972,7 +988,7 @@ func test_districts() -> void:
 	check(game.world.interactables.has("route_board"), "the street has a city route map")
 	await interact(game, "route_board")
 	var tp = game.ui.current_panel
-	check(tp != null and tp.get_meta("panel_name", "") == "travel" and tp.list.get_child_count() == 11, "the route map opens the travel screen with every district")
+	check(tp != null and tp.get_meta("panel_name", "") == "travel" and tp.list.get_child_count() == 14, "the route map opens the travel screen with every district")
 	await close_ui(game)
 	gs.energy = 100.0
 	await game.travel_to("residential")

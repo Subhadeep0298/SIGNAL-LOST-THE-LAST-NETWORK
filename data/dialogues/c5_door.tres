@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_mi3ax"]
+
+[resource]
+script = ExtResource("1_mi3ax")
+id = "c5_door"
+lines = [{
+"speaker": "narrator",
+"text": "A steel door, a card slot, a dead red eye. Behind the panel the lock's own controller has been wiped as clean as a plate."
+}, {
+"if": {
+"flag": "c4_node_seven"
+},
+"speaker": "player",
+"text": "Blank. Just like Teo's router. Something ate this one, too."
+}, {
+"speaker": "player",
+"text": "I can bypass it: my own controller in place of the dead one, a relay to throw the bolt, and a card that says Level B."
+}, {
+"choices": [{
+"actions": ["take:relay:1", "take:microcontroller:1", "flag:c5_door_open", "xp:engineering:40"],
+"if": {
+"items": {
+"keycard_bunker": 1,
+"microcontroller": 1,
+"relay": 1
+}
+},
+"reply": "The eye turns green. Somewhere far below, a motor remembers its job.",
+"show_locked": true,
+"text": "Wire it in and swipe the card."
+}, {
+"end": true,
+"text": "Leave it for now."
+}],
+"speaker": "narrator",
+"text": ""
+}, {
+"sfx": "relay_click",
+"speaker": "player",
+"text": "Down it goes. It's on my map now."
+}]

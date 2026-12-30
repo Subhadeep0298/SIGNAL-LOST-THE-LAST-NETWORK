@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_1etvh"]
+
+[resource]
+script = ExtResource("1_1etvh")
+id = "emil"
+display_name = "Emil Brandt"
+role = "Stonebridge, node two"
+color = Color(0.8, 0.75, 0.55, 1)
+callsign = "STONEBRIDGE"
+bio = "Bell ringer and town clerk. Stonebridge has kept time by the church bells since the blackout."
