@@ -28,20 +28,28 @@ func _ready() -> void:
 	add_child(cs)
 	model = PlayerModel.new()
 	add_child(model)
+	model.rig.set_layer(2)
 	headlamp = SpotLight3D.new()
-	headlamp.position = Vector3(0, 1.72, -0.15)
-	headlamp.rotation_degrees = Vector3(-28, 0, 0)
-	headlamp.light_color = Color(1.0, 0.92, 0.75)
-	headlamp.light_energy = 1.6
-	headlamp.spot_range = 9.0
-	headlamp.spot_angle = 32.0
+	headlamp.position = Vector3(0, 1.55, 0)
+	headlamp.rotation_degrees = Vector3(-13, 0, 0)
+	headlamp.light_color = Color(1.0, 0.92, 0.78)
+	headlamp.light_energy = 2.6
+	headlamp.spot_range = 15.0
+	headlamp.spot_attenuation = 0.9
+	headlamp.spot_angle = 30.0
+	headlamp.spot_angle_attenuation = 1.6
+	headlamp.light_specular = 0.8
+	# The lamp must not light, or throw a shadow from, the person wearing it.
+	headlamp.light_cull_mask = 1
 	add_child(headlamp)
 	# Soft fill light so the character always reads on small screens.
 	var fill := OmniLight3D.new()
-	fill.position = Vector3(0, 2.2, 0.8)
-	fill.light_color = Color(0.6, 0.75, 1.0)
-	fill.light_energy = 0.35
-	fill.omni_range = 3.0
+	fill.position = Vector3(0, 2.4, 1.3)
+	fill.light_color = Color(0.62, 0.76, 1.0)
+	fill.light_energy = 0.55
+	fill.omni_range = 3.2
+	fill.light_specular = 0.2
+	fill.light_cull_mask = 2
 	add_child(fill)
 	# Soft contact shadow so the character sits on the ground even where
 	# real shadows are off (Low quality, indoors).
@@ -74,6 +82,11 @@ func _ready() -> void:
 func wants_run() -> bool:
 	return run_toggle or Input.is_action_pressed("run")
 
+## Yaw of the active camera (0 looks north).
+func camera_yaw() -> float:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return CameraMath.yaw_from_basis(cam.global_transform.basis) if cam else 0.0
+
 func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO
 	if controls_enabled and not UIManager.is_blocking() and not DialogueManager.is_active():
@@ -89,7 +102,8 @@ func _physics_process(delta: float) -> void:
 		_exhausted = false
 	var running := moving and wants_run() and not _exhausted
 	var speed := (RUN_SPEED if running else WALK_SPEED) * minf(input.length(), 1.0)
-	var dir := Vector3(input.x, 0, input.y).normalized()
+	# Up on the stick walks away from the camera, whichever way it looks.
+	var dir := CameraMath.camera_relative(input, camera_yaw()).normalized()
 	var target_vel := dir * speed
 	velocity.x = move_toward(velocity.x, target_vel.x, ACCEL * delta)
 	velocity.z = move_toward(velocity.z, target_vel.z, ACCEL * delta)

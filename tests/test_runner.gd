@@ -27,7 +27,7 @@ func run() -> void:
 	# see tests/run_all.sh). The older suites have their own branches below.
 	var core := {"data": test_data, "circuits": test_circuits, "signal": test_signal, "save": test_save,
 		"playthrough": test_playthrough, "polish": test_polish, "survivors": test_survivors,
-		"districts": test_districts, "labs": test_labs, "saga": test_saga}
+		"districts": test_districts, "labs": test_labs, "saga": test_saga, "look": test_look}
 	var only := OS.get_environment("ONLY")
 	if core.has(only):
 		print("== ", only)
@@ -112,8 +112,13 @@ func run() -> void:
 	await test_dialogue_walk()
 	print("== Chapters 3 to 6, side stories and the four endings (1.0)")
 	await test_saga()
+	print("== Camera, people and scenery (4.0)")
+	await test_look()
 	print("\nRESULT: %d passed, %d failed" % [passed, failed])
 	finished.emit(1 if failed > 0 else 0)
+
+func test_look() -> void:
+	await load("res://tests/look_suite.gd").new().run(self)
 
 func test_saga() -> void:
 	await load("res://tests/saga_suite.gd").new().run(self)

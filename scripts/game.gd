@@ -421,7 +421,6 @@ func _apply_area() -> void:
 			player.position = ROUTE_SPAWN
 		if player.position.x > 500.0:
 			player.position = World.LAB_HATCH + Vector3(0, 0.05, -1.2)
-		world.rain.position = Vector3(0, 14, -25)
 		world.rain.visible = true
 	else:
 		if district == null:
@@ -429,11 +428,11 @@ func _apply_area() -> void:
 			district.setup(Data.district(a), world)
 			add_child(district)
 		player.position = DistrictWorld.ORIGIN + DistrictWorld.SPAWN
-		world.rain.position = DistrictWorld.ORIGIN + Vector3(0, 14, -6)
 		world.rain.visible = district.data.hazard != "dark"
 	world.set_underground(labs or (district != null and district.data.hazard == "dark"),
 		district != null and district.data.id == "level_b" and GameState.has_flag("c5_power_on"))
 	player.velocity = Vector3.ZERO
+	camera.reset_view()
 	camera.snap()
 	world.refresh_markers()
 	_update_audio(true)

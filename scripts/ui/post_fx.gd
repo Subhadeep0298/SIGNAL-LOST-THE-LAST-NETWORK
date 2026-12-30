@@ -70,8 +70,10 @@ func _ready() -> void:
 func apply_quality() -> void:
 	var q := Settings.graphics_quality
 	visible = q >= 1
-	mat.set_shader_parameter("fringe", 0.012 if q >= 2 else 0.0)
-	mat.set_shader_parameter("grain", 0.03 if q >= 2 else 0.022)
+	mat.set_shader_parameter("fringe", 0.004 if q >= 2 else 0.0)
+	mat.set_shader_parameter("grain", 0.010)
+	mat.set_shader_parameter("vignette", 0.30)
+	mat.set_shader_parameter("grade", 0.75)
 
 ## Lightning: a quick white-blue lift of the whole frame.
 func lightning() -> void:

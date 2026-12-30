@@ -634,7 +634,7 @@ func _places(game) -> void:
 			q.transform = Transform3D(Basis(), its[key].global_position + Vector3(0, 0.9, 0.35))
 			for h in game.get_world_3d().direct_space_state.intersect_shape(q, 8):
 				if not (h["collider"] is CharacterBody3D):
-					solid.append("%s:%s" % [key, String(h["collider"].name)])
+					solid.append("%s:%s" % [key, String(h["collider"].get_path()).right(70) + str(h["shape"])])
 	check(missing.is_empty(), "every story place can be walked to %s" % str(missing))
 	check(crowd.is_empty(), "no two things to use sit on top of each other %s" % str(crowd))
 	check(solid.is_empty(), "nothing solid blocks a story place %s" % str(solid))
@@ -674,12 +674,12 @@ func _places(game) -> void:
 	gs.set_flag("c5_door_open")
 	gs.energy = 100.0
 	await game.travel_to("level_b")
-	game.player.position = DistrictWorld.ORIGIN + Vector3(-5, 0.05, 1)
+	game.player.position = DistrictWorld.ORIGIN + Vector3(-5.0, 0.05, -0.5)
 	var dark: float = game.world.env.ambient_light_energy
 	gs.set_flag("c5_power_on")
 	for i in 3:
 		await r.get_tree().process_frame
-	check(game.world.env.ambient_light_energy > dark * 1.5 and game.district != null and game.player.position.distance_to(DistrictWorld.ORIGIN + Vector3(-5, 0.05, 1)) < 1.0 and game.world.interactables.has("saga_evidence"), "restoring Level B's power lights it at once and leaves you where you stood")
+	check(game.world.env.ambient_light_energy > dark * 1.5 and game.district != null and game.player.position.distance_to(DistrictWorld.ORIGIN + Vector3(-5.0, 0.05, -0.5)) < 1.0 and game.world.interactables.has("saga_evidence"), "restoring Level B's power lights it at once and leaves you where you stood")
 	gs.energy = 100.0
 	await game.travel_to("earth_station")
 	await r.close_ui(game)

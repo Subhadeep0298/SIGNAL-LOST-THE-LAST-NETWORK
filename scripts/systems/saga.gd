@@ -37,7 +37,7 @@ const SITES := {
 	"evidence": {"district": "level_b", "pos": Vector3(6.5, 0, -8.5), "name": "Incident room wall", "if": {"flag": "c5_power_on"}},
 	"archive": {"district": "level_b", "pos": Vector3(0, 0, -22.5), "name": "Archive console", "if": {"flag": "c5_timeline"}},
 	"uplink": {"district": "platform", "pos": Vector3(4.0, 0, -13.0), "name": "Lantern uplink rack", "if": {"flag": "c6_met_halden"}},
-	"tape_maple": {"district": "residential", "pos": Vector3(9.5, 0, -14.5), "name": "Answering machine", "if": {"flag": "c3_started"}, "tape": true,
+	"tape_maple": {"district": "residential", "pos": Vector3(8.6, 0, -12.4), "name": "Answering machine", "if": {"flag": "c3_started"}, "tape": true,
 		"title": "Night tape: Flat 4B, 03:09", "body": "\"Mum, it's me. I know it's three in the morning. I couldn't sleep, and I thought, you'll be up feeding the baby anyway. Nothing's wrong. I just wanted to hear somebody. Call me when you...\" The tape runs on for eleven seconds of dial tone, then a tone I know, then nothing."},
 	"tape_agnes": {"district": "hospital", "pos": Vector3(2.5, 0, -17.0), "name": "Ward dictaphone", "if": {"flag": "c3_started"}, "tape": true,
 		"title": "Night tape: Ward 6, 03:14", "body": "\"Dr. Okoye, dictating. Monitors are down on the whole ward, so I'm counting pulses by hand. Bed two, seventy-one. Bed three, sixty-four. Bed four...\" She counts all night. At the end of the tape she is still counting, and nobody in her ward has died."},

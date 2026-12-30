@@ -40,7 +40,7 @@ godot --headless --path . --script res://tests/tune_signal.gd
 ## Running everything in parallel
 
 ```
-tests/run_all.sh            # all 17 suites
+tests/run_all.sh            # all 18 suites
 tests/run_all.sh saga net   # only these
 ```
 

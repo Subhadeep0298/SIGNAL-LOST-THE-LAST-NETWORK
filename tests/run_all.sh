@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 OUT=/tmp/signal_lost_tests
 mkdir -p "$OUT"
 SUITES=("$@")
-[ ${#SUITES[@]} -eq 0 ] && SUITES=(data circuits signal save playthrough polish survivors districts labs rf net env auto story supply dlg saga)
+[ ${#SUITES[@]} -eq 0 ] && SUITES=(data circuits signal save playthrough polish survivors districts labs rf net env auto story supply dlg saga look)
 run() {
 	mkdir -p "$OUT/home_$1"
 	ONLY=$1 XDG_DATA_HOME="$OUT/home_$1" timeout 600 godot --headless --path . --script res://tests/run_tests.gd > "$OUT/$1.log" 2>&1
