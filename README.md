@@ -12,13 +12,16 @@ Milestone 1: vertical slice (Chapter 1, "The Silence"), now with realistic graph
 
 | Action | Touch | Keyboard |
 |---|---|---|
-| Move | left virtual joystick | WASD / arrows |
+| Move | touch anywhere in the lower left and drag (floating joystick) | WASD / arrows |
 | Run | RUN button (toggle) | Shift |
-| Interact | context button bottom right | E / Space |
-| Backpack, missions, journal | Bag | I / Tab |
-| City map / network console | Map | M |
+| Interact, continue dialogue | context button bottom right | E / Space |
+| Pick a dialogue reply | tap the reply | 1 to 4 |
+| Backpack, missions, journal | Bag | I / Tab (press again to close) |
+| City map / network console | Map | M (press again to close) |
 | Workshop menu | Workshop | (button) |
 | Pause, settings, save/load | II | Esc / P |
+
+The pause menu really pauses: the clock, hunger, thirst and weather stop until you resume. An orange arrow at the screen edge points to the current objective when it is off screen.
 
 ## Chapter 1 walkthrough (what the slice contains)
 
@@ -35,6 +38,56 @@ Side missions: Supplies (survival loop) and Recordings (story notes).
 ## Graphics
 
 Physically based materials (12 generated texture sets), a night sky with city glow, AgX tonemapping, fog, neon glow, sodium street lamps, wet-street reflections, rain splashes and lens rain, detailed facades, vehicles, workshop clutter and a jointed character. Three quality tiers. See [docs/graphics.md](docs/graphics.md).
+
+## Survivors (0.4)
+
+Five survivors live on your street, each with a personality, background, skills, barks and branching conversations that remember what you said:
+
+- Ravi Menon, trader (at the burn barrel): barter with credit, prices improve with trust, and a job hunting chips for Harbor.
+- Bill Okoye, retired bus driver (bus stop): bring a 9 V battery for his radio and learn where the shelters are.
+- Tomas Varga, mechanic (arrives when the workshop has power): rebuild his tool kit, recruit him, and he repairs the fallen power line so the street feeds 45 W into your battery day and night.
+- Asha Rao, engineering student (arrives after your first build): recruit her once you know semiconductors; builds give 25% more XP and she strips circuit board scrap into parts.
+- Sam Achebe, radio operator (arrives after Chapter 1): recruit him for +1.5 dB receiver sensitivity.
+
+Recruits move into the workshop. The People tab in the Field Kit shows everyone you've met, how they feel about you, what it takes to recruit them, and lets you give one gift a day.
+
+## Districts (0.5)
+
+The city travel map (route board by the bus stop, the Workshop menu, or any district's exit sign) takes you to ten districts. Walking costs game time and energy, and only the district you're in is built, so it stays light on a phone.
+
+- Maple Row and Lamington Electronics Market are open from the start; the others unlock as the story moves (workshop power, Bill's radio, meeting Asha, the tower, a telescope log, a bunker keycard, finishing Chapter 1).
+- Every district has containers to search, notes about what happened there and a hidden stash. The substation's live transformers hurt, the relay's wind tires you, and the bunker is dark.
+- New survivors: Leila (medic, St. Agnes Hospital), Noor (explorer, Kestrel University) and Elena (leader and trader, Railyard Camp), each with a side job and a recruit perk.
+
+## Lab annex and contracts (0.6)
+
+Once the workshop has power, the hatch in the floor leads to the lab annex. Set up four rooms, install instruments that improve the radio, tower, batteries and storage, and design or repair circuits on a simulated bench with drawn schematics. The contract board (workshop and annex) offers jobs from the survivors at three difficulty levels. See `docs/labs-and-contracts.md`.
+
+## Radio investigation (0.7)
+
+Ask Sam about odd signals to get the direction finding kit. The field scanner covers FM, VHF and UHF with filters, a spectrum and waterfall, recording and identification, and a directional antenna. Take bearings from different districts to locate a transmitter on the city map, then go and find it. Three hunts are included. See `docs/radio-investigation.md`.
+
+## Communication network (0.8)
+
+Once the tower is repaired, install a backbone radio at the workshop and build relays, repeaters and settlement nodes across the city. Plan channels, manage solar power and batteries, keep nodes serviced and repair faults on site. Connected settlements send supplies daily, five contracts pay for the work, and a regional network opens the Harbor Docks. See `docs/communication-network.md`.
+
+## Day, night and restoration (0.9)
+
+The clock now drives sunrise, daylight, sunset and night. Fog slows walking, gales keep you off masts, and dark streets make night walks tiring. Restore your street lights, start a community radio station, repair the Eastside substation feeder and reopen the Maple Row shelter, and see each change in the world. See `docs/world-and-weather.md`.
+
+## Skills and automation (0.10)
+
+Six skill areas (electronics, RF, power, networking, exploration, repair) whose levels unlock new things to do, and five workshop routines that recruited specialists run for you once you have the skill and equipment behind them: charging, sorting, power monitoring, network monitoring and maintenance. See `docs/automation-and-skills.md`.
+
+## Chapter 2: FIRST CONNECTION (0.11)
+
+An optional storyline once Chapter 1 is done: data bursts ride on the 104.3 carrier. Log them in three districts, crack the four digit cipher, hear survivor groups who disagree about what it means, and decide whether to relink the city or keep it islanded. The choice changes power, the network, supplies and who trusts you. See `docs/chapter2-story.md`.
+
+Part two, "The Other Eight" (0.12), follows the choice: deal with its aftermath, crack a second message from node five, then aim the tower east at dawn to reach Rivermouth, which sends a parcel of parts every morning afterwards.
+
+## Supply respawn (0.12)
+
+Searched containers fill up again 12 in-game hours after you empty them, so parts never run out however much you build. Rare stashes take twice as long. Change the rate or turn it off in Settings (Off, Slow 24 h, Normal 12 h, Fast 6 h).
 
 ## Systems
 
@@ -55,6 +108,12 @@ Physically based materials (12 generated texture sets), a night sky with city gl
 - [Architecture](docs/architecture.md): autoloads, world, UI, performance budget
 - [Signal model](docs/signal-model.md): the link budget and tuned Chapter 1 numbers
 - [Circuit builder](docs/circuit-builder.md): blueprints, netlist evaluation, faults
+- [Labs and contracts](docs/labs-and-contracts.md): lab rooms, the circuit solver, projects and the contract board
+- [Radio investigation](docs/radio-investigation.md): bands, filters, recording, direction finding and the signal hunts
+- [Communication network](docs/communication-network.md): nodes, the radio model, routing, power, wear, contracts and the Harbor docks
+- [Day, night, weather and restoration](docs/world-and-weather.md): the day cycle, fog and wind, and the four restoration projects
+- [Skills and automation](docs/automation-and-skills.md): the six skills and their abilities, the crew routines and how old saves are split
+- [Chapter 2 story](docs/chapter2-story.md): the encrypted transmission, the survivor groups, the decision and what it changes
 - [Save system](docs/save-system.md): slots, format, corruption recovery, migrations
 - [Content and data](docs/content-and-data.md): how to add items, missions and techs
 - [Android build](docs/android-build.md): exporting and signing APKs
@@ -75,13 +134,14 @@ scripts/autoload/             EventBus, Data, Settings, AudioManager, GameState,
 scripts/data/                 Resource classes: ItemData, BlueprintData, MissionData, TechData,
                               CharacterData, DialogueData, LocationData
 scripts/circuit/              CircuitBuilder
-scripts/world/                World builder, player, camera, city map, interactables, loot tables
+scripts/world/                World builder, procedural surfaces (surface_kit.gd), player, camera, city map, interactables, loot tables
 scripts/ui/                   theme, HUD, joystick, all panels (bench, radio, network, power,
                               research, inventory, storage, wardrobe, settings, saves, dialogue)
 data/                         generated .tres resources (items, blueprints, missions, techs,
                               dialogues, characters, locations)
 assets/audio/                 procedurally generated WAV sfx, ambience and music
 assets/textures/              generated PBR texture sets (albedo, normal, ORM)
+assets/fonts/                 Rajdhani display font (SIL Open Font License)
 tools/build_data.gd           regenerates everything in data/
 tools/gen_audio.py            regenerates assets/audio (Python + numpy)
 tools/gen_textures.py         regenerates the PBR textures in assets/textures (numpy + Pillow)
@@ -96,7 +156,7 @@ docs/                         technical documentation and screenshots
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-81 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, and save/reload of the finished chapter.
+692 checks: data integrity, circuit faults, signal budgets (omni fails, aimed Yagi passes, misaimed Yagi fails, low mast fails), save/load including corruption recovery, a complete Chapter 1 playthrough driven through the real UI, every panel opening, save/reload of the finished chapter, and regression checks for the 0.2 fixes (pause, build costs, mission chaining, discard protection, objective compass) the 0.3 visuals (procedural surfaces, wet streets, quality settings), the 0.4 survivors (dialogue branches and locked choices, side missions, recruiting and its effects, trading, gifts, saves and older saves, survivors in the world), and the 0.5 districts (travel costs and unlocks, every district built and searched, notes and stashes, hazards, the new survivors, saving inside a district and older saves), and the 0.6 labs (the circuit solver on known circuits, which choices pass every project, every repair fault, room and equipment effects, contracts, saves, and walking into the annex), and the 0.7 radio investigation (filter and interference maths, FM matching the Chapter 1 radio, recording and identifying, sweeps, triangulation, all three hunts from start to finish, saves, and the scanner and map in the running game), and the 0.8 network (channel planning and hidden transmitters, routing and congestion, power overnight, wear and repairs, supplies, contracts, saves, node sites in every district and the Harbor docks), and the 0.9 world (the day palette and its smoothness, fog, wind and night effects, every restoration project and its effect in the world, and the sky not re-baking needlessly), and the 0.10 skills and automation (old skill names and levels, splitting an old save, every ability, every routine with its unlocks, staffing, timing and catch-up, saves, and the Crew and skills screen), and the 0.11 Chapter 2 story (the untouched Chapter 1, burst logging, the cipher, reaching each group, both outcomes and their effects, saves mid-chapter and older saves), and the 0.12 additions (containers refilling on time, never piling up, the setting, both aftermath routes, the node five cipher, the dawn carrier, the daily parcel and 0.11 saves gaining part two), and every conversation played down each branch with the real box checked on screen (0.12.1).
 
 Screenshots (needs a display or xvfb):
 ```

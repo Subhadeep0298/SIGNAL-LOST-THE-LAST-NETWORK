@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_on6ej"]
+
+[resource]
+script = ExtResource("1_on6ej")
+id = "c2_view_elena"
+lines = [{
+"speaker": "elena",
+"text": "A machine kept the lights off on purpose? Then a machine can put them back."
+}, {
+"speaker": "elena",
+"text": "Give me power on the rail line and I can move water, food and people between districts in an afternoon. Nobody walks for a day with a jerrycan again."
+}, {
+"speaker": "player",
+"text": "And if it trips again, or worse?"
+}, {
+"speaker": "elena",
+"text": "Then we fix it again. We've been fixing things since the night it went dark. Answer it."
+}, {
+"actions": ["open:transmission"],
+"flag": "c2_heard_relink",
+"speaker": "narrator",
+"text": "The Railyard Camp wants the city relinked."
+}]

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_5ls7u"]
+
+[resource]
+script = ExtResource("1_5ls7u")
+id = "net_railyard"
+title = "Connect the Railyard camp"
+client = "elena"
+kind = "network"
+description = "Eight people at the Railyard and not one working radio. Elena wants the camp on your network so they can call for help."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"solar_cell": 1
+}
+},
+"days": 3,
+"label": "Connect them within 3 days",
+"type": "deadline"
+},
+"objectives": [{
+"node": "railyard",
+"type": "net_node"
+}],
+"rewards": {
+"items": {
+"canned_food": 3,
+"water_bottle": 3
+},
+"trust": 10,
+"xp": {
+"communication": 50
+}
+}
+}]
+offer_if = {
+"flag": "net_hub_installed"
+}

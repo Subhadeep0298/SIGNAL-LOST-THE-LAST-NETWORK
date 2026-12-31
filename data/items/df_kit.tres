@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_4tggn"]
+
+[resource]
+script = ExtResource("1_4tggn")
+id = "df_kit"
+display_name = "Field Scanner and Yagi"
+description = "Sam's handheld wideband receiver with a folding 6 dBi Yagi. Covers FM, VHF and UHF, records signals and takes bearings."
+category = 5
+rarity = 3
+max_stack = 1
+symbol = "device"
+color = Color(0.45, 0.95, 0.85, 1)
+specs = {
+"Antenna": "6 dBi Yagi, 60°",
+"Bands": "88–108, 136–174, 400–470 MHz"
+}

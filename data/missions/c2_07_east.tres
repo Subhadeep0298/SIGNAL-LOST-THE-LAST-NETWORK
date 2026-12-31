@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_dcvcc"]
+
+[resource]
+script = ExtResource("1_dcvcc")
+id = "c2_07_east"
+chapter = 2
+title = "Carrier East"
+description = "Node five asked for the carrier, pointed east at dawn. Your tower and its Yagi can do that."
+objectives = [{
+"count": 1,
+"id": "aim",
+"markers": ["tower"],
+"target": "c2_aimed_east",
+"text": "Aim the tower Yagi east, 60 to 120 degrees (network console)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "send",
+"markers": [],
+"target": "c2_sent_east",
+"text": "Send the carrier east between 05:00 and 08:00 (The 104.3 transmission)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"networking": 60,
+"rf": 60
+}
+}
+complete_dialogue = "c2_rivermouth"

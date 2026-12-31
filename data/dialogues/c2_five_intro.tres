@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_o1mea"]
+
+[resource]
+script = ExtResource("1_o1mea")
+id = "c2_five_intro"
+lines = [{
+"speaker": "narrator",
+"text": "That night the carrier changes again. A long burst, twice as long as any before it."
+}, {
+"speaker": "player",
+"text": "It doesn't match the city's pattern. It comes in from the east, weak, as if it has crossed the hills."
+}, {
+"journal": {
+"body": "A new burst on 104.3, twice as long as the others, faint and from the east. Not from this city. Record it with the field scanner, or let a connected settlement log it.",
+"id": "c2_long_burst",
+"kind": "clue",
+"title": "A burst from the east"
+},
+"speaker": "player",
+"text": "Someone else is out there. I need a clean recording of it."
+}]

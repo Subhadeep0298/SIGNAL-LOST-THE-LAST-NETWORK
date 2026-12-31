@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_m6slg"]
+
+[resource]
+script = ExtResource("1_m6slg")
+id = "repair_radio"
+title = "Fix a broken receiver"
+client = "noor"
+description = "Noor found a receiver in the university basement. Somebody at the camp could use it, if it worked."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"rf_connector": 1
+}
+},
+"label": "Replace only the faulty part",
+"type": "clean_fix"
+},
+"objectives": [{
+"project": "receiver_repair",
+"type": "lab"
+}],
+"rewards": {
+"items": {
+"capacitor_ceramic": 2,
+"resistor_10k": 2
+},
+"trust": 5,
+"xp": {
+"communication": 20
+}
+}
+}, {
+"challenge": {
+"bonus": {
+"items": {
+"opamp": 1
+}
+},
+"label": "Find the fault with 4 readings or fewer",
+"max": 4,
+"type": "probes"
+},
+"objectives": [{
+"project": "receiver_repair",
+"type": "lab"
+}, {
+"item": "receiver_board",
+"n": 1,
+"type": "deliver"
+}],
+"rewards": {
+"items": {
+"coax_cable": 1,
+"rf_module": 1
+},
+"trust": 8,
+"xp": {
+"communication": 35
+}
+}
+}]

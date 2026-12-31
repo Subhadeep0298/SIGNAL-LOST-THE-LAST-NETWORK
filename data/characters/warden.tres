@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_4t1k4"]
+
+[resource]
+script = ExtResource("1_4t1k4")
+id = "warden"
+display_name = "Imani Reyes"
+role = "Civil defence duty officer"
+color = Color(0.95, 0.6, 0.45, 1)
+callsign = "CD-DESK"
+bio = "Has kept the civil defence emergency desk in the underground running since the night of the blackout. Knows the grid protection drills by heart."

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_g8tsc"]
+
+[resource]
+script = ExtResource("1_g8tsc")
+id = "repeater_board"
+display_name = "Repeater Control Board"
+description = "Carrier-detect relay driver with a flyback diode. Turns a receiver and transmitter into a repeater."
+category = 2
+rarity = 3
+symbol = "device"
+color = Color(0.4, 0.85, 0.7, 1)

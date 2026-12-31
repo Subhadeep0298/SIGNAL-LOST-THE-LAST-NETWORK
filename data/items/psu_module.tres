@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_jwm4x"]
+
+[resource]
+script = ExtResource("1_jwm4x")
+id = "psu_module"
+display_name = "5 V Supply Module"
+description = "Zener-regulated 5 V supply on a small board. Wanted by every radio operator."
+category = 2
+rarity = 2
+symbol = "device"
+color = Color(0.4, 0.85, 0.7, 1)
+specs = {
+"Output": "5 V"
+}

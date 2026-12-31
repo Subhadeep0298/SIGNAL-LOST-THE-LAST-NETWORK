@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_6584p"]
+
+[resource]
+script = ExtResource("1_6584p")
+id = "c2_view_mara"
+lines = [{
+"speaker": "mara",
+"text": "Harbor-1. You sound like you found something."
+}, {
+"speaker": "player",
+"text": "The bursts are a message. A machine called Cascade Guard switched the grid off at three twelve. It will switch everything back on if we answer it."
+}, {
+"speaker": "mara",
+"text": "Back on. The desalination pump, the cold store, the cranes. Do you know what that means for forty-one people?"
+}, {
+"speaker": "mara",
+"text": "Our harbour master heard the carrier start three seconds before the dark. That thing has been waiting for us to answer ever since. Answer it."
+}, {
+"choices": [{
+"actions": ["decision:harbor_told:all"],
+"reply": "Then we take the risk with our eyes open. It's still my answer.",
+"text": "You should know all of it: switching everything on at once could burn out what's left.",
+"trust": 5
+}, {
+"actions": ["decision:harbor_told:hope"],
+"reply": "Ready and waiting. Don't let us down.",
+"text": "It's our best chance. Get the pump ready.",
+"trust": 2
+}],
+"speaker": "mara",
+"text": ""
+}, {
+"actions": ["open:transmission"],
+"flag": "c2_heard_relink",
+"speaker": "narrator",
+"text": "Harbor wants the city relinked."
+}]
+over_radio = true

@@ -6,8 +6,11 @@ var blueprints: Dictionary = {}
 var missions: Dictionary = {}
 var techs: Dictionary = {}
 var characters: Dictionary = {}
+var districts: Dictionary = {}
 var dialogues: Dictionary = {}
 var locations: Dictionary = {}
+var lab_projects: Dictionary = {}
+var contracts: Dictionary = {}
 
 func _ready() -> void:
 	_load_dir("res://data/items", items)
@@ -17,6 +20,9 @@ func _ready() -> void:
 	_load_dir("res://data/characters", characters)
 	_load_dir("res://data/dialogues", dialogues)
 	_load_dir("res://data/locations", locations)
+	_load_dir("res://data/districts", districts)
+	_load_dir("res://data/lab_projects", lab_projects)
+	_load_dir("res://data/contracts", contracts)
 
 func _load_dir(path: String, into: Dictionary) -> void:
 	if not DirAccess.dir_exists_absolute(path):
@@ -54,6 +60,9 @@ func character(id: String) -> CharacterData:
 
 func dialogue(id: String) -> DialogueData:
 	return dialogues.get(id)
+
+func district(id: String) -> DistrictData:
+	return districts.get(id)
 
 func location(id: String) -> LocationData:
 	return locations.get(id)

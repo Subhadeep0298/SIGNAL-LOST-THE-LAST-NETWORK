@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_k0do7"]
+
+[resource]
+script = ExtResource("1_k0do7")
+id = "c2_echoes_done"
+lines = [{
+"speaker": "player",
+"text": "Three districts, three copies. The bursts are not the same: each district gets its own block, always the same length."
+}, {
+"speaker": "player",
+"text": "Not noise. Letters, scrambled. Shifted like a schoolbook cipher, with four different shifts that repeat."
+}, {
+"journal": {
+"body": "Every fourth letter of the bursts moves by the same amount. Four shifts, repeating. The carrier has always counted four numbers.",
+"id": "c2_cipher",
+"kind": "clue",
+"title": "A four step cipher"
+},
+"speaker": "player",
+"text": "Four shifts. The carrier has counted four numbers since the first night."
+}]

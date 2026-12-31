@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_o6f7e"]
+
+[resource]
+script = ExtResource("1_o6f7e")
+id = "s03_ravi_ledger"
+title = "Chips for Harbor"
+description = "Ravi needs salvaged semiconductors to trade at Harbor."
+objectives = [{
+"count": 3,
+"id": "chips",
+"markers": [],
+"target": "semiconductor_salvage",
+"text": "Collect 3 semiconductor salvage",
+"type": "item"
+}, {
+"count": 1,
+"id": "give",
+"markers": ["npc_ravi"],
+"target": "ravi_ledger_done",
+"text": "Give them to Ravi at the burn barrel",
+"type": "flag"
+}]
+rewards = {
+"items": {
+"rf_connector": 2
+},
+"xp": {
+"exploration": 30
+}
+}
+is_side = true
+giver = "ravi"

@@ -1,0 +1,147 @@
+[gd_resource type="Resource" script_class="LabProjectData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/lab_project_data.gd" id="1_4t5u8"]
+
+[resource]
+script = ExtResource("1_4t5u8")
+id = "repeater_relay"
+title = "Repeater keying relay"
+lab = "rf"
+level = 3
+brief = "A repeater keys its transmitter when the receiver hears a carrier. The 3.3 V carrier-detect line drives a transistor, the transistor drives a 12 V relay. Choose the base resistor, and decide whether the relay coil needs a diode across it."
+lesson = "The transistor has to be driven hard enough to saturate, so the base current times the gain must comfortably exceed the coil current. When the transistor lets go, the coil's stored energy tries to keep the current flowing and the voltage leaps up: a flyback diode gives that current somewhere safe to go."
+netlist = [{
+"id": "V1",
+"label": "12 V",
+"n": ["vcc", "0"],
+"type": "V",
+"value": 12.0
+}, {
+"id": "K1",
+"item": "relay",
+"l": 0.2,
+"label": "K1 relay",
+"n": ["vcc", "c", "vcc", "tx"],
+"pull_in": 0.04,
+"r": 200.0,
+"type": "RLY"
+}, {
+"beta": 100.0,
+"id": "Q1",
+"item": "transistor_npn",
+"label": "Q1",
+"n": ["c", "b", "0"],
+"rating": 0.3,
+"type": "Q"
+}, {
+"id": "RB",
+"item": "resistor_10k",
+"label": "RB",
+"n": ["in", "b"],
+"type": "R",
+"value": 1000.0
+}, {
+"id": "VIN",
+"label": "Carrier detect",
+"n": ["in", "0"],
+"pwl": [[0.0, 3.3], [0.02, 3.3], [0.0201, 0.0]],
+"type": "V",
+"value": 3.3
+}, {
+"id": "RTX",
+"label": "Transmitter",
+"n": ["tx", "0"],
+"type": "R",
+"value": 60.0
+}, {
+"id": "D1",
+"is": 1e-12,
+"item": "rectifier_diode",
+"label": "D1 flyback",
+"n": ["c", "vcc"],
+"n_emit": 1.5,
+"type": "D"
+}]
+layout = {
+"grounds": [Vector2(6, 6.8)],
+"nodes": {
+"b": Vector2(2.2, 5),
+"c": Vector2(4.6, 3.8),
+"in": Vector2(0.9, 5),
+"tx": Vector2(7.5, 3.5),
+"vcc": Vector2(8, 0.6)
+},
+"parts": {
+"D1": [Vector2(4.2, 3.8), Vector2(4.2, 0.6)],
+"K1": Vector2(6, 2.5),
+"Q1": Vector2(3.4, 5),
+"RB": [Vector2(0.5, 5), Vector2(2.4, 5)],
+"RTX": [Vector2(7.5, 3.5), Vector2(7.5, 6.8)],
+"V1": [Vector2(9, 1.5), Vector2(9, 6.5)],
+"VIN": [Vector2(0.5, 5), Vector2(0.5, 6.8)]
+},
+"wires": [[Vector2(9, 1.5), Vector2(9, 0.6), Vector2(4.2, 0.6)], [Vector2(5, 1.5), Vector2(5, 0.6)], [Vector2(7, 1.5), Vector2(7, 0.6)], [Vector2(5, 3.5), Vector2(5, 3.8), Vector2(4.2, 3.8)], [Vector2(4, 4), Vector2(4.2, 4), Vector2(4.2, 3.8)], [Vector2(7, 3.5), Vector2(7.5, 3.5)], [Vector2(4, 6), Vector2(4, 6.8)], [Vector2(0.5, 6.8), Vector2(9, 6.8), Vector2(9, 6.5)]]
+}
+choices = [{
+"field": "value",
+"id": "RB",
+"label": "Base resistor RB",
+"labels": ["1 kΩ", "4.7 kΩ", "22 kΩ", "100 kΩ"],
+"options": [1000.0, 4700.0, 22000.0, 100000.0],
+"start": 3
+}, {
+"field": "_present",
+"id": "D1",
+"label": "Diode across the coil",
+"labels": ["None", "1N4007 flyback diode"],
+"options": [false, true],
+"start": 0
+}]
+tests = [{
+"checks": [{
+"closed": true,
+"id": "K1",
+"label": "Relay",
+"what": "relay"
+}, {
+"label": "Transistor fully on",
+"max": 0.5,
+"node": "c",
+"what": "v"
+}],
+"label": "Carrier heard"
+}, {
+"checks": [{
+"closed": false,
+"id": "K1",
+"label": "Relay",
+"what": "relay"
+}],
+"label": "Carrier gone",
+"set": {
+"VIN": {
+"pwl": [[0.0, 0.0]],
+"value": 0.0
+}
+}
+}, {
+"checks": [{
+"label": "Collector spike",
+"max": 30.0,
+"node": "c",
+"what": "vpeak"
+}],
+"from_op": true,
+"label": "Carrier drops out",
+"tran": [0.04, 0.0001]
+}]
+needs = ["oscilloscope"]
+parts = {
+"rectifier_diode": 1,
+"relay": 1,
+"resistor_10k": 1,
+"transistor_npn": 1
+}
+reward_item = "repeater_board"
+xp = 90
+skill = "communication"

@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_kcbhi"]
+
+[resource]
+script = ExtResource("1_kcbhi")
+id = "regulated_supply"
+title = "Clean 5 V for the radios"
+client = "ravi"
+kind = "power"
+description = "Ravi's customers keep frying radios on dirty battery power. He'll pay in parts for a regulator design that works."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"voltage_regulator": 1
+}
+},
+"label": "Don't overheat anything",
+"type": "no_burn"
+},
+"objectives": [{
+"project": "reg_supply",
+"type": "lab"
+}],
+"rewards": {
+"credit": 8,
+"items": {
+"resistor_220": 3,
+"zener_diode": 2
+},
+"xp": {
+"engineering": 20
+}
+}
+}, {
+"challenge": {
+"bonus": {
+"items": {
+"rf_connector": 2
+}
+},
+"days": 3,
+"label": "Deliver within 3 days",
+"type": "deadline"
+},
+"objectives": [{
+"item": "psu_module",
+"n": 2,
+"type": "deliver"
+}],
+"rewards": {
+"credit": 20,
+"items": {
+"microcontroller": 1
+},
+"xp": {
+"engineering": 30
+}
+}
+}]

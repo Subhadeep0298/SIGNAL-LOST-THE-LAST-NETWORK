@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_67klf"]
+
+[resource]
+script = ExtResource("1_67klf")
+id = "c2_rivermouth"
+lines = [{
+"speaker": "narrator",
+"text": "05:40. The Yagi faces the hills, and the carrier goes out east."
+}, {
+"speaker": "narrator",
+"text": "For a long minute, only the hiss of the empty band."
+}, {
+"speaker": "ines",
+"text": "...node four, node four, this is Rivermouth. Do you read? Please say you read."
+}, {
+"speaker": "player",
+"text": "Rivermouth, this is node four. We read you. Who are you?"
+}, {
+"speaker": "ines",
+"text": "Ines Varga. I run the river authority relay, two valleys east of you. I've been talking to nobody for a month."
+}, {
+"if": {
+"flag": "decision_quorum_relink"
+},
+"speaker": "ines",
+"text": "You sent SYNC. Your guard listened. Ours didn't: it says our quorum isn't complete, and it keeps us dark. Whatever you did, it worked for you."
+}, {
+"if": {
+"flag": "decision_quorum_island"
+},
+"speaker": "ines",
+"text": "You sent HOLD. So did we. Since then our guard has stopped asking, and I think it's waiting for every node at once."
+}, {
+"choices": [{
+"actions": ["decision:rivermouth:share", "trust:ines:10"],
+"reply": "Then we're not alone any more. I'll pass it on to whoever else answers.",
+"text": "We'll share everything: the cipher, the key, how we built the link."
+}, {
+"actions": ["decision:rivermouth:careful", "trust:ines:4"],
+"reply": "Fair. We'll use the dawn window only, and say nothing in the clear.",
+"text": "Careful. We don't know who else is listening on this band."
+}],
+"speaker": "ines",
+"text": ""
+}, {
+"speaker": "ines",
+"text": "We still have a working depot here. Every morning I'll send a parcel of parts west with the river boat. It's not much, but it's steady."
+}, {
+"speaker": "player",
+"text": "Every morning. We'll be listening."
+}, {
+"journal": {
+"body": "Ines Varga at Rivermouth (node five) answered our carrier at dawn. She sends a parcel of parts west every morning at 07:00; it arrives in workshop storage. Seven nodes still to find.",
+"id": "c2_rivermouth",
+"kind": "note",
+"title": "Rivermouth answers"
+},
+"speaker": "narrator",
+"text": "Two nodes of nine. Seven still out there."
+}, {
+"actions": ["flag:c2_part2_done"],
+"end": true,
+"flag": "chapter2_complete",
+"sfx": "quest_complete",
+"speaker": "narrator",
+"text": "CHAPTER 2 COMPLETE: FIRST CONNECTION"
+}]
+over_radio = true

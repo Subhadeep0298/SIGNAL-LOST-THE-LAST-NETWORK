@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_65nqx"]
+
+[resource]
+script = ExtResource("1_65nqx")
+id = "sam"
+display_name = "Sam Achebe"
+role = "Amateur radio operator"
+color = Color(0.55, 0.85, 1, 1)
+callsign = "5N-SAM"
+category = "radio_operator"
+personality = "Calm and methodical. Speaks in call signs and signal reports."
+background = "Licensed amateur radio operator for twenty years. When your tower came on the air he packed his handheld and walked across the city to find the station."
+skills = {
+"Antennas": 3,
+"Morse": 5,
+"RF": 5
+}
+home = "street"
+spot = Vector3(17, 0, -28.2)
+facing = -2.0
+appear_if = {
+"flag": "chapter1_complete"
+}
+talks = [{
+"dialogue": "sam_intro",
+"if": {
+"not_flag": "dlg_sam_intro"
+}
+}, {
+"dialogue": "sam_crew",
+"if": {
+"recruited": "sam"
+}
+}, {
+"dialogue": "sam_talk"
+}]
+barks = [{
+"text": "Your tower is putting out a clean signal. Five by nine."
+}, {
+"if": {
+"recruited": "sam"
+},
+"text": "I'll keep a log of everything on the band."
+}]
+recruitable = true
+recruit_if = {
+"trust": ["sam", 20]
+}
+perk = "channel_monitor"
+work_spot = Vector3(0.6, 0, 3.4)
+likes = ["coax_cable", "rf_connector", "battery_9v"]
+look = {
+"extra": "satchel",
+"hat": "headphones",
+"height": 1.02,
+"jacket": Color(0.32, 0.36, 0.2, 1),
+"pants": Color(0.2, 0.2, 0.2, 1),
+"scarf": Color(0.2, 0.5, 0.7, 1),
+"skin": Color(0.3, 0.2, 0.14, 1)
+}

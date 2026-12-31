@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_dtb72"]
+
+[resource]
+script = ExtResource("1_dtb72")
+id = "keycard_bunker"
+display_name = "Civil Defence Keycard"
+description = "A worn access card stamped CIVIL DEFENCE · LEVEL B. Opens the bunker under Kestrel Ridge."
+category = 6
+rarity = 3
+max_stack = 1
+symbol = "ic"
+color = Color(0.9, 0.75, 0.2, 1)

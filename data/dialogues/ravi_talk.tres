@@ -1,0 +1,121 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_6tnrr"]
+
+[resource]
+script = ExtResource("1_6tnrr")
+id = "ravi_talk"
+lines = [{
+"goto": "hub",
+"if": {
+"trust": ["ravi", 30]
+},
+"speaker": "ravi",
+"text": "My favourite customer. What do you need?"
+}, {
+"speaker": "ravi",
+"text": "Back again. What do you need?"
+}, {
+"choices": [{
+"actions": ["open:trade:ravi"],
+"end": true,
+"reply": "Show me what you've got.",
+"text": "Let's trade."
+}, {
+"goto": "ledger_offer",
+"if": {
+"mission_not_started": "s03_ravi_ledger"
+},
+"reply": "Help? Hmm. Maybe.",
+"text": "Need any help?"
+}, {
+"goto": "ledger_done",
+"if": {
+"item": ["semiconductor_salvage", 3],
+"mission_active": "s03_ravi_ledger"
+},
+"text": "Here are the chips you wanted."
+}, {
+"goto": "news",
+"reply": "Let me think.",
+"text": "What's the word in the city?"
+}, {
+"goto": "signal_q",
+"if": {
+"flag": "heard_carrier",
+"undecided": "signal_view"
+},
+"text": "That signal on 104.3. Is it a message or a weapon?"
+}, {
+"end": true,
+"reply": "Keep your feet dry.",
+"text": "See you around, Ravi."
+}],
+"label": "hub",
+"speaker": "ravi",
+"text": ""
+}, {
+"label": "ledger_offer"
+}, {
+"speaker": "ravi",
+"text": "Harbor wants chips. Salvaged semiconductors, any kind. Three of them and I'll owe you, and I always pay my debts."
+}, {
+"choices": [{
+"actions": ["start_mission:s03_ravi_ledger"],
+"goto": "hub",
+"reply": "Rubble piles, dead electronics, scrap boards. They're around.",
+"text": "Three chips. I'll find them.",
+"trust": 3
+}, {
+"goto": "hub",
+"reply": "The offer stays open.",
+"text": "Not right now."
+}],
+"speaker": "ravi",
+"text": ""
+}, {
+"label": "ledger_done"
+}, {
+"actions": ["take:semiconductor_salvage:3", "flag:ravi_ledger_done", "trust:ravi:15"],
+"speaker": "ravi",
+"text": "Let me see. Good, good, these are still alive."
+}, {
+"goto": "hub",
+"speaker": "ravi",
+"text": "As promised: connectors for your antennas, and better prices from now on."
+}, {
+"label": "news"
+}, {
+"goto": "hub",
+"if": {
+"not_flag": "chapter1_complete"
+},
+"speaker": "ravi",
+"text": "Harbor is nervous. Forty-one people and one marine radio. They think nobody else made it."
+}, {
+"goto": "hub",
+"if": {
+"flag": "chapter1_complete"
+},
+"speaker": "ravi",
+"text": "Since your call reached them, Harbor talks about you like a saint. Don't let it go to your head."
+}, {
+"label": "signal_q"
+}, {
+"speaker": "ravi",
+"text": "I hear people arguing about it at Harbor. What do you think it is?"
+}, {
+"choices": [{
+"actions": ["decision:signal_view:message"],
+"goto": "hub",
+"reply": "Hopeful. I like that. Most people are scared of it.",
+"text": "A message. Someone wants to be found."
+}, {
+"actions": ["decision:signal_view:weapon"],
+"goto": "hub",
+"reply": "Then be careful who you answer, my friend.",
+"text": "A weapon, or a warning. It came before the blackout."
+}],
+"speaker": "ravi",
+"text": ""
+}]

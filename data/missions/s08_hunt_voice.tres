@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_gmw3a"]
+
+[resource]
+script = ExtResource("1_gmw3a")
+id = "s08_hunt_voice"
+title = "The Voice on 106.7"
+description = "Sam heard a weak voice on 106.7 MHz reading names. Find where it comes from."
+objectives = [{
+"count": 1,
+"id": "tune",
+"markers": [],
+"target": "rf_tuned_fm_voice",
+"text": "Open the field scanner (Workshop menu) and tune to 106.7 MHz",
+"type": "flag"
+}, {
+"count": 1,
+"id": "id",
+"markers": [],
+"target": "rf_id_fm_voice",
+"text": "Record the signal and identify it",
+"type": "flag"
+}, {
+"count": 1,
+"id": "b1",
+"markers": [],
+"target": "rf_bearing1_fm_voice",
+"text": "Take a bearing on it (Direction finder tab)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "b2",
+"markers": [],
+"target": "rf_bearing2_fm_voice",
+"text": "Take a second bearing from another district",
+"type": "flag"
+}, {
+"count": 1,
+"id": "loc",
+"markers": [],
+"target": "rf_located_fm_voice",
+"text": "Cross the bearings to locate the transmitter",
+"type": "flag"
+}, {
+"count": 1,
+"id": "find",
+"markers": ["rf_site_fm_voice"],
+"target": "rf_found_fm_voice",
+"text": "Travel there and investigate: Transmitter on a garden table",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"communication": 60,
+"exploration": 30
+}
+}
+is_side = true
+giver = "sam"

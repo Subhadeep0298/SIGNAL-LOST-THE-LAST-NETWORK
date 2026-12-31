@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_vnmd4"]
+
+[resource]
+script = ExtResource("1_vnmd4")
+id = "zener_diode"
+display_name = "Zener Diode 5.1 V"
+description = "Conducts backwards at a fixed voltage. The heart of a simple regulator."
+symbol = "diode"
+color = Color(0.95, 0.75, 0.35, 1)
+specs = {
+"Power": "0.5 W",
+"Vz": "5.1 V"
+}

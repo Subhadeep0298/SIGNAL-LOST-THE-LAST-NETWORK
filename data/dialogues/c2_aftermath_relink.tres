@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_chbkg"]
+
+[resource]
+script = ExtResource("1_chbkg")
+id = "c2_aftermath_relink"
+lines = [{
+"speaker": "leila",
+"text": "The fridges held through the last two brownouts. I didn't want this, but you made it safer. Thank you."
+}, {
+"speaker": "player",
+"text": "The network is back on its feet too. Now we listen again."
+}]

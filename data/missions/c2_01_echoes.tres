@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_7nw5h"]
+
+[resource]
+script = ExtResource("1_7nw5h")
+id = "c2_01_echoes"
+chapter = 2
+title = "Echoes in the Carrier"
+description = "Something new rides on the 104.3 carrier: short data bursts. Get copies from three different districts."
+objectives = [{
+"count": 1,
+"id": "b1",
+"markers": [],
+"target": "c2_bursts_1",
+"text": "Log the bursts in one district (record 104.3 with the field scanner, or connect a settlement node)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "b2",
+"markers": [],
+"target": "c2_bursts_2",
+"text": "Log the bursts in a second district",
+"type": "flag"
+}, {
+"count": 1,
+"id": "b3",
+"markers": [],
+"target": "c2_bursts_3",
+"text": "Log the bursts in a third district",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"exploration": 20,
+"rf": 40
+}
+}
+next_missions = Array[String](["c2_02_key"])
+start_dialogue = "c2_intro"
+complete_dialogue = "c2_echoes_done"

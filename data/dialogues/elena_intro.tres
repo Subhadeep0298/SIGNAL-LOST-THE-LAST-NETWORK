@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_8qxhd"]
+
+[resource]
+script = ExtResource("1_8qxhd")
+id = "elena_intro"
+lines = [{
+"speaker": "elena",
+"text": "That's far enough. Who are you and what do you want with my camp?"
+}, {
+"speaker": "player",
+"text": "I run the radio station in the workshop district. I've been talking to the Harbor."
+}, {
+"speaker": "elena",
+"text": "You're the one Mara mentioned. Hm. You don't look like much."
+}, {
+"choices": [{
+"reply": "Everyone says that. We'll see.",
+"text": "I'm here to help, not to take anything.",
+"trust": 8
+}, {
+"reply": "Then you might be useful.",
+"text": "Mara says you need a radio. I build radios.",
+"trust": 10
+}],
+"speaker": "elena",
+"text": ""
+}, {
+"journal": {
+"body": "Leader of the rail workers' camp. Their old railway radio in the signal box is dead. Fixing it would win her trust.",
+"id": "people_elena",
+"kind": "note",
+"title": "Elena Cruz, Railyard Camp"
+},
+"speaker": "elena",
+"text": "Our signal box has an old railway radio. Dead since the blackout. Fix it so we can talk to the Harbor, and we'll talk about trust."
+}]

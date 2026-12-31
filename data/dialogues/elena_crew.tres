@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_alpyx"]
+
+[resource]
+script = ExtResource("1_alpyx")
+id = "elena_crew"
+lines = [{
+"speaker": "elena",
+"text": "Report."
+}, {
+"choices": [{
+"actions": ["open:trade:elena"],
+"end": true,
+"reply": "Same terms as always.",
+"text": "Can we trade?"
+}, {
+"end": true,
+"reply": "Quiet is good.",
+"text": "All quiet."
+}],
+"label": "hub",
+"speaker": "elena",
+"text": ""
+}]

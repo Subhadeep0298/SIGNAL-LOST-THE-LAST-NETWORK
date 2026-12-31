@@ -14,6 +14,8 @@ func _notification(what: int) -> void:
 		get_tree().quit()
 
 func _swap(n: Node) -> void:
+	get_tree().paused = false
+	AudioManager.set_ducked(false)
 	if current:
 		current.queue_free()
 	current = n

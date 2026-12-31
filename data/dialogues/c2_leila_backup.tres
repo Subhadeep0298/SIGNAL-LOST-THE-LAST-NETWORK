@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_a338o"]
+
+[resource]
+script = ExtResource("1_a338o")
+id = "c2_leila_backup"
+lines = [{
+"speaker": "leila",
+"text": "The lights came back, and since then they sink to an orange glow three or four times a night. The vaccine fridges can't take that."
+}, {
+"speaker": "player",
+"text": "A battery pack between the mains and the fridges would carry them through every dip."
+}, {
+"choices": [{
+"actions": ["take:li_battery_pack:1", "flag:c2_backup_given", "trust:leila:10", "xp:power:25"],
+"if": {
+"item": ["li_battery_pack", 1]
+},
+"reply": "Then the fridges stay cold whatever the city does. I owe you.",
+"text": "Hand over a lithium battery pack."
+}, {
+"end": true,
+"reply": "Please hurry. The power lab can assemble one from four Li-ion cells, if you can find them.",
+"text": "I don't have one yet. I'll bring one."
+}],
+"speaker": "leila",
+"text": ""
+}, {
+"speaker": "narrator",
+"text": "St. Agnes can ride out the brownouts now."
+}]

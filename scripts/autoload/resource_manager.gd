@@ -4,18 +4,29 @@ extends Node
 const BASE_BATTERY_WH := 1200.0
 const BASE_SOLAR_W := 240.0
 const LOADS := {"lights": 30.0, "bench": 55.0, "comms": 40.0, "tower": 15.0}
+## fog and wind (0..1) arrived in 0.9: fog thickens the air and slows
+## walking between districts, strong wind keeps you off the masts.
 const WEATHER := {
-	"clear": {"solar": 1.0, "rain": 0.0, "loss_db": 0.0, "noise_db": 0.0, "label": "Overcast"},
-	"rain": {"solar": 0.5, "rain": 0.6, "loss_db": 1.5, "noise_db": 1.0, "label": "Rain"},
-	"storm": {"solar": 0.2, "rain": 1.0, "loss_db": 4.0, "noise_db": 3.0, "label": "Storm"},
+	"clear": {"solar": 1.0, "rain": 0.0, "loss_db": 0.0, "noise_db": 0.0, "fog": 0.0, "wind": 0.2, "label": "Overcast"},
+	"rain": {"solar": 0.5, "rain": 0.6, "loss_db": 1.5, "noise_db": 1.0, "fog": 0.2, "wind": 0.4, "label": "Rain"},
+	"storm": {"solar": 0.2, "rain": 1.0, "loss_db": 4.0, "noise_db": 3.0, "fog": 0.3, "wind": 1.0, "label": "Storm"},
+	"fog": {"solar": 0.6, "rain": 0.0, "loss_db": 0.5, "noise_db": 0.0, "fog": 1.0, "wind": 0.0, "label": "Fog"},
+	"wind": {"solar": 0.9, "rain": 0.0, "loss_db": 0.3, "noise_db": 0.5, "fog": 0.0, "wind": 1.0, "label": "Gale"},
 }
-const WEATHER_NEXT := {"clear": ["rain"], "rain": ["clear", "storm"], "storm": ["rain"]}
+const WEATHER_NEXT := {"clear": ["rain", "fog", "wind"], "rain": ["clear", "storm", "fog"], "storm": ["rain", "wind"],
+	"fog": ["clear", "rain"], "wind": ["clear", "rain", "storm"]}
+## Wind at or above this keeps you off ladders and masts.
+const MAST_WIND_LIMIT := 0.8
+## Walking takes longer in fog (you keep to streets you can see).
+const FOG_TRAVEL_MULT := 1.3
+## Walking in the dark costs more energy, until your street lights work again.
+const NIGHT_TRAVEL_ENERGY_MULT := 1.25
 
 # Power state
 var battery_wh: float = 300.0
 var main_breaker: bool = false
 var solar_connected: bool = false
-var circuits: Dictionary = {"lights": true, "bench": true, "comms": true, "tower": false}
+var circuits: Dictionary = {"lights": true, "bench": true, "comms": true, "tower": false, "labs": true}
 var battery_capacity_mult: float = 1.0
 var solar_mult: float = 1.0
 
@@ -31,7 +42,7 @@ func reset_new_game() -> void:
 	battery_wh = BASE_BATTERY_WH * 0.22
 	main_breaker = false
 	solar_connected = false
-	circuits = {"lights": true, "bench": true, "comms": true, "tower": false}
+	circuits = {"lights": true, "bench": true, "comms": true, "tower": false, "labs": true}
 	battery_capacity_mult = 1.0
 	solar_mult = 1.0
 	weather = "rain"
@@ -39,7 +50,7 @@ func reset_new_game() -> void:
 	_was_powered = false
 
 func battery_capacity() -> float:
-	return BASE_BATTERY_WH * battery_capacity_mult
+	return BASE_BATTERY_WH * battery_capacity_mult * WorkshopManager.battery_mult()
 
 func battery_percent() -> float:
 	return clampf(battery_wh / battery_capacity() * 100.0, 0.0, 100.0)
@@ -58,10 +69,31 @@ func daylight() -> float:
 		return 0.0
 	return clampf(sin((h - 6.0) / 13.5 * PI) * 1.2, 0.0, 1.0)
 
+## The clock hour, 0..24.
+func hour() -> float:
+	return fmod(GameState.game_minutes + 360.0, 1440.0) / 60.0
+
+## Full dark: from 20:30 to 05:00.
+func is_night() -> bool:
+	var h := hour()
+	return h >= 20.5 or h < 5.0
+
+func wind() -> float:
+	return float(WEATHER[weather].get("wind", 0.0))
+
+func fog() -> float:
+	return float(WEATHER[weather].get("fog", 0.0))
+
+## Why mast work (antennas, panels up a mast) can't be done now, or "".
+func mast_work_blocker() -> String:
+	if wind() >= MAST_WIND_LIMIT:
+		return "Too windy to climb the mast. Wait for the wind to drop."
+	return ""
+
 func solar_watts() -> float:
 	if not solar_connected:
 		return 0.0
-	return BASE_SOLAR_W * solar_mult * WEATHER[weather]["solar"] * maxf(daylight(), 0.08)
+	return BASE_SOLAR_W * solar_mult * WorkshopManager.solar_mult() * WEATHER[weather]["solar"] * maxf(daylight(), 0.08)
 
 func load_watts() -> float:
 	if not main_breaker:
@@ -71,7 +103,9 @@ func load_watts() -> float:
 		if circuits[c]:
 			total += LOADS.get(c, 0.0)
 			if c == "tower":
-				total += NetworkManager.tower_tx_power_w() * 2.0
+				total += NetworkManager.tower_tx_power_w() * 2.0 + NetGrid.hub_draw_w()
+			elif c == "labs":
+				total += WorkshopManager.lab_load_watts()
 	return total
 
 func load_breakdown() -> Dictionary:
@@ -79,7 +113,9 @@ func load_breakdown() -> Dictionary:
 	for c in circuits.keys():
 		var w: float = LOADS.get(c, 0.0)
 		if c == "tower":
-			w += NetworkManager.tower_tx_power_w() * 2.0
+			w += NetworkManager.tower_tx_power_w() * 2.0 + NetGrid.hub_draw_w()
+		elif c == "labs":
+			w = WorkshopManager.lab_load_watts()
 		out[c] = w if circuits[c] else 0.0
 	return out
 
@@ -137,7 +173,7 @@ func _process(delta: float) -> void:
 	var starving := GameState.food <= 0.0 or GameState.water <= 0.0
 	if starving:
 		GameState.health = maxf(GameState.health - 0.12 * delta, 0.0)
-	elif GameState.health < 100.0:
+	elif GameState.health > 0.0 and GameState.health < 100.0:
 		GameState.health = minf(GameState.health + 0.08 * delta, 100.0)
 
 	_weather_timer -= delta
@@ -153,8 +189,9 @@ func _process(delta: float) -> void:
 
 func _power_tick(seconds: float) -> void:
 	var hours := seconds / 60.0 * 0.5  # 1 real second = 1 game minute, battery runs at half speed
-	var net := solar_watts() - load_watts()
+	var net := solar_watts() + NpcManager.street_feed_watts() - load_watts()
 	battery_wh = clampf(battery_wh + net * hours, 0.0, battery_capacity())
+	WorkshopManager.energy_monitor_tick()
 	if main_breaker and battery_wh <= 0.5:
 		main_breaker = false
 		AudioManager.play_sfx("power_off")

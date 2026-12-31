@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_uomja"]
+
+[resource]
+script = ExtResource("1_uomja")
+id = "leila_crew"
+lines = [{
+"speaker": "leila",
+"text": "Sit down, let me look at that cut. Then tell me what you need."
+}, {
+"choices": [{
+"goto": "news",
+"reply": "Some.",
+"text": "Any news from the hospital?"
+}, {
+"end": true,
+"reply": "Rest properly tonight. That's an order.",
+"text": "Thanks, doctor."
+}],
+"label": "hub",
+"speaker": "leila",
+"text": ""
+}, {
+"label": "news"
+}, {
+"goto": "hub",
+"speaker": "leila",
+"text": "The day staff call in every evening now. Two patients went home. It feels like a city again, a little."
+}]

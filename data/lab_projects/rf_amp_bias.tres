@@ -1,0 +1,113 @@
+[gd_resource type="Resource" script_class="LabProjectData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/lab_project_data.gd" id="1_moiml"]
+
+[resource]
+script = ExtResource("1_moiml")
+id = "rf_amp_bias"
+title = "RF amplifier stage"
+lab = "rf"
+level = 2
+brief = "Sam needs a small-signal RF stage running at 8 to 12 mA of collector current, and it has to stay there with whatever transistor turns up in the salvage box. Choose the emitter resistor RE."
+lesson = "With a voltage divider on the base and a resistor in the emitter, the emitter sits about 0.7 V below the base and the current is set by RE, not by the transistor's gain. That's emitter degeneration: the stage behaves the same with a weak transistor or a strong one."
+netlist = [{
+"id": "V1",
+"label": "12 V",
+"n": ["vcc", "0"],
+"type": "V",
+"value": 12.0
+}, {
+"id": "R1",
+"label": "R1 22 kΩ",
+"n": ["vcc", "b"],
+"type": "R",
+"value": 22000.0
+}, {
+"id": "R2",
+"label": "R2 4.7 kΩ",
+"n": ["b", "0"],
+"type": "R",
+"value": 4700.0
+}, {
+"id": "L1",
+"item": "inductor_coil",
+"label": "RF choke",
+"n": ["vcc", "c"],
+"r": 2.0,
+"type": "L",
+"value": 1e-05
+}, {
+"beta": 100.0,
+"id": "Q1",
+"item": "transistor_npn",
+"label": "Q1",
+"n": ["c", "b", "e"],
+"rating": 0.25,
+"type": "Q"
+}, {
+"id": "RE",
+"item": "resistor_220",
+"label": "RE",
+"n": ["e", "0"],
+"type": "R",
+"value": 47.0
+}]
+layout = {
+"grounds": [Vector2(4.5, 7)],
+"nodes": {
+"b": Vector2(3.7, 4),
+"c": Vector2(6, 3),
+"e": Vector2(6, 5),
+"vcc": Vector2(2, 1)
+},
+"parts": {
+"L1": [Vector2(6, 1), Vector2(6, 3)],
+"Q1": Vector2(5.4, 4),
+"R1": [Vector2(3, 1), Vector2(3, 4)],
+"R2": [Vector2(3, 4), Vector2(3, 7)],
+"RE": [Vector2(6, 5), Vector2(6, 7)],
+"V1": [Vector2(1, 1.5), Vector2(1, 6.5)]
+},
+"wires": [[Vector2(1, 1.5), Vector2(1, 1), Vector2(6, 1)], [Vector2(3, 4), Vector2(4.4, 4)], [Vector2(1, 6.5), Vector2(1, 7), Vector2(6, 7)]]
+}
+choices = [{
+"field": "value",
+"id": "RE",
+"label": "Emitter resistor RE",
+"labels": ["47 Ω", "100 Ω", "150 Ω", "220 Ω", "470 Ω"],
+"options": [47.0, 100.0, 150.0, 220.0, 470.0],
+"start": 0
+}]
+tests = [{
+"checks": [{
+"id": "Q1",
+"label": "Collector current",
+"max": 0.012,
+"min": 0.008,
+"what": "i"
+}],
+"label": "Typical transistor (gain 100)"
+}, {
+"checks": [{
+"id": "Q1",
+"label": "Collector current",
+"max": 0.013,
+"min": 0.007,
+"what": "i"
+}],
+"label": "Weak transistor (gain 50)",
+"set": {
+"Q1": {
+"beta": 50.0
+}
+}
+}]
+needs = ["rf_generator"]
+parts = {
+"inductor_coil": 1,
+"resistor_10k": 2,
+"transistor_npn": 1
+}
+reward_item = "rf_amp_module"
+xp = 60
+skill = "communication"

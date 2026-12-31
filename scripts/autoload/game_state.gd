@@ -18,7 +18,8 @@ var health: float = 100.0
 var energy: float = 100.0
 var food: float = 80.0
 var water: float = 70.0
-var skills: Dictionary = {"engineering": 0, "exploration": 0, "communication": 0}
+## XP per skill (0.10: six categories, see Skills).
+var skills: Dictionary = {"electronics": 0, "rf": 0, "power": 0, "networking": 0, "exploration": 0, "repair": 0}
 var cosmetics: Dictionary = {"jacket": 0, "beanie": true, "scarf": 1}
 
 var player_position: Vector3 = Vector3(0, 0, 2)
@@ -40,7 +41,7 @@ func reset_new_game(player_name_in := "Kai") -> void:
 	energy = 85.0
 	food = 60.0
 	water = 55.0
-	skills = {"engineering": 0, "exploration": 0, "communication": 0}
+	skills = {"electronics": 0, "rf": 0, "power": 0, "networking": 0, "exploration": 0, "repair": 0}
 	cosmetics = {"jacket": 0, "beanie": true, "scarf": 1}
 	player_position = Vector3(5.2, 0, 3.6)
 	player_rotation = PI
@@ -62,22 +63,46 @@ func has_flag(flag: String) -> bool:
 	return flag != "" and bool(flags.get(flag, false))
 
 func add_xp(skill: String, amount: int) -> void:
+	skill = String(Skills.ALIAS.get(skill, skill))
 	if not skills.has(skill):
 		return
 	var before := skill_level(skill)
+	var unlocked_before: Array = _abilities_at(skill, before)
 	skills[skill] += amount
 	var after := skill_level(skill)
 	if after > before:
-		EventBus.toast.emit("%s skill increased to level %d" % [skill.capitalize(), after], "levelup")
+		EventBus.toast.emit("%s skill increased to level %d" % [Skills.name_of(skill), after], "levelup")
 		AudioManager.play_sfx("research_complete", -4.0)
+		for a in _abilities_at(skill, after):
+			if not unlocked_before.has(a):
+				var ab := Skills.ability(String(a))
+				EventBus.toast.emit("New ability: %s. %s" % [ab["name"], ab["text"]], "levelup")
+		EventBus.skills_changed.emit()
 	EventBus.stats_changed.emit()
+
+func _abilities_at(skill: String, level: int) -> Array:
+	var out: Array = []
+	var ab: Dictionary = Skills.CATS[skill]["abilities"]
+	for lv in ab.keys():
+		if level >= int(lv):
+			out.append(String(ab[lv]["id"]))
+	return out
+
+## XP in a skill. The pre-0.10 names add up their parts.
+func skill_xp(skill: String) -> int:
+	if Skills.LEGACY.has(skill):
+		var t := 0
+		for part in Skills.LEGACY[skill]:
+			t += int(skills.get(part, 0))
+		return t
+	return int(skills.get(skill, 0))
 
 ## 100 xp per level, starting at level 1.
 func skill_level(skill: String) -> int:
-	return 1 + int(skills.get(skill, 0) / 100)
+	return Skills.level_for(skill_xp(skill))
 
 func skill_progress(skill: String) -> float:
-	return fmod(float(skills.get(skill, 0)), 100.0) / 100.0
+	return fmod(float(skill_xp(skill)), 100.0) / 100.0
 
 func change_trust(character: String, amount: int) -> void:
 	trust[character] = clampi(int(trust.get(character, 0)) + amount, -100, 100)
@@ -118,6 +143,9 @@ func load_save_data(d: Dictionary) -> void:
 	food = float(d.get("food", 80))
 	water = float(d.get("water", 70))
 	var sk: Dictionary = d.get("skills", {})
+	if not sk.has("electronics") and (sk.has("engineering") or sk.has("communication")):
+		# Saves from before 0.10 had three skills: split them, keeping totals.
+		sk = Skills.migrate(sk)
 	for k in skills.keys():
 		skills[k] = int(sk.get(k, 0))
 	var cos: Dictionary = d.get("cosmetics", {})

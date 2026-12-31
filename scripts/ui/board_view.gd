@@ -323,16 +323,23 @@ func _draw() -> void:
 	var r := Rect2(_origin, BOARD * _scale)
 	draw_rect(r, Color(0.05, 0.13, 0.12), true)
 	# Grid dots
+	# Grid dots, batched into a single draw call (hundreds of draw_circle calls
+	# were the most expensive part of the bench screen on mobile).
 	var step := 40.0
+	var dots := PackedVector2Array()
+	var d := Vector2(1.2, 0.0)
 	for gx in range(0, int(BOARD.x / step) + 1):
 		for gy in range(0, int(BOARD.y / step) + 1):
-			draw_circle(to_screen(Vector2(gx * step, gy * step)), 1.2, Color(0.2, 0.45, 0.4, 0.5))
+			var c := to_screen(Vector2(gx * step, gy * step))
+			dots.append(c - d)
+			dots.append(c + d)
+	draw_multiline(dots, Color(0.2, 0.45, 0.4, 0.5), 2.4)
 	draw_rect(r, Color(0.3, 0.8, 0.7, 0.5), false, 2.0)
 	draw_string(get_theme_default_font(), _origin + Vector2(14, 26), "%s  ·  L%d" % [bp.display_name.to_upper(), bp.level], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.5, 0.9, 0.85, 0.8))
 	var step_now := current_step() if guided else {}
 	if bp.test_kind == "antenna":
 		draw_line(to_screen(Vector2(180, 280)), to_screen(Vector2(1020, 280)), Color(0.6, 0.62, 0.66), 8.0 * _scale)
-		draw_string(get_theme_default_font(), to_screen(Vector2(1030, 290)), "-> to target", HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * _scale), UITheme.DIM)
+		draw_string(get_theme_default_font(), to_screen(Vector2(1030, 290)), "-> to target", HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(int(18 * _scale), 10), UITheme.DIM)
 
 	# Diagram overlay / guided ghost wires
 	if show_diagram:
@@ -481,8 +488,14 @@ func _flow_dots(sp: PackedVector2Array) -> void:
 func _dashed(a: Vector2, b: Vector2, c: Color) -> void:
 	var dist := a.distance_to(b)
 	var n := int(dist / 12.0)
+	if n < 2:
+		draw_line(a, b, c, 3.0)
+		return
+	var pts := PackedVector2Array()
 	for i in range(0, n, 2):
-		draw_line(a.lerp(b, float(i) / max(n, 1)), a.lerp(b, float(i + 1) / max(n, 1)), c, 3.0)
+		pts.append(a.lerp(b, float(i) / n))
+		pts.append(a.lerp(b, float(i + 1) / n))
+	draw_multiline(pts, c, 3.0)
 
 func _dashed_rect(r: Rect2, c: Color) -> void:
 	_dashed(r.position, Vector2(r.end.x, r.position.y), c)
@@ -491,6 +504,7 @@ func _dashed_rect(r: Rect2, c: Color) -> void:
 	_dashed(Vector2(r.position.x, r.end.y), r.position, c)
 
 func _text_center(c: Vector2, text: String, fs: int, col: Color) -> void:
+	fs = maxi(fs, 8)
 	var font := get_theme_default_font()
 	var lines := text.split("\n")
 	var y := c.y - (lines.size() - 1) * fs * 0.6

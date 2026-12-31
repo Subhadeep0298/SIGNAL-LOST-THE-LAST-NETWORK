@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_owrob"]
+
+[resource]
+script = ExtResource("1_owrob")
+id = "c2_02_key"
+chapter = 2
+title = "The Key"
+description = "The bursts are letters, shifted by a repeating key. Find the key and read them."
+objectives = [{
+"count": 1,
+"id": "decrypt",
+"markers": [],
+"target": "c2_decrypted",
+"text": "Decrypt the bursts (Workshop menu, The 104.3 transmission)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"electronics": 30,
+"rf": 30
+}
+}
+next_missions = Array[String](["c2_03_voices"])
+complete_dialogue = "c2_plaintext"

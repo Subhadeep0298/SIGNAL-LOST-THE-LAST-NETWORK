@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_uqp4k"]
+
+[resource]
+script = ExtResource("1_uqp4k")
+id = "c2_mara_peace"
+lines = [{
+"speaker": "mara",
+"text": "Harbor-1. You kept us in the dark. I hope it was worth it."
+}, {
+"speaker": "player",
+"text": "I can't give you the city's power. I can send what Harbor needs most. There's a boat on the coast run tonight."
+}, {
+"choices": [{
+"actions": ["take:first_aid:1", "take:water_bottle:2", "flag:c2_peace_sent", "trust:mara:8", "trust:elena:4"],
+"if": {
+"items": {
+"first_aid": 1,
+"water_bottle": 2
+}
+},
+"reply": "...Thank you. That isn't nothing. Tell the boat to blink twice at the breakwater.",
+"text": "Send a first aid kit and two bottles of water."
+}, {
+"end": true,
+"reply": "We'll be here. We always are.",
+"text": "Not yet. I'll get the supplies together."
+}],
+"speaker": "mara",
+"text": ""
+}, {
+"speaker": "narrator",
+"text": "The supplies go out on the coast run."
+}]
+over_radio = true

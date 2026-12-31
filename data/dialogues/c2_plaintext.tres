@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_1hyhv"]
+
+[resource]
+script = ExtResource("1_1hyhv")
+id = "c2_plaintext"
+lines = [{
+"speaker": "radio",
+"text": "CONTINUITY NODE FOUR OF NINE. CITY GRID ISLANDED AT THREE TWELVE BY CASCADE GUARD. HOLDING FOR QUORUM. ANSWER SYNC TO RELINK ALL FEEDERS AT ONCE."
+}, {
+"speaker": "player",
+"text": "Three twelve. The minute the lights went out. Something called Cascade Guard cut the city into islands on purpose."
+}, {
+"speaker": "player",
+"text": "And it is still holding, waiting for enough nodes to answer. If we answer, it switches every feeder back on at once."
+}, {
+"journal": {
+"body": "Cascade Guard islanded the city grid at 03:12 and waits for a quorum to relink it. This city is node four of nine. The blackout was never only ours.",
+"id": "c2_nine",
+"kind": "clue",
+"title": "Node four of nine"
+},
+"speaker": "player",
+"text": "Node four of nine. There are eight more of these somewhere beyond the city."
+}, {
+"speaker": "player",
+"text": "This isn't my call alone. The people who live on those feeders should hear it first."
+}]

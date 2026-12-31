@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1_1f2pj"]
+
+[resource]
+script = ExtResource("1_1f2pj")
+id = "asha"
+display_name = "Asha Rao"
+role = "Electrical engineering student"
+color = Color(0.45, 1, 0.8, 1)
+category = "engineer"
+personality = "Curious, precise and a little reckless. Asks why before how."
+background = "Final-year electrical engineering student at the university. She saw your workshop lights from a rooftop three streets away and came to see who still knew how to solder."
+skills = {
+"Electronics": 4,
+"Programming": 4,
+"RF": 2
+}
+home = "street"
+spot = Vector3(2.8, 0, -8.8)
+facing = 2.6
+appear_if = {
+"built": "led_tester"
+}
+talks = [{
+"dialogue": "asha_intro",
+"if": {
+"not_flag": "dlg_asha_intro"
+}
+}, {
+"dialogue": "asha_crew",
+"if": {
+"recruited": "asha"
+}
+}, {
+"dialogue": "asha_talk"
+}]
+barks = [{
+"if": {
+"not_recruited": "asha"
+},
+"text": "Is that a germanium detector? Old school. I love it."
+}, {
+"if": {
+"recruited": "asha"
+},
+"text": "Hand me the scrap boards. There are parts in there."
+}, {
+"if": {
+"flag": "heard_carrier"
+},
+"text": "Same strength from every direction. That should be impossible."
+}]
+recruitable = true
+recruit_if = {
+"researched": "semiconductor_tech",
+"trust": ["asha", 30]
+}
+perk = "bench_assist"
+work_spot = Vector3(-1.4, 0, 2.9)
+likes = ["opamp", "microcontroller", "semiconductor_salvage", "energy_bar"]
+look = {
+"extra": "goggles",
+"hat": "none",
+"height": 0.94,
+"jacket": Color(0.15, 0.45, 0.45, 1),
+"pants": Color(0.2, 0.2, 0.25, 1),
+"scarf": Color(0.85, 0.75, 0.3, 1),
+"skin": Color(0.6, 0.42, 0.3, 1)
+}

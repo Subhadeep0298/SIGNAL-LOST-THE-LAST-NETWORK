@@ -4,7 +4,7 @@ extends Node
 
 signal saved(slot: String)
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const DIR := "user://saves"
 const SLOTS := ["auto", "1", "2", "3"]
 
@@ -21,7 +21,7 @@ func _managers() -> Dictionary:
 	return {
 		"game": GameState, "inventory": InventoryManager, "resources": ResourceManager,
 		"research": ResearchManager, "workshop": WorkshopManager, "network": NetworkManager,
-		"quests": QuestManager,
+		"quests": QuestManager, "npcs": NpcManager, "contracts": ContractManager, "rf": RfManager, "net": NetGrid,
 	}
 
 func slot_path(slot: String) -> String:
@@ -120,6 +120,10 @@ func _migrate(version: int, data: Dictionary) -> Dictionary:
 		var net: Dictionary = data.get("network", {})
 		if not net.has("tower") and net.has("antenna"):
 			data["network"] = {"tower": net, "links": {}}
+	if version < 3:
+		# v3 (0.4) adds survivors. Older saves start with nobody met yet.
+		if not data.has("npcs"):
+			data["npcs"] = {}
 	return data
 
 ## Loads with fallback to the backup copy. Returns true on success.
@@ -135,12 +139,17 @@ func load_game(slot: String) -> bool:
 	var data: Dictionary = doc["data"]
 	# Clear quests/dialogue first so intermediate signals can't complete stale missions.
 	QuestManager.reset_new_game()
+	NpcManager.reset_new_game()
+	ContractManager.reset_new_game()
+	RfManager.reset_new_game()
+	NetGrid.reset_new_game()
 	DialogueManager.reset()
 	var m := _managers()
 	for key in m.keys():
 		m[key].load_save_data(data.get(key, {}))
 	if slot != "auto":
 		current_slot = slot
+	Story.migrate()
 	DialogueManager.reset()
 	EventBus.game_loaded.emit()
 	if used_backup:
@@ -183,4 +192,8 @@ func reset_all_for_new_game(player_name: String) -> void:
 	WorkshopManager.reset_new_game()
 	NetworkManager.reset_new_game()
 	QuestManager.reset_new_game()
+	NpcManager.reset_new_game()
+	ContractManager.reset_new_game()
+	RfManager.reset_new_game()
+	NetGrid.reset_new_game()
 	DialogueManager.reset()

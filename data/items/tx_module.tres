@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rqws4"]
+
+[resource]
+script = ExtResource("1_rqws4")
+id = "tx_module"
+display_name = "Emergency Transmitter Stage"
+description = "Keyed MOSFET power stage for emergency beacons."
+category = 2
+rarity = 3
+symbol = "device"
+color = Color(0.4, 0.85, 0.7, 1)
+specs = {
+"Drain": "0.2–0.3 A"
+}

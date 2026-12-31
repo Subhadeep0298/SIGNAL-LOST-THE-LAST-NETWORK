@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_2f6kn"]
+
+[resource]
+script = ExtResource("1_2f6kn")
+id = "s07_telescope"
+title = "The Dish on the Roof"
+description = "Noor wants to know what the university telescope recorded on the night of the blackout."
+objectives = [{
+"count": 1,
+"id": "log",
+"markers": ["dn_university_telescope"],
+"target": "read_dn_university_telescope",
+"text": "Read the telescope observation log (Kestrel University)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "tell",
+"markers": ["npc_noor"],
+"target": "noor_told_log",
+"text": "Tell Noor what it says",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"communication": 20,
+"exploration": 40
+}
+}
+is_side = true
+giver = "noor"

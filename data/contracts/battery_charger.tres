@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_ykukh"]
+
+[resource]
+script = ExtResource("1_ykukh")
+id = "battery_charger"
+title = "A charger for the camp"
+client = "elena"
+kind = "power"
+description = "The Railyard camp's batteries die by midnight. Elena wants a proper solar charger, and the know-how to build more."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"li_ion_cell": 2
+}
+},
+"label": "Don't overheat anything",
+"type": "no_burn"
+},
+"objectives": [{
+"project": "charger",
+"type": "lab"
+}],
+"rewards": {
+"items": {
+"canned_food": 2,
+"water_bottle": 2
+},
+"trust": 6,
+"xp": {
+"engineering": 25
+}
+}
+}, {
+"challenge": {
+"bonus": {
+"items": {
+"solar_cell": 1
+}
+},
+"days": 2,
+"label": "Deliver within 2 days",
+"type": "deadline"
+},
+"objectives": [{
+"project": "charger",
+"type": "lab"
+}, {
+"item": "charger_module",
+"n": 1,
+"type": "deliver"
+}],
+"rewards": {
+"credit": 10,
+"items": {
+"fuse_10a": 1,
+"li_ion_cell": 4
+},
+"trust": 10,
+"xp": {
+"engineering": 40
+}
+}
+}]
+offer_if = {
+"flag": "workshop_powered"
+}

@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_yru81"]
+
+[resource]
+script = ExtResource("1_yru81")
+id = "mfg_batch_radios"
+title = "Batch: supply modules"
+client = "ravi"
+kind = "manufacturing"
+description = "Ravi has buyers lined up: settlements want ready-made 5 V supply modules by the box."
+levels = [{
+"challenge": {
+"bonus": {
+"credit": 20
+},
+"days": 2,
+"label": "Deliver within 2 days",
+"type": "deadline"
+},
+"objectives": [{
+"item": "psu_module",
+"n": 3,
+"type": "deliver"
+}],
+"rewards": {
+"credit": 40,
+"items": {
+"microcontroller": 1,
+"rf_connector": 2
+},
+"xp": {
+"engineering": 50
+}
+}
+}, {
+"challenge": {
+"bonus": {
+"items": {
+"rf_module": 1
+}
+},
+"days": 3,
+"label": "Deliver within 3 days",
+"type": "deadline"
+},
+"objectives": [{
+"item": "psu_module",
+"n": 3,
+"type": "deliver"
+}, {
+"item": "charger_module",
+"n": 2,
+"type": "deliver"
+}],
+"rewards": {
+"credit": 60,
+"items": {
+"li_battery_pack": 1,
+"military_radio_board": 1
+},
+"xp": {
+"engineering": 80
+}
+}
+}]
+manufacturing = true

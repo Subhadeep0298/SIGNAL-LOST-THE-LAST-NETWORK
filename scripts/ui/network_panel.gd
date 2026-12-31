@@ -188,7 +188,7 @@ func _config_controls() -> void:
 	inspector.add_child(pl)
 	var ps := HSlider.new()
 	ps.min_value = 0.5
-	ps.max_value = NetworkManager.MAX_TX_W
+	ps.max_value = NetworkManager.max_tx_w()
 	ps.step = 0.5
 	ps.value = cfg["power_w"]
 	ps.custom_minimum_size = Vector2(0, 40)
@@ -246,7 +246,7 @@ func _advice(a: Dictionary) -> String:
 		tips.append("The Yagi isn't pointed at the target (gain toward them is only %.1f dBi)." % a["up"]["gt"])
 	if float(cfg["height"]) < 25.0:
 		tips.append("Raising the antenna clears more buildings and the ridge.")
-	if float(cfg["power_w"]) < NetworkManager.MAX_TX_W and a["up"]["snr"] < a["down"]["snr"]:
+	if float(cfg["power_w"]) < NetworkManager.max_tx_w() and a["up"]["snr"] < a["down"]["snr"]:
 		tips.append("The uplink is the weak side: more transmit power helps (costs battery).")
 	if ResourceManager.weather == "storm":
 		tips.append("The storm adds loss and noise; it will pass.")

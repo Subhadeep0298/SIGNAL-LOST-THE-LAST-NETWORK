@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_drawg"]
+
+[resource]
+script = ExtResource("1_drawg")
+id = "bill_leila"
+lines = [{
+"speaker": "player",
+"text": "Bill. I found Leila. She's at St. Agnes, running the night shift."
+}, {
+"actions": ["flag:told_bill_leila", "trust:bill:20", "trust:leila:10"],
+"speaker": "bill",
+"text": "She's... she's alive?"
+}, {
+"speaker": "player",
+"text": "She says she's fine, she's busy, and you should eat properly."
+}, {
+"speaker": "bill",
+"text": "Ha! That's my girl. That's exactly her."
+}, {
+"actions": ["give:energy_bar:2", "give:water_bottle:2"],
+"speaker": "bill",
+"text": "I don't have much. Take this. It was for a bus that isn't coming."
+}]

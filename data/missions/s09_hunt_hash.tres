@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_hrc8b"]
+
+[resource]
+script = ExtResource("1_hrc8b")
+id = "s09_hunt_hash"
+title = "Hash on Two Metres"
+description = "A wide electrical hash buries the 145 MHz band. Track it down and switch it off."
+objectives = [{
+"count": 1,
+"id": "tune",
+"markers": [],
+"target": "rf_tuned_vhf_hash",
+"text": "Open the field scanner (Workshop menu) and tune to 145.000 MHz",
+"type": "flag"
+}, {
+"count": 1,
+"id": "id",
+"markers": [],
+"target": "rf_id_vhf_hash",
+"text": "Record the signal and identify it",
+"type": "flag"
+}, {
+"count": 1,
+"id": "b1",
+"markers": [],
+"target": "rf_bearing1_vhf_hash",
+"text": "Take a bearing on it (Direction finder tab)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "b2",
+"markers": [],
+"target": "rf_bearing2_vhf_hash",
+"text": "Take a second bearing from another district",
+"type": "flag"
+}, {
+"count": 1,
+"id": "loc",
+"markers": [],
+"target": "rf_located_vhf_hash",
+"text": "Cross the bearings to locate the transmitter",
+"type": "flag"
+}, {
+"count": 1,
+"id": "find",
+"markers": ["rf_site_vhf_hash"],
+"target": "rf_found_vhf_hash",
+"text": "Travel there and investigate: Humming inverter cabinet",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"communication": 60,
+"exploration": 30
+}
+}
+is_side = true
+giver = "sam"

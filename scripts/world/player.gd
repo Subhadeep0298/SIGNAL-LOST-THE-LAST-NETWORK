@@ -12,9 +12,12 @@ var run_toggle := false               # set by the HUD run button
 var current_target: Interactable = null
 var controls_enabled := true
 var _step_dist := 0.0
+## Out of breath: no running until energy recovers (stops run/walk flicker at 0).
+var _exhausted := false
 var headlamp: SpotLight3D
 
 func _ready() -> void:
+	add_to_group("player")
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.32
@@ -39,6 +42,31 @@ func _ready() -> void:
 	fill.light_energy = 0.35
 	fill.omni_range = 3.0
 	add_child(fill)
+	# Soft contact shadow so the character sits on the ground even where
+	# real shadows are off (Low quality, indoors).
+	var blob := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1.1, 1.1)
+	blob.mesh = pm
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0.55))
+	g.set_color(1, Color(0, 0, 0, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(0.5, 0.0)
+	gt.width = 64
+	gt.height = 64
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.albedo_texture = gt
+	bm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	blob.material_override = bm
+	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	blob.position.y = 0.025
+	add_child(blob)
 	position = GameState.player_position
 	model.rotation.y = GameState.player_rotation
 
@@ -52,7 +80,13 @@ func _physics_process(delta: float) -> void:
 		if joystick_vector.length() > 0.05:
 			input = joystick_vector
 	var moving := input.length() > 0.05
-	var running := moving and wants_run() and GameState.energy > 1.0
+	if GameState.energy <= 1.0 and not _exhausted:
+		_exhausted = true
+		if wants_run():
+			EventBus.toast.emit("Out of breath. Walk for a moment to recover.", "info")
+	elif _exhausted and GameState.energy >= 30.0:
+		_exhausted = false
+	var running := moving and wants_run() and not _exhausted
 	var speed := (RUN_SPEED if running else WALK_SPEED) * minf(input.length(), 1.0)
 	var dir := Vector3(input.x, 0, input.y).normalized()
 	var target_vel := dir * speed

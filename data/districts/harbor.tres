@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_p4ou6"]
+
+[resource]
+script = ExtResource("1_p4ou6")
+id = "harbor"
+display_name = "Harbor Docks"
+theme = "harbor"
+map_pos = Vector2(1700, 380)
+description = "Container cranes, a fishing fleet tied up for good and the long pier out to Harbor Settlement. Mara's people fish here at dawn."
+locked_hint = "The road to the docks is long and blind. Build a regional network (four settlements and the ridge relay) so Mara can guide you in."
+unlock_if = {
+"flag": "net_regional"
+}
+hazard = "wind"
+ground = Color(0.2, 0.22, 0.24, 1)
+accent = Color(0.4, 0.85, 1, 1)
+facade = [Color(0.36, 0.42, 0.46, 1), Color(0.5, 0.36, 0.28, 1), Color(0.42, 0.44, 0.4, 1)]
+containers = [{
+"items": {
+"coax_cable": 2,
+"military_radio_board": 1,
+"rf_connector": 2
+},
+"key": "harbormaster",
+"name": "Harbormaster's office",
+"pos": Vector3(-12, 0, -7),
+"rare": true
+}, {
+"items": {
+"aluminum_rod": 3,
+"copper_wire": 4,
+"fuse_10a": 2,
+"li_ion_cell": 4
+},
+"key": "chandlery",
+"name": "Ship chandlery",
+"pos": Vector3(12, 0, -9)
+}, {
+"items": {
+"canned_food": 3,
+"rf_module": 1,
+"speaker": 1
+},
+"key": "trawler",
+"name": "Trawler wheelhouse",
+"pos": Vector3(-11, 0, -20)
+}]
+notes = [{
+"body": "Day 3: the carrier on 104.3 is strongest out at sea, not in the city. Bearing from the pier head is due east, toward the old weather platform. Mara says not to answer it. I've stopped writing down the numbers. - Watch officer",
+"key": "logbook",
+"pos": Vector3(3, 0, -15),
+"title": "Coastguard watch log"
+}]
+cache = {
+"hint": "Fishermen keep their best kit where the tide can't take it.",
+"items": {
+"antibiotics": 1,
+"li_battery_pack": 1,
+"solar_cell": 2
+},
+"name": "Net locker under the pier",
+"pos": Vector3(16, 0, -22)
+}

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_pcamm"]
+
+[resource]
+script = ExtResource("1_pcamm")
+id = "c2_05_holdout"
+chapter = 2
+title = "Holding Out"
+description = "The districts stay apart, so each one has to stand on its own. Help the civil defence desk, and make peace with Harbor."
+objectives = [{
+"count": 1,
+"id": "charger",
+"markers": [],
+"target": "c2_charger_given",
+"text": "Give the civil defence desk a solar charger: 2 solar cells, 2 copper wire, a 9 V battery (The 104.3 transmission, Aftermath)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "peace",
+"markers": [],
+"target": "c2_peace_sent",
+"text": "Send Harbor a first aid kit and 2 bottles of water on the coast run (The 104.3 transmission, Aftermath)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"exploration": 30,
+"power": 30
+}
+}
+next_missions = Array[String](["c2_06_node_five"])
+complete_dialogue = "c2_aftermath_island"

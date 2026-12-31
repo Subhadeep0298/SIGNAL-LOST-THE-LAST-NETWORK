@@ -22,23 +22,28 @@ var beanie: Node3D
 var jacket_mat: BaseMaterial3D
 var scarf_mat: BaseMaterial3D
 var _phase := 0.0
+## Overridden by survivor models (NpcModel) before _ready.
+var skin_color := Color(0.78, 0.6, 0.47)
+var pants_color := Color(0.2, 0.22, 0.25)
+## Headlamp and backpack radio: the player's gear.
+var gear := true
 
 func _ready() -> void:
 	jacket_mat = PBR.make("fabric", JACKET_COLORS[0], 0.85, 0.0, false, 0.6)
 	scarf_mat = PBR.make("fabric", SCARF_COLORS[0], 1.0, 0.0, false, 0.4)
 	body = Node3D.new()
 	add_child(body)
-	var pants := PBR.make("fabric", Color(0.17, 0.19, 0.2), 0.95, 0.0, false, 0.5)
+	var pants := PBR.make("fabric", pants_color, 0.95, 0.0, false, 0.5)
 	var boots := PBR.make("plastic", Color(0.1, 0.075, 0.06), 0.8, 0.0, false)
 	var sole := _mat(Color(0.03, 0.03, 0.03), 0.9)
 	var gloves := PBR.make("plastic", Color(0.08, 0.08, 0.085), 0.7, 0.0, false, 0.3)
-	var skin := _mat(Color(0.72, 0.53, 0.41), 0.55)
+	var skin := _mat(skin_color, 0.55)
 	var tape := _mat(Color(0.8, 0.82, 0.8), 0.25)
 	tape.metallic_specular = 1.0
 	tape.emission_enabled = true
 	tape.emission = Color(0.6, 0.62, 0.6)
 	tape.emission_energy_multiplier = 0.15   # retro-reflective glint
-	var pack := PBR.make("fabric", Color(0.2, 0.23, 0.18), 0.95, 0.0, false, 0.5)
+	var pack := PBR.make("fabric", Color(0.25, 0.28, 0.22), 0.95, 0.0, false, 0.5)
 	var strap := PBR.make("fabric", Color(0.06, 0.06, 0.065), 0.9, 0.0, false, 0.3)
 	var metal := _mat(Color(0.6, 0.62, 0.65), 0.3)
 	metal.metallic = 0.9
@@ -136,6 +141,8 @@ func _ready() -> void:
 	# Beanie with a folded brim, and a headlamp on an elastic strap.
 	beanie = Node3D.new()
 	body.add_child(beanie)
+	var gear_model := Node3D.new()
+	body.add_child(gear_model)
 	var cap_m := PBR.make("fabric", Color(0.14, 0.16, 0.19), 1.0, 0.0, false, 0.25)
 	var cap := MeshInstance3D.new()
 	var bm := SphereMesh.new()
@@ -151,8 +158,8 @@ func _ready() -> void:
 	beanie.add_child(brim)
 	var band2 := _cyl(0.121, 0.025, strap)
 	band2.position = Vector3(0, 1.88, 0.005)
-	body.add_child(band2)
-	var lamp := _box(body, Vector3(0.07, 0.045, 0.04), Vector3(0, 1.88, -0.13), _mat(Color(0.1, 0.1, 0.1), 0.4))
+	gear_model.add_child(band2)
+	var lamp := _box(gear_model, Vector3(0.07, 0.045, 0.04), Vector3(0, 1.88, -0.13), _mat(Color(0.1, 0.1, 0.1), 0.4))
 	var lens := StandardMaterial3D.new()
 	lens.emission_enabled = true
 	lens.emission = Color(1, 0.95, 0.8)
@@ -163,17 +170,17 @@ func _ready() -> void:
 	lamp.add_child(lensm)
 
 	# Backpack: main bag, lid, side pockets, shoulder straps, antenna.
-	_box(body, Vector3(0.36, 0.48, 0.2), Vector3(0, 1.32, 0.25), pack)
-	var lid := _box(body, Vector3(0.37, 0.08, 0.22), Vector3(0, 1.58, 0.25), pack)
+	_box(gear_model, Vector3(0.36, 0.48, 0.2), Vector3(0, 1.32, 0.25), pack)
+	var lid := _box(gear_model, Vector3(0.37, 0.08, 0.22), Vector3(0, 1.58, 0.25), pack)
 	lid.rotation_degrees.x = 6
 	for sx in [-1.0, 1.0]:
-		_box(body, Vector3(0.06, 0.24, 0.14), Vector3(sx * 0.21, 1.22, 0.25), pack)
-		var st := _box(body, Vector3(0.05, 0.45, 0.02), Vector3(sx * 0.12, 1.4, -0.16), strap)
+		_box(gear_model, Vector3(0.06, 0.24, 0.14), Vector3(sx * 0.21, 1.22, 0.25), pack)
+		var st := _box(gear_model, Vector3(0.05, 0.45, 0.02), Vector3(sx * 0.12, 1.4, -0.16), strap)
 		st.rotation_degrees.x = -4
-		var st2 := _box(body, Vector3(0.05, 0.03, 0.4), Vector3(sx * 0.12, 1.62, 0.04), strap)
+		var st2 := _box(gear_model, Vector3(0.05, 0.03, 0.4), Vector3(sx * 0.12, 1.62, 0.04), strap)
 		st2.rotation_degrees.x = -8
-	_box(body, Vector3(0.28, 0.14, 0.03), Vector3(0, 1.2, 0.36), strap)  # front pocket
-	var radio_box := _box(body, Vector3(0.1, 0.06, 0.06), Vector3(0.14, 1.64, 0.32), _mat(Color(0.08, 0.08, 0.08), 0.5))
+	_box(gear_model, Vector3(0.28, 0.14, 0.03), Vector3(0, 1.2, 0.36), strap)  # front pocket
+	var radio_box := _box(gear_model, Vector3(0.1, 0.06, 0.06), Vector3(0.14, 1.64, 0.32), _mat(Color(0.08, 0.08, 0.08), 0.5))
 	radio_box.rotation_degrees.y = 10
 	var ant := MeshInstance3D.new()
 	var am := CylinderMesh.new()
@@ -185,7 +192,7 @@ func _ready() -> void:
 	ant.material_override = metal
 	ant.position = Vector3(0.15, 2.08, 0.33)
 	ant.rotation_degrees.z = -4
-	body.add_child(ant)
+	gear_model.add_child(ant)
 	var tip := _sphere(0.022, null)
 	var tipm := StandardMaterial3D.new()
 	tipm.emission_enabled = true
@@ -193,13 +200,29 @@ func _ready() -> void:
 	tipm.emission_energy_multiplier = 5.0
 	tip.material_override = tipm
 	tip.position = Vector3(0.18, 2.5, 0.33)
-	body.add_child(tip)
+	gear_model.add_child(tip)
+	gear_model.visible = gear
 	# Merge the pieces riding on each joint into one mesh per material: the
 	# character drops from ~80 draw calls per light pass to ~25.
-	for pivot in [body, beanie, lamp] + [leg_l, leg_r, arm_l, arm_r] + _knees + _elbows:
+	for pivot in [body, beanie, gear_model] + [leg_l, leg_r, arm_l, arm_r] + _knees + _elbows:
 		_merge_parts(pivot)
 	apply_cosmetics()
 	EventBus.cosmetics_changed.connect(apply_cosmetics)
+
+## Adds a primitive mesh to the body (used for survivor accessories).
+func add_part(mesh: Mesh, color: Color, pos: Vector3, rot := Vector3.ZERO, emissive := false) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	var m := _mat(color)
+	if emissive:
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = 2.0
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation = rot
+	body.add_child(mi)
+	return mi
 
 func apply_cosmetics() -> void:
 	var c := GameState.cosmetics

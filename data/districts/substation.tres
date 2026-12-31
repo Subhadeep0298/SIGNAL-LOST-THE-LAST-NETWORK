@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_r7dui"]
+
+[resource]
+script = ExtResource("1_r7dui")
+id = "substation"
+display_name = "Eastside Substation"
+theme = "substation"
+map_pos = Vector2(1235, 1045)
+description = "The transformers that fed this side of the city. Scorched bushings, humming that comes and goes, and a lot of copper."
+locked_hint = "You need a working tower to monitor the grid before going near live gear."
+unlock_if = {
+"flag": "tower_online"
+}
+hazard = "electric"
+ground = Color(0.2, 0.2, 0.18, 1)
+accent = Color(0.5, 0.75, 1, 1)
+facade = [Color(0.42, 0.42, 0.4, 1), Color(0.36, 0.38, 0.36, 1)]
+containers = [{
+"items": {
+"fuse_10a": 2,
+"relay": 3,
+"voltage_regulator": 1
+},
+"key": "control",
+"name": "Control room",
+"pos": Vector3(-10, 0, -5)
+}, {
+"items": {
+"copper_wire": 8,
+"mechanical_parts": 3,
+"transformer": 1
+},
+"key": "spares",
+"name": "Spares container",
+"pos": Vector3(11, 0, -6)
+}, {
+"items": {
+"aluminum_rod": 3,
+"copper_wire": 6
+},
+"key": "yard",
+"name": "Cable drum yard",
+"pos": Vector3(-12, 0, -20)
+}]
+notes = [{
+"body": "03:12:02 REMOTE TRIP via SCADA. Authorised by key 7312. 03:12:40 TRANSFORMER T2 FLASHOVER. Engineer's note: nobody here sent that trip. It came in over the comms link.",
+"key": "fault",
+"pos": Vector3(2, 0, -9),
+"title": "Protection relay printout"
+}]
+cache = {
+"hint": "The on-call engineer's van, still locked.",
+"items": {
+"li_battery_pack": 1,
+"solar_cell": 1,
+"toolkit": 1
+},
+"name": "Engineer's van",
+"pos": Vector3(16, 0, -22)
+}

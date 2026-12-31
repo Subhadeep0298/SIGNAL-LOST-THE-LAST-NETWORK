@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="DistrictData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/district_data.gd" id="1_wrj5a"]
+
+[resource]
+script = ExtResource("1_wrj5a")
+id = "settlement"
+display_name = "Railyard Camp"
+theme = "settlement"
+map_pos = Vector2(1310, 1640)
+description = "Rail workers and their families living in carriages around a diesel generator. Organised, armed with spanners, and cautious of strangers."
+locked_hint = "Reach the Harbor first; Mara knows how to make contact with the rail workers."
+unlock_if = {
+"flag": "chapter1_complete"
+}
+ground = Color(0.25, 0.22, 0.18, 1)
+accent = Color(1, 0.65, 0.3, 1)
+facade = [Color(0.55, 0.3, 0.2, 1), Color(0.3, 0.38, 0.45, 1), Color(0.45, 0.45, 0.3, 1)]
+containers = [{
+"items": {
+"copper_wire": 3,
+"mechanical_parts": 3,
+"toolkit": 1
+},
+"key": "depot",
+"name": "Depot workbench",
+"pos": Vector3(-11, 0, -8)
+}, {
+"items": {
+"aluminum_scrap": 4,
+"canned_food": 2,
+"fuel_can": 1
+},
+"key": "wagon",
+"name": "Goods wagon",
+"pos": Vector3(11, 0, -10)
+}]
+notes = [{
+"body": "Generator: 2 hours morning, 2 hours evening. Water run Tuesdays. Radio watch: NOBODY, since Arjun left. If anyone can fix the old railway radio, Elena will owe them.",
+"key": "rota",
+"pos": Vector3(0, 0, -6),
+"title": "Camp rota"
+}]
+cache = {
+"hint": "The old signal box still has its spare relays.",
+"items": {
+"copper_wire": 4,
+"relay": 2,
+"speaker": 1,
+"switch_toggle": 3
+},
+"name": "Signal box drawer",
+"pos": Vector3(-16, 0, -22)
+}

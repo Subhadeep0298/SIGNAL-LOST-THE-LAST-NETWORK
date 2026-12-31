@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_jrjyw"]
+
+[resource]
+script = ExtResource("1_jrjyw")
+id = "bill_intro"
+lines = [{
+"speaker": "bill",
+"text": "Morning. Or evening. I've stopped checking."
+}, {
+"speaker": "player",
+"text": "Are you waiting for something?"
+}, {
+"speaker": "bill",
+"text": "The number 14. Thirty-one years I drove it. My daughter Leila took it home from the hospital every night."
+}, {
+"choices": [{
+"reply": "Not since the lights went out. The hospital is across the river. Too far for these knees.",
+"text": "Have you heard from her?",
+"trust": 8
+}, {
+"reply": "I've sat in worse. The bus shelter keeps most of it off.",
+"text": "You shouldn't sit out in the rain.",
+"trust": 3
+}],
+"speaker": "bill",
+"text": ""
+}, {
+"actions": ["start_mission:s04_bill_battery"],
+"speaker": "bill",
+"text": "My pocket radio would keep me company, but the battery's flat. Nine volts. You wouldn't have one?"
+}]

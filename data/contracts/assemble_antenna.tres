@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_ewhqd"]
+
+[resource]
+script = ExtResource("1_ewhqd")
+id = "assemble_antenna"
+title = "Antenna for the hospital"
+client = "leila"
+kind = "radio"
+description = "St. Agnes can hear the city but can't be heard. Dr. Okoye asks for a directional antenna."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"medical_supplies": 2
+}
+},
+"days": 2,
+"label": "Deliver within 2 days",
+"type": "deadline"
+},
+"objectives": [{
+"blueprint": "yagi_antenna",
+"n": 1,
+"type": "build"
+}, {
+"item": "yagi_antenna",
+"n": 1,
+"type": "deliver"
+}],
+"rewards": {
+"items": {
+"antibiotics": 1,
+"first_aid": 2
+},
+"trust": 8,
+"xp": {
+"communication": 30
+}
+}
+}]
+offer_if = {
+"recruited": "leila"
+}

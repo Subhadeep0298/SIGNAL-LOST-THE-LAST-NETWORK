@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_c13b1"]
+
+[resource]
+script = ExtResource("1_c13b1")
+id = "li_ion_cell"
+display_name = "Li-ion Cell 18650"
+description = "One cell from a laptop battery. Four make a pack."
+category = 2
+rarity = 1
+symbol = "battery"
+color = Color(0.3, 0.75, 0.55, 1)
+specs = {
+"Capacity": "2.5 Ah",
+"Voltage": "3.7 V"
+}

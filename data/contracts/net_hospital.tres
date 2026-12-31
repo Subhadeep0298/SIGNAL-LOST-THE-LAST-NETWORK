@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="ContractData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/contract_data.gd" id="1_qou6v"]
+
+[resource]
+script = ExtResource("1_qou6v")
+id = "net_hospital"
+title = "Restore hospital communications"
+client = "leila"
+kind = "network"
+description = "St. Agnes has a generator but no way to call for help. Dr. Okoye wants a network node on the roof and a link that holds."
+levels = [{
+"challenge": {
+"bonus": {
+"items": {
+"li_battery_pack": 1
+}
+},
+"days": 3,
+"label": "Have it working within 3 days",
+"type": "deadline"
+},
+"objectives": [{
+"node": "hospital",
+"type": "net_node"
+}],
+"rewards": {
+"items": {
+"first_aid": 1,
+"medical_supplies": 2
+},
+"trust": 10,
+"xp": {
+"communication": 60
+}
+}
+}]
+offer_if = {
+"flag": "net_hub_installed"
+}

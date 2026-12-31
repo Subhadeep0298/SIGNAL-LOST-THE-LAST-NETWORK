@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/mission_data.gd" id="1_vre5l"]
+
+[resource]
+script = ExtResource("1_vre5l")
+id = "c2_03_voices"
+chapter = 2
+title = "Two Answers"
+description = "The message concerns everyone on the city's feeders. Hear what the survivor groups make of it."
+objectives = [{
+"count": 1,
+"id": "relink",
+"markers": ["comm_lab"],
+"target": "c2_heard_relink",
+"text": "Hear a group that wants the city relinked (Harbor answers the comm lab radio)",
+"type": "flag"
+}, {
+"count": 1,
+"id": "island",
+"markers": [],
+"target": "c2_heard_island",
+"text": "Hear a group that fears it (St. Agnes Hospital or the civil defence desk)",
+"type": "flag"
+}]
+rewards = {
+"xp": {
+"exploration": 20,
+"networking": 30
+}
+}
+next_missions = Array[String](["c2_04_quorum"])

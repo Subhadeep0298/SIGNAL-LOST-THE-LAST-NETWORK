@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dialogue_data.gd" id="1_v5hfe"]
+
+[resource]
+script = ExtResource("1_v5hfe")
+id = "c2_intro"
+lines = [{
+"speaker": "narrator",
+"text": "The day after the call to Harbor. The carrier on 104.3 is still counting, but now something rides on top of it."
+}, {
+"speaker": "player",
+"text": "Short bursts between the numbers. Data. They weren't there before the link went up."
+}, {
+"if": {
+"recruited": "sam"
+},
+"speaker": "sam",
+"text": "I've had them since midnight. Every burst is a little different, as if something is asking each district its own question."
+}, {
+"speaker": "player",
+"text": "If the bursts reach every district the way the carrier does, the copies should match. If they don't, the differences will tell me something."
+}, {
+"journal": {
+"body": "Since the Harbor link went up, short data bursts ride on the 104.3 carrier. I need copies from three districts: record 104.3 with the field scanner there, or connect a settlement node and let its operators log them.",
+"id": "c2_bursts",
+"kind": "clue",
+"title": "Bursts on the carrier"
+},
+"speaker": "player",
+"text": "I need copies from three districts. The field scanner can record them, and any settlement on my network can log them for me."
+}]
