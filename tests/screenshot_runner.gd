@@ -17,6 +17,11 @@ func wait(t: float) -> void:
 	await get_tree().create_timer(t).timeout
 
 func run() -> void:
+	# SL_QUALITY=0/1/2 renders the set at Low/Medium/High into shots_q<n>.
+	var q := OS.get_environment("SL_QUALITY")
+	if q != "":
+		Settings.graphics_quality = int(q)
+		out_dir = "user://shots_q" + q
 	for n in ["GameState", "InventoryManager", "ResourceManager", "ResearchManager", "WorkshopManager", "NetworkManager", "QuestManager", "DialogueManager", "SaveManager", "Data"]:
 		A[n] = get_tree().root.get_node(n)
 	var main = load("res://scripts/main.gd").new()

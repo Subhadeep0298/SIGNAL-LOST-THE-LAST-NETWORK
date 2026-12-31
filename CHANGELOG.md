@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0: Realistic graphics (2026-12-11)
+
+- Physically based materials: 12 generated tileable texture sets (albedo, normal, ORM) on everything in the world, with world-space triplanar mapping.
+- New lighting: night sky with city glow for ambient light and reflections, AgX tonemapping, height fog, neon-tuned glow, colour grading, sodium spot street lamps.
+- Wet street: rain makes surfaces darker and glossier, lamps and neon signs reflect on the ground, rain splashes, lens rain and lightning flash on High.
+- Far more detail: window frames, lit windows with blinds, ledges, AC units, fire escape, billboard, overhead cables, kerbs, drains, litter, traffic light, steam, and a cluttered workshop with light shafts and dust.
+- Rebuilt vehicles (van, wrecked sedan, parked hatchback) and a new, realistically proportioned engineer with knee and elbow joints.
+- Performance: vertex-colour batching and High-only shadows. Medium now uses roughly a third to half of the draw calls of 0.1.0.
+- Screenshot runner can render any quality tier (`SL_QUALITY`).
+
 ## 0.12.1: Fix for empty conversation boxes (2026-12-15)
 
 - Fixed: when a conversation offered replies (the Harbor radio call, talking to survivors), the box could grow far taller than the screen and show up empty, because long reply buttons measured themselves before they knew their width. Replies now wrap inside buttons of normal height.
@@ -171,6 +181,7 @@ Look, sound and speed
 - Crossfades between music tracks no longer cut out when tracks change quickly; repeated identical sounds in the same instant are merged.
 - The electronics bench draws its grid in one batch: about half the draw calls (1031 to 544).
 - 16 new automated tests (97 in total).
+
 
 ## 0.1.0: Milestone 1, vertical slice (2026-12-11)
 
